@@ -144,7 +144,7 @@ export default function HomePage() {
           className={`${styles.hubCard}           ${styles.everydayCard} ${styles.zoneCard}`}
         >
           <Image
-            src="/assets/tinified/map-with-9-clickable-locations.png"
+            src="/assets/tinified/chiang-mai-50.jpg"
             alt=""
             fill
             sizes="(max-width: 640px) 50vw, 33vw"
