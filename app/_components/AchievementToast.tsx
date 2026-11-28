@@ -83,8 +83,13 @@ export default function AchievementToast() {
         <span className={styles.heading}>
           Achievement unlocked! · <span lang="th">ปลดล็อกความสำเร็จแล้ว!</span>
         </span>
-        <span className={styles.title}>{current.title}</span>
+        <span className={styles.title}>
+          {current.title} · <span lang="th">{current.titleTh}</span>
+        </span>
         <span className={styles.description}>{current.description}</span>
+        <span className={styles.description} lang="th">
+          {current.descriptionTh}
+        </span>
       </span>
     </div>
   );

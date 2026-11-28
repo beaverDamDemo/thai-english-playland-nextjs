@@ -13,7 +13,10 @@ import SiteFooter, { SiteFooterButton } from './_components/SiteFooter';
 type AchievementDef = {
   id: string;
   title: string;
+  /** Optional so a page loaded before a deploy still renders older API answers. */
+  titleTh?: string;
   description: string;
+  descriptionTh?: string;
   icon: string;
   category: string;
   sortOrder: number;
@@ -265,10 +268,23 @@ export default function HomePage() {
                 >
                   <span className={styles.achievementIcon}>{def.icon}</span>
                   <div className={styles.achievementInfo}>
-                    <span className={styles.achievementTitle}>{def.title}</span>
+                    <span className={styles.achievementTitle}>
+                      {def.title}
+                      {def.titleTh && (
+                        <>
+                          {' · '}
+                          <span lang="th">{def.titleTh}</span>
+                        </>
+                      )}
+                    </span>
                     <span className={styles.achievementDescription}>
                       {def.description}
                     </span>
+                    {def.descriptionTh && (
+                      <span className={styles.achievementDescription} lang="th">
+                        {def.descriptionTh}
+                      </span>
+                    )}
                     <span className={styles.achievementStatus}>
                       {isEarned && earned
                         ? `Earned ${new Date(earned.earned_at).toLocaleDateString()}`
