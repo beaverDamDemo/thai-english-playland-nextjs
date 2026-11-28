@@ -1,12 +1,25 @@
 // Shared by server and browser: the popup looks up titles and icons here.
-import { curriculumZones } from '@/app/_games/curriculum';
+import { curriculumZones, type CurriculumZoneId } from '@/app/_games/curriculum';
 
 export type AchievementCategory =
   | 'streak'
   | 'days'
   | 'lessons'
   | 'totals'
-  | 'special';
+  | 'special'
+  | 'zones';
+
+/**
+ * One badge per curriculum zone, for finishing every playable lesson in it.
+ * Keyed by zone id (not slug), and the achievement ids are stable: don't rename them.
+ */
+export const ZONE_BADGES: Array<{ zoneId: CurriculumZoneId; id: string; title: string }> = [
+  { zoneId: 'starter', id: 'zone_starter', title: 'Starter Star' },
+  { zoneId: 'everyday-vocabulary', id: 'zone_chiang_mai', title: 'Chiang Mai Champion' },
+  { zoneId: 'basic-grammar', id: 'zone_golden_baht', title: 'Golden Baht Master' },
+  { zoneId: 'building-sentences', id: 'zone_phuket', title: 'Phuket Pro' },
+  { zoneId: 'verbs-communication', id: 'zone_pattaya', title: 'Pattaya Hero' },
+];
 
 export type AchievementDef = {
   id: string;
@@ -44,4 +57,18 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'explorer', title: 'Explorer', description: `Play a lesson in all ${curriculumZones.length} zones`, icon: '🧭', category: 'special', sortOrder: 50 },
   { id: 'perfect_lesson', title: 'Flawless', description: 'Complete a lesson with no wrong answers', icon: '✨', category: 'special', sortOrder: 51 },
   { id: 'comeback', title: 'Comeback Kid', description: 'Answer correctly after 3 wrong in a row', icon: '🔄', category: 'special', sortOrder: 52 },
+
+  // Zone badges (finish every playable lesson in a zone), then all of them
+  ...ZONE_BADGES.map((badge, index): AchievementDef => {
+    const zone = curriculumZones.find((z) => z.id === badge.zoneId);
+    return {
+      id: badge.id,
+      title: badge.title,
+      description: `Finish every lesson in ${zone?.title ?? badge.zoneId}`,
+      icon: zone?.icon ?? '🏅',
+      category: 'zones',
+      sortOrder: 60 + index,
+    };
+  }),
+  { id: 'grand_tour', title: 'Grand Tour', description: 'Finish every lesson in every zone', icon: '🗺️', category: 'zones', sortOrder: 70 },
 ];

@@ -1,6 +1,6 @@
 import { db } from '@/app/_lib/server/db';
-import { curriculumZones } from '@/app/_games/curriculum';
-import { ACHIEVEMENTS } from '@/app/_lib/achievementDefs';
+import { curriculumZones, getPlayableLessons, type CurriculumZoneId } from '@/app/_games/curriculum';
+import { ACHIEVEMENTS, ZONE_BADGES } from '@/app/_lib/achievementDefs';
 
 export { ACHIEVEMENTS } from '@/app/_lib/achievementDefs';
 export type { AchievementCategory, AchievementDef } from '@/app/_lib/achievementDefs';
@@ -127,11 +127,12 @@ export async function evaluateProgressAchievements(userId: number): Promise<stri
     getProgress(userId),
     getEarnedIds(userId),
   ]);
-  const completedRows = await db<{ count: number }[]>`
-    SELECT COUNT(*)::integer AS count
+  const completedRows = await db<{ lesson_id: string }[]>`
+    SELECT lesson_id
     FROM public.thai_english_playland_lesson_progress
     WHERE user_id = ${userId} AND completed_at IS NOT NULL;
   `;
+  const completed = new Set(completedRows.map((row) => row.lesson_id));
   // Every lesson the learner has opened (a lesson_progress row is created on first play).
   const playedRows = await db<{ lesson_id: string }[]>`
     SELECT lesson_id
@@ -145,7 +146,7 @@ export async function evaluateProgressAchievements(userId: number): Promise<stri
     if (await awardAchievement(userId, id)) newlyEarned.push(id);
   };
 
-  const lessonsCompleted = completedRows[0].count;
+  const lessonsCompleted = completedRows.length;
   if (lessonsCompleted >= 1) await award('lessons_1');
   if (lessonsCompleted >= 3) await award('lessons_3');
   if (lessonsCompleted >= 10) await award('lessons_10');
@@ -162,6 +163,22 @@ export async function evaluateProgressAchievements(userId: number): Promise<stri
     zone.lessons.some((lesson) => played.has(lesson.id)),
   );
   if (playedEveryZone) await award('explorer');
+
+  // Zone badges: every playable lesson in the zone finished ("coming soon" lessons don't
+  // count). A zone with nothing playable yet can't be finished, so it never awards.
+  const finishedZone = (zoneId: CurriculumZoneId) => {
+    const zone = curriculumZones.find((z) => z.id === zoneId);
+    const playable = zone ? getPlayableLessons(zone) : [];
+    return playable.length > 0 && playable.every((lesson) => completed.has(lesson.id));
+  };
+  for (const badge of ZONE_BADGES) {
+    if (finishedZone(badge.zoneId)) await award(badge.id);
+  }
+  // Grand Tour: every playable lesson in the game, so a lesson added later is needed too.
+  const allPlayable = curriculumZones.flatMap(getPlayableLessons);
+  if (allPlayable.length > 0 && allPlayable.every((lesson) => completed.has(lesson.id))) {
+    await award('grand_tour');
+  }
 
   // Consecutive days
   const consecutive = await updateConsecutiveDays(userId);
