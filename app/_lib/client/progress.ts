@@ -1,6 +1,7 @@
 'use client';
 
 import { getLessonByHref } from '@/app/_games/curriculum';
+import { announceAchievementsFrom } from '@/app/_lib/client/achievementEvents';
 import {
   recordAnswer as recordStreakAnswer,
   reportPerfectIfFlawless,
@@ -37,6 +38,7 @@ export async function saveProgressDelta(
       console.error('Failed to save progress:', res.status);
     } else if (res.ok) {
       window.dispatchEvent(new Event('playland-progress-updated'));
+      void announceAchievementsFrom(res);
     }
   } catch (err) {
     console.error('Error saving progress:', err);

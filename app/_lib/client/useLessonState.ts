@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isValidLessonState, type LessonStates, type StatefulLessonId } from '@/app/_games/starter/lessonState';
+import { announceAchievementsFrom } from '@/app/_lib/client/achievementEvents';
 
 export function useLessonState<K extends StatefulLessonId>(lessonId: K) {
   const [loaded, setLoaded] = useState(false);
@@ -53,6 +54,7 @@ export function useLessonState<K extends StatefulLessonId>(lessonId: K) {
         if (!response.ok) throw new Error(`Save failed: ${response.status}`);
         setSaveError(false);
         window.dispatchEvent(new Event('playland-progress-updated'));
+        void announceAchievementsFrom(response);
       } catch (error) {
         console.error('Failed to save lesson progress:', error);
         setSaveError(true);

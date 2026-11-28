@@ -1,0 +1,112 @@
+/* Sits below the lesson "unlocked" toast (top: 76px) so both can show at once. */
+.toast {
+  position: fixed;
+  top: 136px;
+  left: 50%;
+  z-index: 1001;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 12px 22px 12px 16px;
+  border: 3px solid #fff;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #ffcf3f 0%, #ff9f1c 100%);
+  color: #4a2a00;
+  font-family: var(--font-fredoka), system-ui, sans-serif;
+  line-height: 1.25;
+  text-align: left;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
+  pointer-events: none;
+  animation: achievementInOut 4500ms ease both;
+}
+
+.icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 2rem;
+  animation: iconPop 700ms cubic-bezier(0.34, 1.56, 0.64, 1) 150ms both;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.heading {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.title {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.description {
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+@keyframes achievementInOut {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20px) scale(0.9);
+  }
+  8%,
+  90% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(0.98);
+  }
+}
+
+@keyframes iconPop {
+  0% {
+    transform: scale(0.3) rotate(-25deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .toast {
+    top: 128px;
+    gap: 10px;
+    padding: 10px 16px 10px 12px;
+  }
+
+  .icon {
+    width: 44px;
+    height: 44px;
+    font-size: 1.6rem;
+  }
+
+  .title {
+    font-size: 1.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .icon {
+    animation: none;
+  }
+
+  .toast {
+    transform: translateX(-50%);
+  }
+}

@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { db } from '@/app/_lib/server/db';
 import { getCurrentSessionUser } from '@/app/_lib/server/auth';
-import { seedAchievementDefinitions } from '@/app/_lib/server/achievements';
+import { awardAchievement, seedAchievementDefinitions } from '@/app/_lib/server/achievements';
 
 type EventBody =
   | { type: 'streak'; threshold: number }
@@ -44,11 +43,11 @@ export async function POST(request: Request) {
   }
 
   await seedAchievementDefinitions();
-  await db`
-    INSERT INTO public.thai_english_playland_user_achievements (user_id, achievement_id)
-    VALUES (${user.id}, ${achievementId})
-    ON CONFLICT (user_id, achievement_id) DO NOTHING;
-  `;
+  const isNew = await awardAchievement(user.id, achievementId);
 
-  return NextResponse.json({ ok: true, achievementId });
+  return NextResponse.json({
+    ok: true,
+    achievementId,
+    newAchievements: isNew ? [achievementId] : [],
+  });
 }

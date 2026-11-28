@@ -1,5 +1,7 @@
 'use client';
 
+import { announceAchievementsFrom } from '@/app/_lib/client/achievementEvents';
+
 // Module-level streak state. Reset explicitly by lesson components on mount
 // so that navigating away mid-lesson naturally drops the streak (component
 // unmounts, and when the next lesson mounts it calls resetStreak()).
@@ -12,11 +14,12 @@ let perfectReported = false;
 
 async function fireEvent(body: Record<string, unknown>): Promise<void> {
   try {
-    await fetch('/api/achievements/event', {
+    const res = await fetch('/api/achievements/event', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
+    if (res.ok) await announceAchievementsFrom(res);
   } catch {
     // Silent: achievements are non-critical; don't interrupt quiz UX.
   }

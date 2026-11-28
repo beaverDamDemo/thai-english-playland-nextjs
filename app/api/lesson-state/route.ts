@@ -77,14 +77,15 @@ export async function PUT(request: Request) {
     if (!saved) {
       return NextResponse.json({ ok: false, error: 'Progress was reset. Reload the lesson.' }, { status: 409 });
     }
+    let newAchievements: string[] = [];
     if (completed) {
       try {
-        await evaluateProgressAchievements(user.id);
+        newAchievements = await evaluateProgressAchievements(user.id);
       } catch (error) {
         console.error('Failed to evaluate achievements:', error);
       }
     }
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, newAchievements });
   } catch (error) {
     console.error('Failed to save lesson state:', error);
     return NextResponse.json({ ok: false, error: 'Could not save lesson progress.' }, { status: 500 });

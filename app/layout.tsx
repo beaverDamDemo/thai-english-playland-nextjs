@@ -3,6 +3,7 @@ import { Fredoka, Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import AppFooter from './_components/AppFooter';
 import MusicPlayer from './_components/MusicPlayer';
+import AchievementToast from './_components/AchievementToast';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -47,6 +48,7 @@ export default function RootLayout({
         {children}
         <AppFooter />
         <MusicPlayer />
+        <AchievementToast />
       </body>
     </html>
   );
