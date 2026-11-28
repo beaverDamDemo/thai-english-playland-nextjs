@@ -1,11 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import {
-  recordAnswer,
-  resetStreak,
-  reportPerfectLesson,
-} from '@/app/_lib/client/quizStreak';
+import { useState } from 'react';
+// The in-a-row count and the Flawless check run for the whole lesson visit (reset once by
+// pingLessonOpen in MazePageComponent), not per 5-question round.
+import { recordAnswer } from '@/app/_lib/client/quizStreak';
 import { useThaiQuestion } from '../../maze/_components/useThaiQuestion';
 import styles from '../../maze/_components/QuizButtons.module.css';
 import type { Question } from '../types';
@@ -150,10 +148,6 @@ export default function Quiz({
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const thaiQuestion = useThaiQuestion(selectedQuestions[current]?.q ?? '');
 
-  useEffect(() => {
-    resetStreak();
-  }, []);
-
   function handleAnswer(index: number) {
     if (selectedIndex !== null) return;
     let newScore = score;
@@ -173,7 +167,6 @@ export default function Quiz({
         setSelectedIndex(null);
         if (nextQuestion >= selectedQuestions.length) {
           setFinished(true);
-          if (newScore === selectedQuestions.length) reportPerfectLesson();
           onComplete(newScore, selectedQuestions.length);
         } else {
           setCurrent(nextQuestion);
