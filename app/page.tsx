@@ -163,7 +163,7 @@ export default function HomePage() {
           className={`${styles.hubCard}           ${styles.grammarCard} ${styles.zoneCard}`}
         >
           <Image
-            src="/assets/tinified/casino-map-with-5-clickable-locations.png"
+            src="/assets/tinified/Golden%20Baht%20Casino%20Island%20Map-30.jpg"
             alt=""
             fill
             sizes="(max-width: 640px) 50vw, 33vw"
