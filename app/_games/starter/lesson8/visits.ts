@@ -12,16 +12,17 @@ export type PhraseId =
   | 'good-night'
   | 'thank-you';
 
-export type Phrase = { en: string; th: string; emoji: string };
+/** `when` is the situation the phrase fits, shown on the Lesson Content page. */
+export type Phrase = { en: string; th: string; emoji: string; when: string };
 
 export const PHRASES: Record<PhraseId, Phrase> = {
-  hello: { en: 'Hello!', th: 'สวัสดี', emoji: '👋' },
-  hi: { en: 'Hi!', th: 'หวัดดี', emoji: '🙌' },
-  goodbye: { en: 'Goodbye!', th: 'ลาก่อน', emoji: '👋' },
-  bye: { en: 'Bye!', th: 'บ๊ายบาย', emoji: '✋' },
-  'good-morning': { en: 'Good morning!', th: 'สวัสดีตอนเช้า', emoji: '🌅' },
-  'good-night': { en: 'Good night!', th: 'ราตรีสวัสดิ์', emoji: '🌙' },
-  'thank-you': { en: 'Thank you!', th: 'ขอบคุณ', emoji: '🙏' },
+  hello: { en: 'Hello!', th: 'สวัสดี', emoji: '👋', when: 'a friend arrives' },
+  hi: { en: 'Hi!', th: 'หวัดดี', emoji: '🙌', when: 'a friend says Hi first (casual hello)' },
+  goodbye: { en: 'Goodbye!', th: 'ลาก่อน', emoji: '👋', when: 'a friend leaves' },
+  bye: { en: 'Bye!', th: 'บ๊ายบาย', emoji: '✋', when: 'friends leave (casual goodbye)' },
+  'good-morning': { en: 'Good morning!', th: 'สวัสดีตอนเช้า', emoji: '🌅', when: 'meeting someone in the morning' },
+  'good-night': { en: 'Good night!', th: 'ราตรีสวัสดิ์', emoji: '🌙', when: 'at bedtime' },
+  'thank-you': { en: 'Thank you!', th: 'ขอบคุณ', emoji: '🙏', when: 'getting a present' },
 };
 
 /** Phrases in the order they are first met, for the Lesson Content page. */
@@ -64,7 +65,8 @@ export type Visit = {
   sticker: string;
 };
 
-const WELCOME = { en: "You're welcome!", th: 'ไม่เป็นไรจ้ะ' };
+/** Friends say this back after "Thank you!" (heard and shown, never one of the choices). */
+export const WELCOME = { en: "You're welcome!", th: 'ไม่เป็นไรจ้ะ' };
 
 export const VISITS: Visit[] = [
   // 🌅 Morning

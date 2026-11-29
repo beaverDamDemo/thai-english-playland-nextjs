@@ -25,7 +25,7 @@ import { FOODS } from './starter/lesson6/market';
 import { CLOTHING_COLORS, CLOTHING_KINDS, COLOR_INFO, KIND_THAI, SUITCASE_ITEMS } from './starter/lesson5/clothes';
 import { PART_INFO } from './starter/lesson7/body';
 import { COLORS } from './starter/lessonState';
-import { PHRASES, PHRASE_ORDER } from './starter/lesson8/visits';
+import { PHRASES, PHRASE_ORDER, WELCOME } from './starter/lesson8/visits';
 
 export type TopicType = 'grammar' | 'vocabulary';
 
@@ -97,7 +97,15 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   greetings: {
     topicType: 'vocabulary',
     focus: 'hello, goodbye, good morning…',
-    words: PHRASE_ORDER.map((id) => ({ en: PHRASES[id].en, th: PHRASES[id].th, emoji: PHRASES[id].emoji })),
+    words: [
+      ...PHRASE_ORDER.map((id) => ({
+        en: PHRASES[id].en,
+        th: PHRASES[id].th,
+        emoji: PHRASES[id].emoji,
+        note: PHRASES[id].when,
+      })),
+      { en: WELCOME.en, th: WELCOME.th, emoji: '😊', note: 'friends reply to Thank you (heard, not chosen)' },
+    ],
     sources: ['starter/lesson8/visits.ts'],
   },
   'i-and-you': { topicType: 'grammar', focus: 'I / you, I am / you are', sources: [] },
