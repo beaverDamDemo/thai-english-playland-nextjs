@@ -5,6 +5,7 @@ import SiteHeader from '../_components/SiteHeader';
 import SiteFooter from '../_components/SiteFooter';
 import SitePageMessage from '../_components/SitePageMessage';
 import { getActivityRecency } from './activityRecency';
+import { countryFlag, countryName } from '../_lib/countryDisplay';
 import styles from './allUsersProgress.module.css';
 import {
   curriculumZones,
@@ -26,6 +27,7 @@ type UserProgress = {
   username: string;
   created_at: string;
   last_active: string | null;
+  country: string | null;
   days_active: number;
   zones: Record<CurriculumZoneId, ZoneStats>;
 };
@@ -34,7 +36,7 @@ const LEADERBOARD_AVATARS = [
   '🐼', '🦊', '🐸', '🐨', '🐯', '🐰', '🐻', '🐵', '🐧', '🦁',
 ];
 
-type SortColumn = 'username' | CurriculumZoneId | 'lessonsDone' | 'daysActive'
+type SortColumn = 'username' | 'country' | CurriculumZoneId | 'lessonsDone' | 'daysActive'
   | 'activity' | 'successRate' | 'joinedDate' | 'totalMoves' | 'lastActive';
 type LeaderboardSort = 'score' | 'totalCorrect' | 'successRate';
 
@@ -54,6 +56,7 @@ const ZONE_COLUMNS = [...curriculumZones]
 
 const TABLE_COLUMNS: { key: SortColumn; label: string; theme?: string }[] = [
   { key: 'username', label: 'Username' },
+  { key: 'country', label: 'Country' },
   ...ZONE_COLUMNS.map(({ zone, theme }) => ({ key: zone.id, label: `${zone.icon} ${zone.title}`, theme })),
   { key: 'lessonsDone', label: 'Lessons Done' },
   { key: 'daysActive', label: 'Days Active' },
@@ -243,6 +246,10 @@ export default function AllUsersProgressPage() {
     let comparison = 0;
     if (sortColumn === 'username') {
       comparison = maskUsername(a.username).localeCompare(maskUsername(b.username));
+    } else if (sortColumn === 'country') {
+      // Unknown countries always sort last.
+      if (!a.country || !b.country) return (a.country ? 0 : 1) - (b.country ? 0 : 1);
+      comparison = countryName(a.country).localeCompare(countryName(b.country));
     } else if (isZoneColumn(sortColumn)) {
       comparison = a.zones[sortColumn].completed_lessons - b.zones[sortColumn].completed_lessons;
     } else if (sortColumn === 'lessonsDone') {
@@ -481,6 +488,15 @@ export default function AllUsersProgressPage() {
                     {maskedUsername}
                     {isCurrentUser && (
                       <span className={styles.currentUserLabel}>You</span>
+                    )}
+                  </td>
+                  <td className={`${styles.cell} ${styles.countryCell}`}>
+                    {user.country ? (
+                      <span title={countryName(user.country)}>
+                        <span aria-hidden="true">{countryFlag(user.country)}</span> {countryName(user.country)}
+                      </span>
+                    ) : (
+                      <span className={styles.countryUnknown}>Unknown</span>
                     )}
                   </td>
                   {ZONE_COLUMNS.map(({ zone, playable }) => {

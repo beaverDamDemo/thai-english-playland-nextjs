@@ -630,3 +630,11 @@
     padding-right: 0.625rem;
   }
 }
+
+.countryCell {
+  white-space: nowrap;
+}
+
+.countryUnknown {
+  color: #9ca3af;
+}

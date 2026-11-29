@@ -7,6 +7,7 @@ import {
   isValidPassword,
   isValidUsername,
 } from '@/app/_lib/server/auth';
+import { recordUserCountry } from '@/app/_lib/server/userCountry';
 
 type RegisterBody = {
   username?: string;
@@ -43,6 +44,7 @@ export async function POST(request: Request) {
 
     const user = users[0];
     const sessionToken = await createSession(user.id);
+    await recordUserCountry(user.id, request);
     const response = NextResponse.json({ ok: true, user });
 
     response.cookies.set(SESSION_COOKIE_NAME, sessionToken, {

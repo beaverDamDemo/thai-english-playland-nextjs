@@ -5,6 +5,7 @@ import {
   createSession,
   verifyPassword,
 } from '@/app/_lib/server/auth';
+import { recordUserCountry } from '@/app/_lib/server/userCountry';
 
 type LoginBody = {
   username?: string;
@@ -47,6 +48,7 @@ export async function POST(request: Request) {
   }
 
   const sessionToken = await createSession(user.id);
+  await recordUserCountry(user.id, request);
   const response = NextResponse.json({
     ok: true,
     user: { id: user.id, username: user.username },

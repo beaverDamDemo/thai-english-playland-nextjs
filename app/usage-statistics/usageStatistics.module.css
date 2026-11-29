@@ -918,3 +918,35 @@
   border-radius: 3px;
   background: var(--accent);
 }
+
+/* ---------- Players by country ---------- */
+.countryList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 10px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.countryItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px 3ch;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+.countryName {
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.countryCount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

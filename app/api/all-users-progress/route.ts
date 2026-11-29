@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/app/_lib/server/db';
 import { curriculumZones, type CurriculumZoneId } from '@/app/_games/curriculum';
 import { playerDays } from '@/app/_lib/server/playerDays';
+import { getUserCountries } from '@/app/_lib/server/userCountry';
 
 type ZoneStats = {
   /** Playable lessons in the zone this user has completed. */
@@ -17,6 +18,8 @@ type UserZoneProgress = {
   username: string;
   created_at: Date;
   last_active: Date | null;
+  /** ISO country code from the player's last visit, or null when unknown. */
+  country: string | null;
   /** Different calendar days this player did something in a lesson. */
   days_active: number;
   zones: Record<CurriculumZoneId, ZoneStats>;
@@ -71,7 +74,7 @@ export async function GET() {
   for (const row of rows) {
     let user = usersMap.get(row.id);
     if (!user) {
-      user = { id: row.id, username: row.username, created_at: row.created_at, last_active: null, days_active: 0, zones: emptyZones() };
+      user = { id: row.id, username: row.username, created_at: row.created_at, last_active: null, country: null, days_active: 0, zones: emptyZones() };
       usersMap.set(row.id, user);
     }
 
@@ -98,6 +101,11 @@ export async function GET() {
   for (const { user_id, days } of daysActive) {
     const user = usersMap.get(user_id);
     if (user) user.days_active = days;
+  }
+
+  for (const [userId, country] of await getUserCountries()) {
+    const user = usersMap.get(userId);
+    if (user) user.country = country;
   }
 
   return NextResponse.json({ ok: true, users: Array.from(usersMap.values()) });

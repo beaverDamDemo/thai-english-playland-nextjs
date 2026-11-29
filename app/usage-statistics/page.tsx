@@ -7,6 +7,7 @@ import SitePageMessage from '../_components/SitePageMessage';
 import styles from './usageStatistics.module.css';
 import CountBarChart, { type CountBarItem } from './CountBarChart';
 import HourlyLineChart from './HourlyLineChart';
+import { countryFlag, countryName } from '../_lib/countryDisplay';
 
 type ZoneStats = {
   id: string;
@@ -37,6 +38,7 @@ type UserGrowthData = {
   totalUsers: number;
   activePlayers: { today: number; week: number; month: number };
   lessonPopularity: LessonStats[];
+  countries: { list: Array<{ code: string; players: number }>; unknown: number };
   zoneProgress: ZoneStats[];
   dailyUsers: Array<{ date: string; count: number }>;
   weeklyUsers: Array<{ weekStart: string; count: number }>;
@@ -250,6 +252,7 @@ export default function UsageStatisticsPage() {
   const lessons = [...data.lessonPopularity].sort((a, b) => b.players - a.players);
   const maxLessonPlayers = Math.max(1, ...lessons.map((l) => l.players));
   const lessonsPlayed = lessons.filter((l) => l.players > 0).length;
+  const maxCountryPlayers = Math.max(1, ...data.countries.list.map((c) => c.players));
 
   const hourlyByHour = new Map(
     data.activityOverTime.hourlyActivity.map(({ hour, activityCount }) => [hour, activityCount]),
@@ -477,6 +480,37 @@ export default function UsageStatisticsPage() {
               </tbody>
             </table>
           </div>
+        </section>
+
+        <section className={`${styles.card} ${styles.cardWide}`}>
+          <div className={styles.cardHeading}>
+            <h2 className={styles.cardTitle}>Players by Country</h2>
+          </div>
+          <p className={styles.cardSummary}>
+            Rough location from each player&apos;s most recent visit (no IP address or city is stored). VPNs show
+            the VPN&apos;s country.
+            {data.countries.unknown > 0 ? ` Not known yet: ${plural(data.countries.unknown, 'player')}.` : ''}
+          </p>
+          {data.countries.list.length === 0 ? (
+            <p className={styles.emptyState}>No locations recorded yet. They appear as players visit the site.</p>
+          ) : (
+            <ul className={styles.countryList}>
+              {data.countries.list.map((country) => (
+                <li key={country.code} className={styles.countryItem}>
+                  <span className={styles.countryName}>
+                    <span aria-hidden="true">{countryFlag(country.code)}</span> {countryName(country.code)}
+                  </span>
+                  <span className={styles.lessonBar} aria-hidden="true">
+                    <span
+                      className={styles.lessonBarFill}
+                      style={{ width: `${(country.players / maxCountryPlayers) * 100}%` }}
+                    />
+                  </span>
+                  <span className={styles.countryCount}>{country.players}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section className={`${styles.card} ${styles.cardWide}`}>

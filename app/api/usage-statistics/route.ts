@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/app/_lib/server/db";
 import { curriculumZones, zoneThemeGames } from "@/app/_games/curriculum";
 import { playerDays } from "@/app/_lib/server/playerDays";
+import { getUserCountries } from "@/app/_lib/server/userCountry";
 
 export async function GET() {
   // One row per learner per lesson; aggregated per curriculum zone below.
@@ -218,6 +219,13 @@ export async function GET() {
       }),
   );
 
+  // Players per country (from their last visit); the rest are counted as unknown.
+  const countryCounts = new Map<string, number>();
+  for (const country of (await getUserCountries()).values()) {
+    countryCounts.set(country, (countryCounts.get(country) ?? 0) + 1);
+  }
+  const knownCountryPlayers = [...countryCounts.values()].reduce((sum, count) => sum + count, 0);
+
   return NextResponse.json({
     ok: true,
     data: {
@@ -256,6 +264,12 @@ export async function GET() {
         month: Number(activePlayersResult[0]?.month || 0),
       },
       lessonPopularity,
+      countries: {
+        list: [...countryCounts]
+          .map(([code, players]) => ({ code, players }))
+          .sort((a, b) => b.players - a.players || a.code.localeCompare(b.code)),
+        unknown: Math.max(totalUsers - knownCountryPlayers, 0),
+      },
       engagementMetrics: {
         avgQuizAttempts: Number(
           engagementMetricsResult[0]?.avg_quiz_attempts || 0,
