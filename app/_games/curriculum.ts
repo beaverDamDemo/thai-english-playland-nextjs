@@ -29,6 +29,19 @@ export type CurriculumLesson = {
   href?: string;
 };
 
+/** Developer-facing lesson status (what still needs work), shown on the zone maps for now. */
+export const lessonStatusLabels = {
+  done: 'Done',
+  change: 'Needs change',
+  blank: 'Blank',
+} as const;
+
+export const lessonStatusIcons = {
+  done: '✓',
+  change: '✎',
+  blank: '○',
+} as const;
+
 export type CurriculumZone = {
   id: CurriculumZoneId;
   /** URL segment: /zones/<slug> */
@@ -39,6 +52,35 @@ export type CurriculumZone = {
   description: string;
   lessons: CurriculumLesson[];
   mapPoints: Array<{ left: number; top: number; color: string }>;
+  /** Illustrated map whose landmarks are the lesson buttons. Zones without one use mapPoints. */
+  landmarkMap?: LandmarkMap;
+};
+
+/**
+ * A landmark on an illustrated zone map. All numbers are % of the image's width (left,
+ * width, badgeLeft) or height (top, height, badgeTop), so they stay on the same spot of
+ * the picture at any screen size.
+ */
+export type LandmarkSpot = {
+  /** Place name painted on the map's sign, e.g. "Elephant Sanctuary", or a simple name when the picture has no signs. */
+  name: string;
+  /** Tap area covering the landmark and its sign. */
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  /** Where the lesson badge sits (centre), usually the top-right corner of the sign. */
+  badgeLeft: number;
+  badgeTop: number;
+};
+
+export type LandmarkMap = {
+  image: string;
+  /** Image size in pixels; sets the map's shape so nothing gets cropped. */
+  width: number;
+  height: number;
+  /** One spot per lesson, in lesson order (follows the path on the picture). */
+  spots: LandmarkSpot[];
 };
 
 export const curriculumZones: CurriculumZone[] = [
@@ -57,6 +99,21 @@ export const curriculumZones: CurriculumZone[] = [
       { left: 68, top: 23, color: '#9B6BD1' },
       { left: 55, top: 5, color: '#F28C28' },
     ],
+    // Lessons follow the path from the bottom of the map to the top. The picture has no
+    // place signs, so the names are simple English words for beginners.
+    landmarkMap: {
+      image: '/assets/tinified/starter-zone-map.jpg',
+      width: 1024,
+      height: 1536,
+      spots: [
+        { name: 'Boat Pier', left: 52.7, top: 71, width: 46.9, height: 26.7, badgeLeft: 90.8, badgeTop: 72.9 },
+        { name: 'Water Mill', left: 2, top: 69, width: 40, height: 19.5, badgeLeft: 36.1, badgeTop: 70.3 },
+        { name: 'Thai Temple', left: 62, top: 42.6, width: 35.6, height: 24.4, badgeLeft: 92, badgeTop: 45.6 },
+        { name: 'Golden Buddha', left: 2, top: 40.7, width: 43, height: 20.8, badgeLeft: 32.2, badgeTop: 44.3 },
+        { name: 'Waterfall', left: 53.2, top: 24.4, width: 44.4, height: 17.9, badgeLeft: 85.9, badgeTop: 26.7 },
+        { name: 'Thai House', left: 9.3, top: 21.5, width: 36.1, height: 18.2, badgeLeft: 41, badgeTop: 26 },
+      ],
+    },
     lessons: [
       { id: 'colors', number: 1, title: 'Colors', activity: 'Color quiz', icon: '🎨', description: 'Answer colour questions to bring a grey picture back to life.', status: 'done', href: '/zones/starter/lesson-1' },
       { id: 'color-mixing', number: 2, title: 'Color Mixing', activity: 'Color merge', icon: '🌷', description: 'Match each colour word to its tile and grow a colourful garden.', status: 'done', href: '/zones/starter/lesson-2' },
@@ -81,6 +138,20 @@ export const curriculumZones: CurriculumZone[] = [
       { left: 68, top: 23, color: '#FF9800' },
       { left: 55, top: 5, color: '#795548' },
     ],
+    // Lessons follow the path from the bottom of the map to the top.
+    landmarkMap: {
+      image: '/assets/tinified/chiang-mai-50.jpg',
+      width: 941,
+      height: 1672,
+      spots: [
+        { name: 'Karen Hilltribe Village', left: 48, top: 66.5, width: 39, height: 23, badgeLeft: 87.5, badgeTop: 82 },
+        { name: 'Doi Suthep Viewpoint', left: 4, top: 50, width: 44, height: 21.5, badgeLeft: 48.5, badgeTop: 64.8 },
+        { name: 'Chiang Mai Night Bazaar', left: 49.5, top: 43.5, width: 47, height: 18, badgeLeft: 88.5, badgeTop: 53.8 },
+        { name: 'Tha Phae Gate', left: 9, top: 32.6, width: 40, height: 15.8, badgeLeft: 48, badgeTop: 42.6 },
+        { name: 'Elephant Sanctuary', left: 58.5, top: 22, width: 35, height: 18.5, badgeLeft: 93, badgeTop: 33.6 },
+        { name: 'Wat Phra That Doi Suthep', left: 10.5, top: 8.5, width: 37.5, height: 21, badgeLeft: 46.5, badgeTop: 22.2 },
+      ],
+    },
     lessons: [
       { id: 'food', number: 1, title: 'Food', activity: 'Food market', icon: '🛒', description: 'Drag the food you hear from the shelf into your basket.', status: 'done', href: '/zones/chiang-mai/lesson-1' },
       { id: 'clothing', number: 2, title: 'Clothing', activity: 'Dress-up', icon: '👕', description: 'Dress up your buddy with the clothes you are asked for.', status: 'done', href: '/zones/chiang-mai/lesson-2' },
@@ -105,6 +176,20 @@ export const curriculumZones: CurriculumZone[] = [
       { left: 68, top: 23, color: '#1D3557' },
       { left: 55, top: 5, color: '#9C27B0' },
     ],
+    // Lessons follow the path from the bottom of the map to the top.
+    landmarkMap: {
+      image: '/assets/tinified/Golden Baht Casino Island Map-30.jpg',
+      width: 941,
+      height: 1672,
+      spots: [
+        { name: 'Dice', left: 57.4, top: 75.7, width: 34, height: 11.7, badgeLeft: 86.6, badgeTop: 83.6 },
+        { name: 'Baccarat', left: 8, top: 65.5, width: 40.9, height: 12, badgeLeft: 42.5, badgeTop: 73.4 },
+        { name: 'Blackjack', left: 61.1, top: 50.2, width: 33.5, height: 11.7, badgeLeft: 90.9, badgeTop: 57.6 },
+        { name: 'Roulette', left: 4.8, top: 42.2, width: 36.1, height: 12.3, badgeLeft: 35.6, badgeTop: 49.8 },
+        { name: 'Poker', left: 58.4, top: 30.8, width: 33.5, height: 12, badgeLeft: 86.6, badgeTop: 38.8 },
+        { name: 'Slot Machines', left: 11.7, top: 18.5, width: 33, height: 18.3, badgeLeft: 40.9, badgeTop: 31.6 },
+      ],
+    },
     lessons: [
       { id: 'be-present', number: 1, title: 'Forms of be (is / am / are)', activity: 'Quiz', icon: '🧭', description: 'Choose is / am / are to earn moves through a maze.', status: 'done', href: '/zones/the-golden-baht-casino/lesson-1' },
       { id: 'be-past', number: 2, title: 'Forms of be (was / were)', activity: 'Quiz', icon: '🧭', description: 'Choose was / were to earn moves through a maze.', status: 'done', href: '/zones/the-golden-baht-casino/lesson-2' },
@@ -129,6 +214,20 @@ export const curriculumZones: CurriculumZone[] = [
       { left: 68, top: 23, color: '#E91E63' },
       { left: 55, top: 5, color: '#3F51B5' },
     ],
+    // Lessons follow the path from the bottom of the map to the top.
+    landmarkMap: {
+      image: '/assets/tinified/Phuket Thailand Travel Map-30.jpg',
+      width: 941,
+      height: 1672,
+      spots: [
+        { name: 'Kata Beach', left: 15.9, top: 76.6, width: 52.1, height: 12.9, badgeLeft: 55.5, badgeTop: 85 },
+        { name: 'Karon Beach', left: 9, top: 61.6, width: 57.9, height: 12.6, badgeLeft: 53.7, badgeTop: 69.4 },
+        { name: 'Patong', left: 6.4, top: 45.5, width: 50.5, height: 14.4, badgeLeft: 42.5, badgeTop: 55.3 },
+        { name: 'Tiger Park', left: 57.4, top: 33.5, width: 34.5, height: 12.9, badgeLeft: 86.8, badgeTop: 42.2 },
+        { name: 'Phuket Old Town', left: 11.7, top: 26, width: 39.3, height: 17, badgeLeft: 44.6, badgeTop: 37.1 },
+        { name: 'Big Buddha', left: 21.8, top: 5.7, width: 26.6, height: 18.8, badgeLeft: 47, badgeTop: 20.3 },
+      ],
+    },
     lessons: [
       { id: 'present-simple', number: 1, title: 'Present Simple', activity: 'Quiz', icon: '🧭', description: 'Answer present simple questions to move through a maze.', status: 'change', href: '/zones/phuket/lesson-1' },
       { id: 'negative-sentences', number: 2, title: 'Negative Sentences', activity: 'No game', icon: '🚫', description: 'Game coming soon.', status: 'blank' },
@@ -153,6 +252,21 @@ export const curriculumZones: CurriculumZone[] = [
       { left: 68, top: 23, color: '#F06595' },
       { left: 55, top: 5, color: '#2EC4B6' },
     ],
+    // No path on this picture: lessons go up its bands from the bottom. Six of its eight
+    // signs are used; Beach Road and Soi 6 (drawn as a bar street) are left out on purpose.
+    landmarkMap: {
+      image: '/assets/tinified/pattaya-city-map.jpg',
+      width: 818,
+      height: 1427,
+      spots: [
+        { name: 'Bong Koch 8', left: 24.4, top: 80.9, width: 48.9, height: 16.8, badgeLeft: 70.9, badgeTop: 81.6 },
+        { name: 'Soi Chaiyapoon', left: 18.3, top: 68.3, width: 63.6, height: 12.3, badgeLeft: 72.7, badgeTop: 69 },
+        { name: 'Soi Buakhao', left: 1.2, top: 56.1, width: 74.6, height: 11.6, badgeLeft: 38.1, badgeTop: 57.1 },
+        { name: 'Myth Night', left: 0.6, top: 45.2, width: 39.7, height: 10.2, badgeLeft: 36.3, badgeTop: 48.2 },
+        { name: 'Night Market', left: 45.2, top: 44.8, width: 52.6, height: 9.8, badgeLeft: 87.5, badgeTop: 48.2 },
+        { name: 'Tree Town', left: 56.8, top: 28.4, width: 39.7, height: 14.7, badgeLeft: 91.7, badgeTop: 37.8 },
+      ],
+    },
     lessons: [
       { id: 'past-tense-verbs', number: 1, title: 'Past-Tense Verbs', activity: 'Naval battle', icon: '🚢', description: 'Answer past-tense questions to fire at enemy ships.', status: 'change', href: '/zones/pattaya/lesson-1' },
       { id: 'irregular-verbs', number: 2, title: 'Irregular Verbs', activity: 'Tank game', icon: '🪖', description: 'Answer correctly to reload, then fire to destroy tanks.', status: 'done', href: '/zones/pattaya/lesson-2' },

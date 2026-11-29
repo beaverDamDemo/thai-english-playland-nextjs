@@ -2,34 +2,15 @@ import Image from 'next/image';
 import Link from 'next/link';
 import ZoneProgressFooter from './ZoneProgressFooter';
 import { LessonPinLink, ZoneCompletionProvider } from './ZoneCompletion';
-import { getLessonHref, zoneThemeGames, type CurriculumZone, type CurriculumZoneId } from '../curriculum';
+import ZoneLandmarkMap from './ZoneLandmarkMap';
+import { getLessonHref, lessonStatusIcons, lessonStatusLabels, zoneThemeGames, type CurriculumZone } from '../curriculum';
 import styles from '../../../styles/map.module.css';
-
-const lessonStatusLabels = {
-  done: 'Done',
-  change: 'Needs change',
-  blank: 'Blank',
-} as const;
-
-const lessonStatusIcons = {
-  done: '✓',
-  change: '✎',
-  blank: '○',
-} as const;
 
 const lessonStatusClasses = {
   done: styles.lessonStatusDone,
   change: styles.lessonStatusChange,
   blank: styles.lessonStatusBlank,
 } as const;
-
-const zoneBackgroundClasses: Partial<Record<CurriculumZoneId, string>> = {
-  starter: styles.starterMap,
-  'everyday-vocabulary': styles.chiangMaiMap,
-  'basic-grammar': styles.goldenBahtMap,
-  'building-sentences': styles.phuketMap,
-  'verbs-communication': styles.pattayaMap,
-};
 
 export default function CurriculumZonePage({
   zone,
@@ -58,8 +39,11 @@ export default function CurriculumZonePage({
       </header>
 
       <div className={styles.curriculumViewport}>
+        {zone.landmarkMap ? (
+          <ZoneLandmarkMap zone={zone} map={zone.landmarkMap} />
+        ) : (
         <div
-          className={`${styles.curriculumMap} ${zoneBackgroundClasses[zone.id] ?? ''}`}
+          className={styles.curriculumMap}
         >
           {zone.lessons.map((lesson, index) => {
             const point = zone.mapPoints[index];
@@ -120,6 +104,7 @@ export default function CurriculumZonePage({
             );
           })}
         </div>
+        )}
       </div>
 
       <ZoneProgressFooter zone={zone} />

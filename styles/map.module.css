@@ -102,36 +102,6 @@
   box-shadow: 0 12px 30px rgba(29, 66, 83, 0.18);
 }
 
-.curriculumMap.starterMap,
-.curriculumMap.chiangMaiMap,
-.curriculumMap.goldenBahtMap,
-.curriculumMap.phuketMap,
-.curriculumMap.pattayaMap {
-  background-position: center center;
-  background-size: cover;
-  background-repeat: no-repeat;
-}
-
-.curriculumMap.starterMap {
-  background-image: url("/assets/tinified/starter-learners-zone.png");
-}
-
-.curriculumMap.chiangMaiMap {
-  background-image: url("/assets/tinified/chiang-mai-50.jpg");
-}
-
-.curriculumMap.goldenBahtMap {
-  background-image: url("/assets/tinified/Golden%20Baht%20Casino%20Island%20Map-30.jpg");
-}
-
-.curriculumMap.phuketMap {
-  background-image: url("/assets/tinified/Phuket%20Thailand%20Travel%20Map-30.jpg");
-}
-
-.curriculumMap.pattayaMap {
-  background-image: url("/assets/tinified/pattaya%20Copilot_20260325_132439.png");
-}
-
 .curriculumLessonMarker {
   position: absolute;
   z-index: 1;
