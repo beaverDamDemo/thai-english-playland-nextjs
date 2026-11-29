@@ -233,4 +233,29 @@ export const ALL_QUESTIONS: ColorQuestion[] = [
     options: ['blue', 'white', 'green', 'pink'],
     answer: 2,
   },
+  {
+    q: 'What color is an elephant? 🐘',
+    options: ['blue', 'grey', 'pink', 'yellow'],
+    answer: 1,
+  },
+  {
+    q: 'What color is a rain cloud? 🌧️',
+    options: ['green', 'grey', 'orange', 'yellow'],
+    answer: 1,
+  },
+  {
+    q: 'What color is an eggplant? 🍆',
+    options: ['orange', 'purple', 'white', 'yellow'],
+    answer: 1,
+  },
+  {
+    q: 'What color is a pig? 🐷',
+    options: ['blue', 'green', 'pink', 'yellow'],
+    answer: 2,
+  },
+  {
+    q: 'What color are jeans? 👖',
+    options: ['blue', 'orange', 'pink', 'yellow'],
+    answer: 0,
+  },
 ];

@@ -53,6 +53,11 @@ export const THAI_TRANSLATIONS: Record<string, string> = {
   'What color is a mushroom?': 'เห็ดมีสีอะไร',
   'What color is a shark?': 'ฉลามมีสีอะไร',
   'What color is a coconut on the outside? 🥥': 'มะพร้าวด้านนอกมีสีอะไร 🥥',
+  'What color is an elephant? 🐘': 'ช้างมีสีอะไร 🐘',
+  'What color is a rain cloud? 🌧️': 'เมฆฝนมีสีอะไร 🌧️',
+  'What color is an eggplant? 🍆': 'มะเขือม่วงมีสีอะไร 🍆',
+  'What color is a pig? 🐷': 'หมูมีสีอะไร 🐷',
+  'What color are jeans? 👖': 'กางเกงยีนส์มีสีอะไร 👖',
 
   // ── 🐘 Chiang Mai · Family Members ──
   'My _______ is older than me and loves video games.': '_______ ของฉันอายุมากกว่าฉันและชอบเล่นวิดีโอเกม',

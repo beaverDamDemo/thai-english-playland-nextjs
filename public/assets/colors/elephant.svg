@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536">
+  <!-- Colors lesson picture. Each <g data-color-word> is greyed out and coloured in when
+       that colour is answered; groups without it (outline details) always stay visible. -->
+  <g stroke="#1d1d1d" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" transform="translate(0 -110)">
+    <g id="part-yellow" data-color-word="yellow">
+      <circle cx="830" cy="330" r="95" fill="#ffd23f"/>
+      <path d="M830 195 v-45 M830 465 v45 M695 330 h-45 M965 330 h45 M735 235 l-30 -30 M925 425 l30 30 M925 235 l30 -30 M735 425 l-30 30" fill="none"/>
+    </g>
+    <g id="part-green" data-color-word="green">
+      <ellipse cx="560" cy="1290" rx="400" ry="70" fill="#6cc04a"/>
+      <path d="M210 1250 l-20 -60 l40 40 l10 -70 l25 80 Z" fill="#6cc04a"/>
+      <path d="M880 1255 l-10 -70 l35 50 l20 -60 l10 80 Z" fill="#6cc04a"/>
+    </g>
+    <g id="part-blue" data-color-word="blue">
+      <ellipse cx="190" cy="1335" rx="150" ry="48" fill="#3aa7e8"/>
+      <path d="M965 870 q22 -40 0 -70 q-22 30 0 70 Z" fill="#3aa7e8"/>
+      <path d="M1000 960 q22 -40 0 -70 q-22 30 0 70 Z" fill="#3aa7e8"/>
+      <path d="M925 800 q18 -32 0 -56 q-18 24 0 56 Z" fill="#3aa7e8"/>
+    </g>
+    <g id="part-grey" data-color-word="grey">
+      <path d="M200 900 q-60 40 -40 110" fill="none"/>
+      <rect x="270" y="1030" width="100" height="230" rx="45" fill="#9aa3ad"/>
+      <rect x="390" y="1050" width="100" height="215" rx="45" fill="#9aa3ad"/>
+      <ellipse cx="470" cy="930" rx="280" ry="220" fill="#9aa3ad"/>
+      <rect x="540" y="1050" width="100" height="215" rx="45" fill="#9aa3ad"/>
+      <rect x="650" y="1030" width="100" height="230" rx="45" fill="#9aa3ad"/>
+      <circle cx="720" cy="720" r="200" fill="#9aa3ad"/>
+      <path d="M860 760 Q930 860 915 990 Q910 1060 960 1050 Q1010 1040 990 990 Q975 965 955 990 Q960 870 840 840 Z" fill="#9aa3ad"/>
+      <ellipse cx="575" cy="730" rx="140" ry="180" fill="#9aa3ad"/>
+    </g>
+    <g id="part-pink" data-color-word="pink">
+      <ellipse cx="580" cy="735" rx="90" ry="125" fill="#f6a5c0"/>
+      <circle cx="800" cy="790" r="32" fill="#f6a5c0"/>
+    </g>
+    <g id="part-white" data-color-word="white">
+      <path d="M150 400 a60 60 0 0 1 100 -50 a75 75 0 0 1 140 20 a55 55 0 0 1 20 105 h-240 a55 55 0 0 1 -20 -75 Z" fill="#ffffff"/>
+      <path d="M800 860 Q820 940 900 930 Q860 905 850 850 Z" fill="#ffffff"/>
+      <path d="M285 1260 a35 22 0 0 1 70 0 Z" fill="#ffffff"/>
+      <path d="M555 1265 a35 22 0 0 1 70 0 Z" fill="#ffffff"/>
+      <path d="M665 1260 a35 22 0 0 1 70 0 Z" fill="#ffffff"/>
+    </g>
+    <g id="details">
+      <circle cx="770" cy="680" r="26" fill="#1d1d1d"/>
+      <circle cx="778" cy="671" r="8" fill="#ffffff" stroke="none"/>
+      <path d="M740 600 q30 -18 60 -4" fill="none"/>
+    </g>
+  </g>
+</svg>

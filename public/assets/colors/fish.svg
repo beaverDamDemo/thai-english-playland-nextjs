@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536">
+  <!-- Colors lesson picture. Each <g data-color-word> is greyed out and coloured in when
+       that colour is answered; groups without it (outline details) always stay visible. -->
+  <g stroke="#1d1d1d" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+    <g id="part-yellow" data-color-word="yellow">
+      <path d="M50 1320 Q300 1230 520 1290 Q760 1350 975 1270 L975 1400 Q512 1470 50 1400 Z" fill="#f7d774"/>
+    </g>
+    <g id="part-green" data-color-word="green">
+      <path d="M150 1300 C110 1180 200 1100 150 980 C120 900 180 850 170 770 C235 860 185 920 215 1000 C255 1100 175 1180 220 1295 Z" fill="#3fae5a"/>
+      <path d="M260 1290 C240 1210 300 1160 270 1080 C330 1140 300 1200 320 1280 Z" fill="#3fae5a"/>
+      <path d="M930 1270 C900 1180 960 1130 930 1040 C990 1100 970 1170 980 1260 Z" fill="#3fae5a"/>
+    </g>
+    <g id="part-pink" data-color-word="pink">
+      <path d="M740 1320 L750 1190 Q730 1120 765 1095 Q800 1120 790 1185 L800 1215 L825 1120 Q830 1065 868 1072 Q890 1110 858 1170 L842 1245 L880 1195 Q902 1160 928 1182 Q933 1215 890 1252 L865 1315 Z" fill="#f48fb1"/>
+    </g>
+    <g id="part-orange" data-color-word="orange">
+      <path d="M290 680 L120 545 Q95 680 120 815 Z" fill="#ff8a1f"/>
+      <path d="M400 560 Q480 360 640 560 Z" fill="#ff8a1f"/>
+      <path d="M450 800 Q500 950 610 800 Z" fill="#ff8a1f"/>
+      <ellipse cx="510" cy="680" rx="260" ry="165" fill="#ff8a1f"/>
+    </g>
+    <g id="part-white" data-color-word="white">
+      <path d="M625 535 Q585 680 625 825 Q675 805 700 775 Q665 680 700 585 Q670 548 625 535 Z" fill="#ffffff"/>
+      <path d="M455 520 Q420 680 455 842 L530 842 Q495 680 530 518 Z" fill="#ffffff"/>
+      <path d="M300 590 Q280 680 300 770 Q325 790 345 795 Q320 680 348 565 Q320 575 300 590 Z" fill="#ffffff"/>
+    </g>
+    <g id="part-blue" data-color-word="blue">
+      <circle cx="815" cy="470" r="34" fill="#7cc8f5"/>
+      <circle cx="870" cy="370" r="24" fill="#7cc8f5"/>
+      <circle cx="830" cy="285" r="16" fill="#7cc8f5"/>
+      <circle cx="210" cy="420" r="22" fill="#7cc8f5"/>
+      <circle cx="170" cy="345" r="14" fill="#7cc8f5"/>
+    </g>
+    <g id="details">
+      <circle cx="690" cy="645" r="30" fill="#ffffff"/>
+      <circle cx="696" cy="645" r="15" fill="#1d1d1d"/>
+      <path d="M735 715 q15 10 30 0" fill="none"/>
+    </g>
+  </g>
+</svg>

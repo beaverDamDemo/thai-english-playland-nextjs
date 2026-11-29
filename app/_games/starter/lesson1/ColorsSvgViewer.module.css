@@ -248,3 +248,35 @@
 .doneBtn:hover {
   text-decoration: underline;
 }
+
+.completeButtons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem 1.25rem;
+}
+
+/* "Color another picture": the main action once a picture is finished. */
+.anotherBtn {
+  padding: 0.7rem 1.2rem;
+  border: 0;
+  border-radius: 999px;
+  background: #e91e63;
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #a3134a;
+}
+
+.anotherBtn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #a3134a;
+}
+
+.anotherBtn:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}

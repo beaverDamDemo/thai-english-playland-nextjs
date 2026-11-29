@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536">
+  <!-- Colors lesson picture. Each <g data-color-word> is greyed out and coloured in when
+       that colour is answered; groups without it (outline details) always stay visible. -->
+  <g stroke="#1d1d1d" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+    <g id="part-blue" data-color-word="blue">
+      <path d="M470 960 L410 1340 Q450 1385 500 1350 L560 960 Z" fill="#2f7fe0"/>
+      <path d="M545 960 L540 1370 Q585 1405 625 1360 L630 960 Z" fill="#2f7fe0"/>
+      <path d="M610 930 Q690 1010 680 1090 Q610 1070 585 990 Z" fill="#2f7fe0"/>
+    </g>
+    <g id="part-red" data-color-word="red">
+      <ellipse cx="530" cy="760" rx="175" ry="250" fill="#e8352e"/>
+      <circle cx="505" cy="440" r="160" fill="#e8352e"/>
+    </g>
+    <g id="part-yellow" data-color-word="yellow">
+      <path d="M575 600 Q770 690 700 960 Q620 950 580 840 Q560 720 575 600 Z" fill="#ffd23f"/>
+    </g>
+    <g id="part-brown" data-color-word="brown">
+      <path d="M90 990 Q500 930 950 1000 L950 1065 Q500 1000 90 1060 Z" fill="#8a5a33"/>
+      <path d="M760 975 q60 -60 70 -140" fill="none"/>
+    </g>
+    <g id="part-green" data-color-word="green">
+      <path d="M130 1000 q40 -110 170 -90 q-50 100 -170 90 Z" fill="#4caf50"/>
+      <path d="M165 1050 q30 100 160 110 q-30 -100 -160 -110 Z" fill="#4caf50"/>
+      <path d="M830 840 q-20 -120 90 -160 q20 120 -90 160 Z" fill="#4caf50"/>
+      <path d="M860 1000 q90 -60 150 10 q-90 50 -150 -10 Z" fill="#4caf50"/>
+    </g>
+    <g id="part-orange" data-color-word="orange">
+      <path d="M360 400 Q260 395 270 510 Q285 560 320 545 Q305 490 370 480 Z" fill="#ff9a2e"/>
+    </g>
+    <g id="details">
+      <circle cx="455" cy="410" r="44" fill="#ffffff"/>
+      <circle cx="450" cy="410" r="20" fill="#1d1d1d"/>
+      <circle cx="457" cy="402" r="7" fill="#ffffff" stroke="none"/>
+      <path d="M480 990 q-10 30 -40 40 M480 990 q10 35 0 55 M590 990 q-10 30 -40 40 M590 990 q10 35 0 55" fill="none"/>
+    </g>
+  </g>
+</svg>

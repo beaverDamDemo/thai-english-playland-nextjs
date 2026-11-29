@@ -1,11 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import MusicToggle from '../../../_components/MusicToggle';
 import UnlockToast from '../_components/UnlockToast';
-import type Snap from 'snapsvg-cjs';
 import { useThaiQuestion } from '@/app/_games/maze/_components/useThaiQuestion';
 import styles from './ColorsSvgViewer.module.css';
 import {
@@ -14,12 +13,19 @@ import {
   saveProgressDelta,
 } from '@/app/_lib/client/progress';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
-import { ALL_QUESTIONS } from './colorQuestions';
+import { ALL_QUESTIONS, type ColorQuestion } from './colorQuestions';
+import {
+  COLOR_PICTURES,
+  COLOR_SWATCH,
+  isColorWord,
+  pickPicture,
+  type ColorPicture,
+  type ColorWord,
+} from './pictures';
 
-type SnapStatic = typeof Snap;
-
-const GRAY = '#808080';
-
+const SHAPES = 'path,rect,circle,ellipse,polygon,polyline';
+/** Uncoloured parts use a light hatched pattern (defined in the SVG below), like a colouring book. */
+const UNCOLORED = 'url(#uncolored)';
 
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
@@ -30,192 +36,147 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
-/**
- * Gray out every shape in a group, saving the original fill in data-original-fill.
- * Normalises fill to inline style so CSS transitions work reliably later.
- */
-function grayOutGroup(groupEl: SVGElement): void {
-  groupEl
-    .querySelectorAll<SVGElement>('path,rect,circle,ellipse,polygon,polyline')
-    .forEach((el) => {
-      const style = el.getAttribute('style') ?? '';
-      const fillInStyle = style.match(/fill:\s*([^;}\s]+)/);
-      const fillAttr = el.getAttribute('fill');
-      const original = fillInStyle ? fillInStyle[1].trim() : fillAttr;
-      if (original) el.setAttribute('data-original-fill', original);
-
-      let newStyle = style;
-      if (fillInStyle) {
-        newStyle = newStyle.replace(/fill:\s*[^;}\s]+/g, `fill:${GRAY}`);
-      } else if (fillAttr) {
-        // Move fill attribute into inline style so transitions can animate it
-        el.removeAttribute('fill');
-        newStyle = (newStyle ? newStyle + '; ' : '') + `fill:${GRAY}`;
-      }
-      el.setAttribute('style', newStyle);
-    });
+/** Questions whose right answer is exactly this colour word. */
+function questionsFor(word: ColorWord): ColorQuestion[] {
+  return ALL_QUESTIONS.filter((q) => q.options[q.answer] === word);
 }
 
-function getGroupFills(groupEl: SVGElement): string[] {
-  const fills = new Set<string>();
-  groupEl
-    .querySelectorAll<SVGElement>('path,rect,circle,ellipse,polygon,polyline')
-    .forEach((el) => {
-      const style = el.getAttribute('style') ?? '';
-      const fillInStyle = style.match(/fill:\s*([^;}\s]+)/);
-      const fill = fillInStyle
-        ? fillInStyle[1].trim()
-        : el.getAttribute('fill');
-      if (fill) fills.add(fill);
-    });
-  return [...fills];
+/** Read a shape's own fill (inline style first, then the attribute). */
+function fillOf(el: Element): string | null {
+  const inStyle = (el.getAttribute('style') ?? '').match(/fill:\s*([^;}\s]+)/);
+  return inStyle ? inStyle[1].trim() : el.getAttribute('fill');
 }
 
-function getGroupIssues({
-  groupId,
-  label,
-  dataGroupColor,
-  originalFills,
-}: {
-  groupId: string | null;
-  label: string | null;
-  dataGroupColor: string | null;
-  originalFills: string[];
-}): string[] {
-  const issues: string[] = [];
-  if (!groupId) issues.push('missing id');
-  if (!label) issues.push('missing label');
-  if (!dataGroupColor) issues.push('missing data-group-color');
+function setFill(el: Element, fill: string): void {
+  const style = (el.getAttribute('style') ?? '').replace(/fill:\s*[^;}\s]+;?/g, '').trim();
+  el.setAttribute('style', `${style}${style && !style.endsWith(';') ? ';' : ''}fill:${fill}`);
+}
 
-  const isStatic = label === 'static';
-  if (!isStatic && groupId && label && groupId !== label) {
-    issues.push('id does not match label');
+/** Swap every filled shape in a colour group to the hatched "not coloured yet" look. */
+function uncolorGroup(groupEl: Element): void {
+  groupEl.querySelectorAll(SHAPES).forEach((el) => {
+    const original = fillOf(el);
+    if (!original || original === 'none') return;
+    el.setAttribute('data-original-fill', original);
+    el.removeAttribute('fill');
+    setFill(el, UNCOLORED);
+  });
+}
+
+/** Give a colour group its real colours back, with a short glow-in. */
+function colorGroup(groupEl: SVGGElement): void {
+  groupEl.querySelectorAll(SHAPES).forEach((el) => {
+    const original = el.getAttribute('data-original-fill');
+    if (original) setFill(el, original);
+  });
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduceMotion && typeof groupEl.animate === 'function') {
+    groupEl.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 700, easing: 'ease-out' });
   }
-
-  if (
-    dataGroupColor &&
-    originalFills.length > 0 &&
-    !originalFills.some(
-      (fill) => fill.toLowerCase() === dataGroupColor.toLowerCase(),
-    )
-  ) {
-    issues.push('data-group-color does not match a group fill');
-  }
-
-  return issues;
 }
 
-/** Restore a group's original per-element colours with a CSS fill transition. */
-function revealGroup(groupEl: SVGElement): void {
-  groupEl
-    .querySelectorAll<SVGElement>('path,rect,circle,ellipse,polygon,polyline')
-    .forEach((el) => {
-      const original = el.getAttribute('data-original-fill');
-      if (!original) return;
-
-      // Inject transition BEFORE changing fill so the browser can interpolate
-      const style = el.getAttribute('style') ?? '';
-      const withTransition = style.includes('transition:')
-        ? style
-        : (style ? style + '; ' : '') + 'transition: fill 0.8s ease';
-      el.setAttribute('style', withTransition);
-
-      // Change fill in next frame to actually trigger the transition
-      requestAnimationFrame(() => {
-        const s = el.getAttribute('style') ?? '';
-        el.setAttribute(
-          'style',
-          s.replace(/fill:\s*[^;}\s]+/g, `fill:${original}`),
-        );
-      });
-    });
+/** Pick an unused question for a colour (falls back to any question for it). */
+function nextQuestion(word: ColorWord, used: Set<string>): ColorQuestion {
+  const pool = questionsFor(word);
+  const fresh = pool.filter((q) => !used.has(q.q));
+  const choice = shuffle(fresh.length > 0 ? fresh : pool)[0];
+  used.add(choice.q);
+  return choice;
 }
 
 export default function ColorsSvgViewer() {
-  const svgRef = useRef<SVGSVGElement>(null);
-  const svgElRef = useRef<SVGSVGElement | null>(null);
+  const pictureRef = useRef<SVGGElement>(null);
   const hasSavedCompletionRef = useRef(false);
-  const [groupOrder, setGroupOrder] = useState<string[]>([]);
-  const [groupsFoundCount, setGroupsFoundCount] = useState(0);
+  const usedQuestionsRef = useRef(new Set<string>());
+  const [picture, setPicture] = useState<ColorPicture | null>(null);
+  const [colorOrder, setColorOrder] = useState<ColorWord[]>([]);
   const [revealedCount, setRevealedCount] = useState(0);
-  const [questions] = useState(() => shuffle(ALL_QUESTIONS));
-  const [qIndex, setQIndex] = useState(0);
+  const [question, setQuestion] = useState<ColorQuestion | null>(null);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
   const [locked, setLocked] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
+  // Choose the picture after mounting (it is random, so it can't be part of the server HTML).
   useEffect(() => {
-    if (!svgRef.current) return;
+    pingLessonOpen('starter');
     let cancelled = false;
-    const svgEl = svgRef.current;
-    svgElRef.current = svgEl;
-
-    import('snapsvg-cjs').then((mod) => {
+    queueMicrotask(() => {
       if (cancelled) return;
-      const SnapLib = (mod.default ?? mod) as unknown as SnapStatic;
-      const s = SnapLib(svgEl as unknown as string);
-
-      SnapLib.load('/assets/tiger-output-1-grouped.svg', (fragment) => {
-        if (cancelled) return;
-        s.append(fragment);
-
-        const order: string[] = [];
-        svgEl.querySelectorAll<SVGGElement>('g').forEach((g) => {
-          const groupId = g.getAttribute('id') ?? g.id;
-          const id = groupId || '(no id)';
-          const label = g.getAttribute('inkscape:label');
-          const dataGroupColor = g.getAttribute('data-group-color');
-          const originalFills = getGroupFills(g);
-          const isStatic = label === 'static';
-          const issues = getGroupIssues({
-            groupId,
-            label,
-            dataGroupColor,
-            originalFills,
-          });
-
-          if (process.env.NODE_ENV !== 'production' && issues.length > 0) {
-            console.error('Invalid Lesson 1 SVG group metadata:', {
-              id,
-              label: label || '(no label)',
-              dataGroupColor: dataGroupColor || '(missing)',
-              originalFills,
-              issues,
-            });
-          }
-
-          if (isStatic || issues.length > 0) return;
-          if (groupId) order.push(groupId);
-          grayOutGroup(g);
-        });
-
-        if (!cancelled) {
-          setGroupOrder(order);
-          setGroupsFoundCount(svgEl.querySelectorAll('g').length);
-        }
-      });
+      // In development, ?picture=<id> opens a specific picture for checking.
+      const wanted =
+        process.env.NODE_ENV !== 'production'
+          ? COLOR_PICTURES.find((p) => p.id === new URLSearchParams(window.location.search).get('picture'))
+          : undefined;
+      setPicture(wanted ?? pickPicture());
     });
-
     return () => {
       cancelled = true;
     };
   }, []);
 
+  // Load the chosen picture, hatch its colour parts, and line up one question per colour.
+  useEffect(() => {
+    const container = pictureRef.current;
+    if (!picture || !container) return;
+    let cancelled = false;
+
+    fetch(picture.src)
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.text();
+      })
+      .then((text) => {
+        if (cancelled) return;
+        const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+        const root = doc.documentElement;
+        if (root.nodeName !== 'svg') throw new Error('Not an SVG');
+        container.replaceChildren(document.importNode(root, true));
+
+        const words: ColorWord[] = [];
+        container.querySelectorAll('g[data-color-word]').forEach((group) => {
+          const word = group.getAttribute('data-color-word');
+          if (!isColorWord(word) || questionsFor(word).length === 0) {
+            if (process.env.NODE_ENV !== 'production') {
+              console.error(`Colors lesson: "${picture.src}" has a group with an unknown colour or no questions:`, word);
+            }
+            return;
+          }
+          uncolorGroup(group);
+          if (!words.includes(word)) words.push(word);
+        });
+
+        const order = shuffle(words);
+        usedQuestionsRef.current = new Set();
+        setColorOrder(order);
+        setRevealedCount(0);
+        setQuestion(order.length > 0 ? nextQuestion(order[0], usedQuestionsRef.current) : null);
+      })
+      .catch((error) => {
+        console.error('Colors lesson: could not load the picture', error);
+        if (!cancelled) setLoadError(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [picture]);
+
+  const allRevealed = colorOrder.length > 0 && revealedCount >= colorOrder.length;
+  const currentWord = colorOrder[revealedCount];
+
   const handleAnswer = (optionIndex: number) => {
-    if (locked || !groupOrder.length) return;
-    const q = questions[qIndex % questions.length];
-    const isCorrect = optionIndex === q.answer;
+    if (locked || !question || !currentWord) return;
+    const isCorrect = optionIndex === question.answer;
     recordAnswer('starter', isCorrect);
     setSelectedOption(optionIndex);
     setLocked(true);
     setFeedback(isCorrect ? 'correct' : 'wrong');
 
-    if (isCorrect && revealedCount < groupOrder.length && svgElRef.current) {
-      const groupEl = svgElRef.current.querySelector<SVGGElement>(
-        `#${groupOrder[revealedCount]}`,
-      );
-      if (groupEl) revealGroup(groupEl);
-      setRevealedCount((c) => c + 1);
+    if (isCorrect) {
+      pictureRef.current
+        ?.querySelectorAll<SVGGElement>(`g[data-color-word="${currentWord}"]`)
+        .forEach(colorGroup);
     }
 
     setTimeout(
@@ -223,27 +184,30 @@ export default function ColorsSvgViewer() {
         setFeedback(null);
         setLocked(false);
         setSelectedOption(null);
-        if (isCorrect) setQIndex((i) => i + 1);
+        if (!isCorrect) return;
+        const next = revealedCount + 1;
+        setRevealedCount(next);
+        if (next < colorOrder.length) setQuestion(nextQuestion(colorOrder[next], usedQuestionsRef.current));
       },
       isCorrect ? 1400 : 900,
     );
   };
 
-  const allRevealed =
-    groupOrder.length > 0 && revealedCount >= groupOrder.length;
-  const q = questions[qIndex % questions.length];
-  const thaiQuestion = useThaiQuestion(q.q);
+  const colorAnother = useCallback(() => {
+    setColorOrder([]);
+    setQuestion(null);
+    setRevealedCount(0);
+    setLoadError(false);
+    setPicture((current) => pickPicture(current?.id));
+  }, []);
+
+  const thaiQuestion = useThaiQuestion(question?.q ?? '');
 
   useEffect(() => {
     if (!allRevealed || hasSavedCompletionRef.current) return;
     hasSavedCompletionRef.current = true;
-
     void saveProgressDelta('starter', { unlocked_lessons: 2, completed: true });
   }, [allRevealed]);
-
-  useEffect(() => {
-    pingLessonOpen('starter');
-  }, []);
 
   return (
     <div className={styles.page}>
@@ -257,11 +221,16 @@ export default function ColorsSvgViewer() {
           />
         </Link>
         <h1 className={styles.title}>Colors</h1>
-        <div className={styles.dots}>
-          {groupOrder.map((id, i) => (
+        <div
+          className={styles.dots}
+          aria-label={`${revealedCount} of ${colorOrder.length} colors found`}
+        >
+          {colorOrder.map((word, i) => (
             <span
-              key={id}
+              key={word}
               className={`${styles.dot} ${i < revealedCount ? styles.dotDone : ''}`}
+              style={i < revealedCount ? { background: COLOR_SWATCH[word] } : undefined}
+              title={i < revealedCount ? word : undefined}
             />
           ))}
         </div>
@@ -271,44 +240,76 @@ export default function ColorsSvgViewer() {
 
       <main className={styles.main}>
         <svg
-          ref={svgRef}
           className={styles.svgCanvas}
           viewBox="0 0 1024 1536"
           xmlns="http://www.w3.org/2000/svg"
-        />
+          role="img"
+          aria-label={picture ? `A picture of a ${picture.title} to color in` : 'Loading a picture'}
+        >
+          <defs>
+            <pattern
+              id="uncolored"
+              width="28"
+              height="28"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
+              <rect width="28" height="28" fill="#ececec" />
+              <rect width="9" height="28" fill="#d6d6d6" />
+            </pattern>
+          </defs>
+          {/* Colouring-sheet paper behind the picture, so black outlines show on the dark page. */}
+          <rect x="16" y="16" width="992" height="1504" rx="64" fill="#fffaf0" />
+          <g ref={pictureRef} />
+        </svg>
         {process.env.NODE_ENV !== 'production' && (
           <aside
             className={styles.debugOverlay}
             aria-label="Lesson debug information"
           >
             <strong>Debug</strong>
-            <span>Groups found: {groupsFoundCount}</span>
-            <span>Revealable: {groupOrder.length}</span>
+            <span>Picture: {picture?.id ?? '…'}</span>
+            <span>Colors: {colorOrder.join(', ') || '…'}</span>
+            <span>Now: {currentWord ?? '—'}</span>
             <span>Revealed: {revealedCount}</span>
-            <span>Question: {qIndex + 1}</span>
-            <span>Selected: {selectedOption ?? 'none'}</span>
-            <span>Locked: {locked ? 'yes' : 'no'}</span>
           </aside>
         )}
       </main>
 
       <section className={styles.quiz}>
-        {groupOrder.length === 0 ? (
+        {loadError ? (
+          <div className={styles.complete}>
+            <p>Sorry, the picture did not load. · ขออภัย โหลดรูปไม่สำเร็จ</p>
+            <button type="button" className={styles.anotherBtn} onClick={colorAnother}>
+              Try another picture · ลองรูปอื่น
+            </button>
+          </div>
+        ) : !question && !allRevealed ? (
           <p className={styles.hint}>Loading…</p>
         ) : allRevealed ? (
           <div className={styles.complete}>
-            <p>🎉 You revealed all the colors!</p>
-            <Link href="/zones/starter" className={styles.doneBtn}>
-              ← Back to Starter Zone
-            </Link>
+            <p>
+              🎉 You colored the {picture?.title}! {picture?.emoji}
+            </p>
+            <p lang="th" className={styles.questionThai}>
+              เก่งมาก! ระบายสี{picture?.titleTh}เสร็จแล้ว
+            </p>
+            <div className={styles.completeButtons}>
+              <button type="button" className={styles.anotherBtn} onClick={colorAnother}>
+                🖍️ Color another picture · ระบายรูปอื่น
+              </button>
+              <Link href="/zones/starter" className={styles.doneBtn}>
+                ← Back to Starter Zone
+              </Link>
+            </div>
           </div>
-        ) : (
+        ) : question ? (
           <>
             <p className={styles.question}>
-              {q.q}
-              {q.icon && (
+              {question.q}
+              {question.icon && (
                 <Image
-                  src={q.icon}
+                  src={question.icon}
                   alt=""
                   aria-hidden="true"
                   width={28}
@@ -321,9 +322,9 @@ export default function ColorsSvgViewer() {
               <p className={styles.questionThai}>{thaiQuestion}</p>
             )}
             <div className={styles.options}>
-              {q.options.map((opt, i) => {
+              {question.options.map((opt, i) => {
                 let cls = styles.option;
-                if (feedback && i === q.answer)
+                if (feedback && i === question.answer)
                   cls += ` ${styles.optionCorrect}`;
                 else if (selectedOption === i && feedback === 'wrong')
                   cls += ` ${styles.optionWrong}`;
@@ -340,7 +341,7 @@ export default function ColorsSvgViewer() {
               })}
             </div>
           </>
-        )}
+        ) : null}
       </section>
       <GameStatsFooter game="starter" totalLessons={7} />
     </div>

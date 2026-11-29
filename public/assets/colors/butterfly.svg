@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536">
+  <!-- Colors lesson picture. Each <g data-color-word> is greyed out and coloured in when
+       that colour is answered; groups without it (outline details) always stay visible. -->
+  <g stroke="#1d1d1d" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+    <g id="part-brown" data-color-word="brown">
+      <path d="M330 1150 L694 1150 L650 1400 Q512 1430 374 1400 Z" fill="#a0632e"/>
+      <rect x="305" y="1110" width="414" height="70" rx="20" fill="#a0632e"/>
+    </g>
+    <g id="part-green" data-color-word="green">
+      <path d="M505 1110 C495 980 530 880 512 760 L540 760 C555 880 525 990 540 1110 Z" fill="#4caf50"/>
+      <path d="M512 1060 Q400 1040 360 950 Q470 950 512 1030 Z" fill="#4caf50"/>
+      <path d="M528 1040 Q640 1030 690 940 Q580 935 528 1010 Z" fill="#4caf50"/>
+    </g>
+    <g id="part-pink" data-color-word="pink">
+      <circle cx="525" cy="610" r="85" fill="#f48fb1"/>
+      <circle cx="640" cy="690" r="85" fill="#f48fb1"/>
+      <circle cx="595" cy="820" r="85" fill="#f48fb1"/>
+      <circle cx="455" cy="820" r="85" fill="#f48fb1"/>
+      <circle cx="410" cy="690" r="85" fill="#f48fb1"/>
+    </g>
+    <g id="part-purple" data-color-word="purple">
+      <path d="M305 330 Q210 170 120 260 Q60 380 210 420 Q290 430 305 370 Z" fill="#9b59d0"/>
+      <path d="M325 330 Q420 170 510 260 Q570 380 420 420 Q340 430 325 370 Z" fill="#9b59d0"/>
+    </g>
+    <g id="part-blue" data-color-word="blue">
+      <path d="M305 380 Q170 410 175 510 Q205 580 300 485 Z" fill="#3a8ee8"/>
+      <path d="M325 380 Q460 410 455 510 Q425 580 330 485 Z" fill="#3a8ee8"/>
+    </g>
+    <g id="part-yellow" data-color-word="yellow">
+      <circle cx="525" cy="725" r="80" fill="#ffd23f"/>
+      <circle cx="235" cy="360" r="32" fill="#ffd23f"/>
+      <circle cx="390" cy="355" r="32" fill="#ffd23f"/>
+      <circle cx="250" cy="480" r="20" fill="#ffd23f"/>
+      <circle cx="380" cy="480" r="20" fill="#ffd23f"/>
+    </g>
+    <g id="details">
+      <ellipse cx="315" cy="410" rx="22" ry="110" fill="#1d1d1d"/>
+      <path d="M305 305 q-30 -70 -70 -80 M325 305 q30 -70 70 -80" fill="none"/>
+      <circle cx="233" cy="223" r="10" fill="#1d1d1d"/>
+      <circle cx="397" cy="223" r="10" fill="#1d1d1d"/>
+    </g>
+  </g>
+</svg>
