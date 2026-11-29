@@ -6,7 +6,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import styles from './HomeView.module.css';
 import { useEffect, useState } from 'react';
-import { curriculumZones, formatZoneCompletion, zoneThemeGames } from './_games/curriculum';
+import {
+  curriculumZones,
+  formatZoneCompletion,
+  getCurriculumZone,
+  zoneThemeGames,
+  type CurriculumZoneId,
+} from './_games/curriculum';
 import SiteHeader, { SiteHeaderAvatar } from './_components/SiteHeader';
 import SiteFooter, { SiteFooterButton } from './_components/SiteFooter';
 
@@ -26,6 +32,15 @@ type EarnedAchievement = {
   id: string;
   earned_at: string;
 };
+
+/** A zone card's background: the same picture as the zone's own map page. */
+function ZoneCardMap({ zoneId }: { zoneId: CurriculumZoneId }) {
+  const image = getCurriculumZone(zoneId)?.landmarkMap?.image;
+  if (!image) return null;
+  return (
+    <Image src={image} alt="" fill sizes="(max-width: 640px) 50vw, 33vw" className={styles.zoneCardMap} />
+  );
+}
 
 export default function HomePage() {
   const router = useRouter();
@@ -134,6 +149,7 @@ export default function HomePage() {
           data-game={zoneThemeGames.starter}
           className={`${styles.hubCard}           ${styles.starterCard} ${styles.zoneCard}`}
         >
+          <ZoneCardMap zoneId="starter" />
                     <div className={styles.zoneCardBody}>
             <span className={styles.hubTitle}>
               <span className={styles.hubIcon}>🌱</span>Starter
@@ -146,13 +162,7 @@ export default function HomePage() {
           data-game={zoneThemeGames['everyday-vocabulary']}
           className={`${styles.hubCard}           ${styles.everydayCard} ${styles.zoneCard}`}
         >
-          <Image
-            src="/assets/tinified/chiang-mai-50.jpg"
-            alt=""
-            fill
-            sizes="(max-width: 640px) 50vw, 33vw"
-                      className={styles.zoneCardMap}
-          />
+          <ZoneCardMap zoneId="everyday-vocabulary" />
                     <div className={styles.zoneCardBody}>
             <span className={styles.hubTitle}>
               <span className={styles.hubIcon}>🐘</span>Chiang Mai
@@ -165,13 +175,7 @@ export default function HomePage() {
           data-game={zoneThemeGames['basic-grammar']}
           className={`${styles.hubCard}           ${styles.grammarCard} ${styles.zoneCard}`}
         >
-          <Image
-            src="/assets/tinified/Golden%20Baht%20Casino%20Island%20Map-30.jpg"
-            alt=""
-            fill
-            sizes="(max-width: 640px) 50vw, 33vw"
-                      className={styles.zoneCardMap}
-          />
+          <ZoneCardMap zoneId="basic-grammar" />
                     <div className={styles.zoneCardBody}>
             <span className={styles.hubTitle}>
               <span className={styles.hubIcon}>🎰</span>The Golden Baht Casino
@@ -184,13 +188,7 @@ export default function HomePage() {
           data-game={zoneThemeGames['building-sentences']}
           className={`${styles.hubCard}           ${styles.sentencesCard} ${styles.zoneCard}`}
         >
-          <Image
-            src="/assets/tinified/Phuket%20Thailand%20Travel%20Map-30.jpg"
-            alt=""
-            fill
-            sizes="(max-width: 640px) 50vw, 33vw"
-                      className={styles.zoneCardMap}
-          />
+          <ZoneCardMap zoneId="building-sentences" />
                     <div className={styles.zoneCardBody}>
             <span className={styles.hubTitle}>
               <span className={styles.hubIcon}>🏝️</span>Phuket
@@ -203,13 +201,7 @@ export default function HomePage() {
           data-game={zoneThemeGames['verbs-communication']}
           className={`${styles.hubCard}           ${styles.verbsCard} ${styles.zoneCard}`}
         >
-          <Image
-            src="/assets/tinified/pattaya%20Copilot_20260325_132439.png"
-            alt=""
-            fill
-            sizes="(max-width: 640px) 50vw, 33vw"
-                      className={styles.zoneCardMap}
-          />
+          <ZoneCardMap zoneId="verbs-communication" />
                     <div className={styles.zoneCardBody}>
             <span className={styles.hubTitle}>
               <span className={styles.hubIcon}>🌊</span>Pattaya

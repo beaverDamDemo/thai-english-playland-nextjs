@@ -480,19 +480,9 @@
   background: linear-gradient(135deg, #f3b4cf 0%, #c4b5fd 100%);
 }
 
-/* Starter hub card: use the starter learners zone image as a background */
+/* Starter hub card: fallback colour while its map image loads, like the other zones */
 .starterCard {
-  position: relative;
-  background-image: url('/assets/tinified/starter-learners-zone.png');
-  background-size: cover;
-  background-position: center center;
-  background-repeat: no-repeat;
-  color: #fff;
-}
-
-.starterCard .hubTitle {
-  color: #fff;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+  background: linear-gradient(135deg, #c9b6f2 0%, #9fd3f5 100%);
 }
 
 @keyframes pulse {
