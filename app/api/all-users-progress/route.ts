@@ -1,70 +1,104 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/app/_lib/server/db';
+import { curriculumZones, type CurriculumZoneId } from '@/app/_games/curriculum';
+import { playerDays } from '@/app/_lib/server/playerDays';
 
+type ZoneStats = {
+  /** Playable lessons in the zone this user has completed. */
+  completed_lessons: number;
+  correct_answers: number;
+  wrong_answers: number;
+  quiz_attempts: number;
+  total_moves_earned: number;
+};
+
+type UserZoneProgress = {
+  id: number;
+  username: string;
+  created_at: Date;
+  last_active: Date | null;
+  /** Different calendar days this player did something in a lesson. */
+  days_active: number;
+  zones: Record<CurriculumZoneId, ZoneStats>;
+};
+
+const lessonZone = new Map<string, { zoneId: CurriculumZoneId; playable: boolean }>(
+  curriculumZones.flatMap((zone) =>
+    zone.lessons.map((lesson) => [lesson.id, { zoneId: zone.id, playable: Boolean(lesson.href) }] as const),
+  ),
+);
+
+function emptyZones(): Record<CurriculumZoneId, ZoneStats> {
+  return Object.fromEntries(
+    curriculumZones.map((zone) => [zone.id, {
+      completed_lessons: 0, correct_answers: 0, wrong_answers: 0, quiz_attempts: 0, total_moves_earned: 0,
+    }]),
+  ) as Record<CurriculumZoneId, ZoneStats>;
+}
+
+/** Every player's per-zone progress, built from per-lesson records. Public on purpose. */
 export async function GET() {
-  const rows = await db`
+  const rows = await db<Array<{
+    id: number;
+    username: string;
+    created_at: Date;
+    lesson_id: string | null;
+    completed_at: Date | null;
+    correct_answers: number | null;
+    wrong_answers: number | null;
+    quiz_attempts: number | null;
+    total_moves_earned: number | null;
+    updated_at: Date | null;
+  }>>`
     SELECT
       u.id,
       u.username,
       u.created_at,
-      p.game_mode,
-      p.unlocked_lessons,
+      p.lesson_id,
+      p.completed_at,
       p.correct_answers,
       p.wrong_answers,
       p.quiz_attempts,
       p.total_moves_earned,
-      p.updated_at as progress_updated_at
+      p.updated_at
     FROM public.thai_english_playland_users u
-    LEFT JOIN public.thai_english_playland_user_progress p ON u.id = p.user_id
-    ORDER BY u.created_at DESC, p.game_mode;
+    LEFT JOIN public.thai_english_playland_lesson_progress p ON u.id = p.user_id
+    ORDER BY u.created_at DESC;
   `;
 
-  // Group by user
-  type UserWithProgress = {
-    id: number;
-    username: string;
-    created_at: Date;
-    maze: { unlocked_lessons: number; correct_answers: number; wrong_answers: number; quiz_attempts: number; total_moves_earned: number; };
-    casino: { unlocked_lessons: number; correct_answers: number; wrong_answers: number; quiz_attempts: number; total_moves_earned: number; };
-    pattaya: { unlocked_lessons: number; correct_answers: number; wrong_answers: number; quiz_attempts: number; total_moves_earned: number; };
-    starter: { unlocked_lessons: number; correct_answers: number; wrong_answers: number; quiz_attempts: number; total_moves_earned: number; };
-    last_active: Date | null;
-  };
-
-  const usersMap = new Map<number, UserWithProgress>();
+  const usersMap = new Map<number, UserZoneProgress>();
 
   for (const row of rows) {
-    if (!usersMap.has(row.id)) {
-      usersMap.set(row.id, {
-        id: row.id,
-        username: row.username,
-        created_at: row.created_at,
-        maze: { unlocked_lessons: 1, correct_answers: 0, wrong_answers: 0, quiz_attempts: 0, total_moves_earned: 0 },
-        casino: { unlocked_lessons: 1, correct_answers: 0, wrong_answers: 0, quiz_attempts: 0, total_moves_earned: 0 },
-        pattaya: { unlocked_lessons: 1, correct_answers: 0, wrong_answers: 0, quiz_attempts: 0, total_moves_earned: 0 },
-        starter: { unlocked_lessons: 1, correct_answers: 0, wrong_answers: 0, quiz_attempts: 0, total_moves_earned: 0 },
-        last_active: row.progress_updated_at || null,
-      });
-    } else {
-      const user = usersMap.get(row.id)!;
-      // Update last_active to the most recent progress update
-      if (row.progress_updated_at && (!user.last_active || row.progress_updated_at > user.last_active)) {
-        user.last_active = row.progress_updated_at;
-      }
+    let user = usersMap.get(row.id);
+    if (!user) {
+      user = { id: row.id, username: row.username, created_at: row.created_at, last_active: null, days_active: 0, zones: emptyZones() };
+      usersMap.set(row.id, user);
     }
 
-    const user = usersMap.get(row.id);
-    if (row.game_mode && user && user[row.game_mode as keyof UserWithProgress]) {
-      (user[row.game_mode as keyof UserWithProgress] as UserWithProgress[keyof UserWithProgress]) = {
-        unlocked_lessons: row.unlocked_lessons,
-        correct_answers: row.correct_answers,
-        wrong_answers: row.wrong_answers,
-        quiz_attempts: row.quiz_attempts,
-        total_moves_earned: row.total_moves_earned,
-      };
+    const lesson = row.lesson_id ? lessonZone.get(row.lesson_id) : undefined;
+    if (!lesson) continue;
+
+    if (row.updated_at && (!user.last_active || row.updated_at > user.last_active)) {
+      user.last_active = row.updated_at;
     }
+
+    const stats = user.zones[lesson.zoneId];
+    if (row.completed_at && lesson.playable) stats.completed_lessons += 1;
+    stats.correct_answers += row.correct_answers ?? 0;
+    stats.wrong_answers += row.wrong_answers ?? 0;
+    stats.quiz_attempts += row.quiz_attempts ?? 0;
+    stats.total_moves_earned += row.total_moves_earned ?? 0;
   }
 
-  const users = Array.from(usersMap.values());
-  return NextResponse.json({ ok: true, users });
+  const daysActive = await db<Array<{ user_id: number; days: number }>>`
+    SELECT user_id, COUNT(DISTINCT day)::integer AS days
+    FROM (${playerDays()}) d
+    GROUP BY user_id;
+  `;
+  for (const { user_id, days } of daysActive) {
+    const user = usersMap.get(user_id);
+    if (user) user.days_active = days;
+  }
+
+  return NextResponse.json({ ok: true, users: Array.from(usersMap.values()) });
 }

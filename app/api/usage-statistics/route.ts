@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/app/_lib/server/db";
 import { curriculumZones, zoneThemeGames } from "@/app/_games/curriculum";
+import { playerDays } from "@/app/_lib/server/playerDays";
 
 export async function GET() {
   // One row per learner per lesson; aggregated per curriculum zone below.
@@ -9,10 +10,14 @@ export async function GET() {
     lesson_id: string;
     completed: boolean;
     quiz_attempts: number;
+    correct_answers: number;
+    wrong_answers: number;
   }[]>`
     SELECT user_id, lesson_id,
       (completed_at IS NOT NULL) AS completed,
-      quiz_attempts::integer AS quiz_attempts
+      quiz_attempts::integer AS quiz_attempts,
+      correct_answers::integer AS correct_answers,
+      wrong_answers::integer AS wrong_answers
     FROM public.thai_english_playland_lesson_progress;
   `;
   // Get total users count
@@ -93,25 +98,25 @@ export async function GET() {
     ORDER BY months.month_start ASC;
   `;
 
-  // Get distribution of users across game modes
-  const userDistributionResult = await db`
-    SELECT
-      game_mode,
-      COUNT(DISTINCT user_id) as user_count
-    FROM public.thai_english_playland_user_progress
-    GROUP BY game_mode
-    ORDER BY user_count DESC;
-  `;
-
-  // Get engagement metrics (averages per user)
+  // Averages per learner (anyone with at least one lesson record), across all their lessons.
   const engagementMetricsResult = await db`
+    WITH per_user AS (
+      SELECT
+        user_id,
+        SUM(quiz_attempts) AS attempts,
+        SUM(correct_answers) AS correct,
+        SUM(wrong_answers) AS wrong,
+        SUM(total_moves_earned) AS moves
+      FROM public.thai_english_playland_lesson_progress
+      GROUP BY user_id
+    )
     SELECT
-      AVG(quiz_attempts) as avg_quiz_attempts,
-      AVG(correct_answers) as avg_correct_answers,
-      AVG(wrong_answers) as avg_wrong_answers,
-      AVG(total_moves_earned) as avg_moves_earned,
-      AVG(CASE WHEN quiz_attempts > 0 THEN (correct_answers::float / (correct_answers + wrong_answers)) * 100 ELSE 0 END) as avg_success_rate
-    FROM public.thai_english_playland_user_progress
+      AVG(attempts) AS avg_quiz_attempts,
+      AVG(correct) AS avg_correct_answers,
+      AVG(wrong) AS avg_wrong_answers,
+      AVG(moves) AS avg_moves_earned,
+      AVG(CASE WHEN correct + wrong > 0 THEN (correct::float / (correct + wrong)) * 100 END) AS avg_success_rate
+    FROM per_user;
   `;
 
   // Get most active users leaderboard
@@ -123,22 +128,10 @@ export async function GET() {
       SUM(p.wrong_answers) as total_wrong,
       SUM(p.total_moves_earned) as total_moves
     FROM public.thai_english_playland_users u
-    JOIN public.thai_english_playland_user_progress p ON u.id = p.user_id
+    JOIN public.thai_english_playland_lesson_progress p ON u.id = p.user_id
     GROUP BY u.id, u.username
     ORDER BY total_attempts DESC
     LIMIT 10;
-  `;
-
-  // Get quiz attempts over time (daily for last 30 days)
-  const dailyActivityResult = await db`
-    SELECT
-      DATE(updated_at) as date,
-      SUM(quiz_attempts) as total_attempts,
-      COUNT(DISTINCT user_id) as active_users
-    FROM public.thai_english_playland_user_progress
-    WHERE updated_at >= NOW() - INTERVAL '30 days'
-    GROUP BY DATE(updated_at)
-    ORDER BY date ASC;
   `;
 
   // Count distinct users who opened at least one lesson on each tracked day.
@@ -168,30 +161,62 @@ export async function GET() {
     ORDER BY days.activity_date ASC;
   `;
 
-  // Get peak activity periods (hour of day)
+  // Peak activity periods: each learner-lesson record counted at its latest update.
   const hourlyActivityResult = await db`
     SELECT
       EXTRACT(HOUR FROM updated_at) as hour,
       COUNT(*) as activity_count
-    FROM public.thai_english_playland_user_progress
+    FROM public.thai_english_playland_lesson_progress
     WHERE updated_at >= NOW() - INTERVAL '30 days'
     GROUP BY EXTRACT(HOUR FROM updated_at)
     ORDER BY hour;
   `;
 
-  // Get user retention (users who returned after 7 days)
-  const retentionResult = await db`
+  // Players who played today / in the last 7 days / in the last 30 days.
+  const activePlayersResult = await db`
     SELECT
-      COUNT(DISTINCT CASE
-        WHEN p.updated_at >= NOW() - INTERVAL '7 days'
-        AND u.created_at < NOW() - INTERVAL '14 days'
-        THEN p.user_id
-      END) as returning_users,
-      COUNT(DISTINCT p.user_id) as total_users
-    FROM public.thai_english_playland_user_progress p
-    JOIN public.thai_english_playland_users u ON p.user_id = u.id
-    WHERE u.created_at <= NOW() - INTERVAL '14 days';
+      COUNT(DISTINCT user_id) FILTER (WHERE day = CURRENT_DATE) AS today,
+      COUNT(DISTINCT user_id) FILTER (WHERE day >= CURRENT_DATE - 6) AS week,
+      COUNT(DISTINCT user_id) FILTER (WHERE day >= CURRENT_DATE - 29) AS month
+    FROM (${playerDays()}) d;
   `;
+
+  // Returning players: played on two or more different days.
+  const returningResult = await db`
+    SELECT
+      COUNT(*) FILTER (WHERE days >= 2) AS returning_players,
+      COUNT(*) FILTER (WHERE days = 1) AS one_day_players,
+      COUNT(*) AS players
+    FROM (
+      SELECT user_id, COUNT(DISTINCT day) AS days
+      FROM (${playerDays()}) d
+      GROUP BY user_id
+    ) per_user;
+  `;
+
+  const returningPlayers = Number(returningResult[0]?.returning_players || 0);
+  const players = Number(returningResult[0]?.players || 0);
+
+  // Every playable lesson, in curriculum order, with how many learners tried and finished it.
+  const lessonPopularity = curriculumZones.flatMap((zone) =>
+    zone.lessons
+      .filter((lesson) => lesson.href)
+      .map((lesson) => {
+        const rows = lessonProgress.filter((row) => row.lesson_id === lesson.id);
+        return {
+          id: lesson.id,
+          number: lesson.number,
+          title: lesson.title,
+          icon: lesson.icon,
+          zoneTitle: zone.title,
+          zoneIcon: zone.icon,
+          players: rows.length,
+          completed: rows.filter((row) => row.completed).length,
+          correct: rows.reduce((sum, row) => sum + Number(row.correct_answers || 0), 0),
+          wrong: rows.reduce((sum, row) => sum + Number(row.wrong_answers || 0), 0),
+        };
+      }),
+  );
 
   return NextResponse.json({
     ok: true,
@@ -225,10 +250,12 @@ export async function GET() {
         monthStart: row.month_start,
         count: Number(row.count || 0),
       })),
-      userDistribution: userDistributionResult.map((row) => ({
-        gameMode: row.game_mode,
-        userCount: Number(row.user_count || 0),
-      })),
+      activePlayers: {
+        today: Number(activePlayersResult[0]?.today || 0),
+        week: Number(activePlayersResult[0]?.week || 0),
+        month: Number(activePlayersResult[0]?.month || 0),
+      },
+      lessonPopularity,
       engagementMetrics: {
         avgQuizAttempts: Number(
           engagementMetricsResult[0]?.avg_quiz_attempts || 0,
@@ -260,24 +287,15 @@ export async function GET() {
         })),
         lessonActivityTrackingStart:
           dailyLessonUsersResult[0]?.tracking_started_at || null,
-        dailyActivity: dailyActivityResult.map((row) => ({
-          date: row.date?.toISOString().split("T")[0] || "",
-          totalAttempts: Number(row.total_attempts || 0),
-          activeUsers: Number(row.active_users || 0),
-        })),
         hourlyActivity: hourlyActivityResult.map((row) => ({
           hour: Number(row.hour || 0),
           activityCount: Number(row.activity_count || 0),
         })),
-        retention: {
-          returningUsers: Number(retentionResult[0]?.returning_users || 0),
-          totalUsers: Number(retentionResult[0]?.total_users || 0),
-          retentionRate:
-            retentionResult[0]?.total_users > 0
-              ? (Number(retentionResult[0]?.returning_users || 0) /
-                  Number(retentionResult[0]?.total_users || 1)) *
-                100
-              : 0,
+        returning: {
+          returningPlayers,
+          oneDayPlayers: Number(returningResult[0]?.one_day_players || 0),
+          players,
+          returnRate: players > 0 ? (returningPlayers / players) * 100 : 0,
         },
       },
     },

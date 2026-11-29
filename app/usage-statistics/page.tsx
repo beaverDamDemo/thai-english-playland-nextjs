@@ -20,8 +20,23 @@ type ZoneStats = {
   completed: number;
 };
 
+type LessonStats = {
+  id: string;
+  number: number;
+  title: string;
+  icon: string;
+  zoneTitle: string;
+  zoneIcon: string;
+  players: number;
+  completed: number;
+  correct: number;
+  wrong: number;
+};
+
 type UserGrowthData = {
   totalUsers: number;
+  activePlayers: { today: number; week: number; month: number };
+  lessonPopularity: LessonStats[];
   zoneProgress: ZoneStats[];
   dailyUsers: Array<{ date: string; count: number }>;
   weeklyUsers: Array<{ weekStart: string; count: number }>;
@@ -44,10 +59,11 @@ type UserGrowthData = {
     dailyLessonUsers: Array<{ date: string; count: number }>;
     lessonActivityTrackingStart: string | null;
     hourlyActivity: Array<{ hour: number; activityCount: number }>;
-    retention: {
-      returningUsers: number;
-      totalUsers: number;
-      retentionRate: number;
+    returning: {
+      returningPlayers: number;
+      oneDayPlayers: number;
+      players: number;
+      returnRate: number;
     };
   };
 };
@@ -83,7 +99,7 @@ function LoadingSkeleton() {
       </p>
       <div className={styles.content} aria-hidden="true">
         <section className={`${styles.card} ${styles.cardWide} ${styles.kpiRow}`}>
-          {Array.from({ length: 4 }, (_, i) => (
+          {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className={styles.kpiTile}>
               {block(styles.skeletonShort)}
               {block(styles.skeletonNumber)}
@@ -229,7 +245,11 @@ export default function UsageStatisticsPage() {
 
   const zones = data.zoneProgress;
   const maxZoneLearners = Math.max(1, ...zones.map((z) => z.learners));
-  const zonesPlayed = zones.filter((z) => z.started > 0).length;
+
+  // Most-played lessons first; ties keep curriculum order (Array.sort is stable).
+  const lessons = [...data.lessonPopularity].sort((a, b) => b.players - a.players);
+  const maxLessonPlayers = Math.max(1, ...lessons.map((l) => l.players));
+  const lessonsPlayed = lessons.filter((l) => l.players > 0).length;
 
   const hourlyByHour = new Map(
     data.activityOverTime.hourlyActivity.map(({ hour, activityCount }) => [hour, activityCount]),
@@ -248,6 +268,18 @@ export default function UsageStatisticsPage() {
             <span className={styles.kpiValue}>{data.totalUsers}</span>
           </div>
           <div className={styles.kpiTile}>
+            <span className={styles.kpiLabel}>Played today</span>
+            <span className={styles.kpiValue}>{data.activePlayers.today}</span>
+          </div>
+          <div className={styles.kpiTile}>
+            <span className={styles.kpiLabel}>Played · 7 days</span>
+            <span className={styles.kpiValue}>{data.activePlayers.week}</span>
+          </div>
+          <div className={styles.kpiTile}>
+            <span className={styles.kpiLabel}>Played · 30 days</span>
+            <span className={styles.kpiValue}>{data.activePlayers.month}</span>
+          </div>
+          <div className={styles.kpiTile}>
             <span className={styles.kpiLabel}>New users · 30 days</span>
             <span className={styles.kpiValue}>{newUsersLast30}</span>
           </div>
@@ -255,13 +287,6 @@ export default function UsageStatisticsPage() {
             <span className={styles.kpiLabel}>Learner-days · 30 days</span>
             <span className={styles.kpiValue}>{learnerDays}</span>
             <span className={styles.kpiHint}>on {plural(activeDays, 'active day')}</span>
-          </div>
-          <div className={styles.kpiTile}>
-            <span className={styles.kpiLabel}>Zones played</span>
-            <span className={styles.kpiValue}>
-              {zonesPlayed}
-              <span className={styles.kpiValueSuffix}> / {zones.length}</span>
-            </span>
           </div>
         </section>
 
@@ -388,9 +413,77 @@ export default function UsageStatisticsPage() {
 
         <section className={`${styles.card} ${styles.cardWide}`}>
           <div className={styles.cardHeading}>
+            <h2 id="lesson-popularity-title" className={styles.cardTitle}>Lesson Popularity</h2>
+          </div>
+          <p className={styles.cardSummary}>
+            <strong>
+              {lessonsPlayed} of {lessons.length}
+            </strong>{' '}
+            playable lessons have been tried, most-played first. Many starts but few completions can mean a
+            lesson is too long or confusing; a low success rate means it is hard.
+          </p>
+          <div className={styles.lessonTableWrap}>
+            <table className={styles.lessonTable} aria-labelledby="lesson-popularity-title">
+              <thead>
+                <tr>
+                  <th scope="col">Lesson</th>
+                  <th scope="col">Zone</th>
+                  <th scope="col" className={styles.numCol}>Players</th>
+                  <th scope="col" className={styles.numCol}>Completed</th>
+                  <th scope="col" className={styles.numCol}>Success</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lessons.map((lesson) => {
+                  const answered = lesson.correct + lesson.wrong;
+                  const success = answered > 0 ? Math.round((lesson.correct / answered) * 100) : null;
+                  const completion =
+                    lesson.players > 0 ? Math.round((lesson.completed / lesson.players) * 100) : null;
+                  return (
+                    <tr key={lesson.id} className={lesson.players === 0 ? styles.lessonRowEmpty : undefined}>
+                      <th scope="row" className={styles.lessonName}>
+                        <span aria-hidden="true">{lesson.icon}</span> {lesson.number}. {lesson.title}
+                      </th>
+                      <td className={styles.lessonZone}>
+                        <span aria-hidden="true">{lesson.zoneIcon}</span> {lesson.zoneTitle}
+                      </td>
+                      <td className={styles.numCol}>
+                        <span className={styles.lessonPlayers}>
+                          <span className={styles.lessonBar} aria-hidden="true">
+                            <span
+                              className={styles.lessonBarFill}
+                              style={{ width: `${(lesson.players / maxLessonPlayers) * 100}%` }}
+                            />
+                          </span>
+                          <span className={styles.lessonPlayersValue}>{lesson.players}</span>
+                        </span>
+                      </td>
+                      <td className={styles.numCol}>
+                        {lesson.completed}
+                        {completion !== null && <span className={styles.lessonMuted}> ({completion}%)</span>}
+                      </td>
+                      <td className={styles.numCol}>
+                        {success === null ? (
+                          <span className={styles.lessonMuted}>–</span>
+                        ) : (
+                          <span className={styles.lessonSuccess} style={{ color: `hsl(${Math.round((success / 100) * 120)}, 70%, 45%)` }}>
+                            {success}%
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className={`${styles.card} ${styles.cardWide}`}>
+          <div className={styles.cardHeading}>
             <h2 className={styles.cardTitle}>Engagement Metrics</h2>
           </div>
-          <p className={styles.cardSummary}>Averages per learner per game mode.</p>
+          <p className={styles.cardSummary}>Averages per learner, across all of their lessons.</p>
           <div className={styles.metricsGrid}>
             {[
               { icon: '🎯', label: 'Avg Quiz Attempts', value: data.engagementMetrics.avgQuizAttempts.toFixed(1) },
@@ -470,23 +563,30 @@ export default function UsageStatisticsPage() {
 
           <div className={styles.retentionCard}>
             <div className={styles.retentionMetric}>
-              <span className={styles.retentionLabel}>Returning Users (7 days)</span>
-              <span className={styles.retentionValue}>{data.activityOverTime.retention.returningUsers}</span>
+              <span className={styles.retentionLabel}>Came back (2+ days)</span>
+              <span className={styles.retentionValue}>{data.activityOverTime.returning.returningPlayers}</span>
             </div>
             <div className={styles.retentionMetric}>
-              <span className={styles.retentionLabel}>Retention Rate</span>
+              <span className={styles.retentionLabel}>Played only 1 day</span>
+              <span className={styles.retentionValue}>{data.activityOverTime.returning.oneDayPlayers}</span>
+            </div>
+            <div className={styles.retentionMetric}>
+              <span className={styles.retentionLabel}>Return rate</span>
               <span className={styles.retentionValue}>
-                {data.activityOverTime.retention.retentionRate.toFixed(1)}%
+                {data.activityOverTime.returning.returnRate.toFixed(0)}%
               </span>
             </div>
           </div>
+          <p className={styles.hourlyDescription}>
+            Out of {plural(data.activityOverTime.returning.players, 'player')} who have played at least once.
+          </p>
 
           <h3 id="hourly-activity-title" className={styles.subTitle}>
             Activity by Hour of Day (Last 30 Days)
           </h3>
           <p className={styles.hourlyDescription}>
-            Each game-mode progress record is counted once, at its most recent update. Times use the database
-            time zone; this is not a count of every gameplay event.
+            Each learner-lesson record is counted once, at its most recent update. Times use the database time
+            zone; this is not a count of every gameplay event.
           </p>
           {maxHourlyActivity === 0 ? (
             <p className={styles.emptyState}>No progress updates in the last 30 days.</p>

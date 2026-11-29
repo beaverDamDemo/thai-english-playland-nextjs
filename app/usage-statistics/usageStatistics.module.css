@@ -165,12 +165,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.kpiValueSuffix {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--ink-faint);
-}
-
 .kpiHint {
   font-size: 0.8rem;
   color: var(--ink-faint);
@@ -831,4 +825,96 @@
   .countChartBars {
     gap: 1px;
   }
+}
+
+/* ---------- Lesson popularity table ---------- */
+.lessonTableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+}
+
+.lessonTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.lessonTable th,
+.lessonTable td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--surface-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.lessonTable thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lessonTable tbody tr:last-child th,
+.lessonTable tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.lessonTable .numCol {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.lessonName {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.lessonZone {
+  color: var(--ink-muted);
+}
+
+.lessonRowEmpty th,
+.lessonRowEmpty td {
+  color: var(--ink-faint);
+}
+
+.lessonMuted {
+  color: var(--ink-faint);
+}
+
+.lessonSuccess {
+  font-weight: 700;
+}
+
+.lessonPlayers {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.lessonPlayersValue {
+  min-width: 2ch;
+  font-weight: 700;
+}
+
+.lessonBar {
+  display: block;
+  width: 80px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.lessonBarFill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
 }

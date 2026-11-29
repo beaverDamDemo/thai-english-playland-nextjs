@@ -6,9 +6,15 @@ import SiteFooter from '../_components/SiteFooter';
 import SitePageMessage from '../_components/SitePageMessage';
 import { getActivityRecency } from './activityRecency';
 import styles from './allUsersProgress.module.css';
+import {
+  curriculumZones,
+  getPlayableLessons,
+  zoneThemeGames,
+  type CurriculumZoneId,
+} from '../_games/curriculum';
 
-type GameProgress = {
-  unlocked_lessons: number;
+type ZoneStats = {
+  completed_lessons: number;
   correct_answers: number;
   wrong_answers: number;
   quiz_attempts: number;
@@ -19,31 +25,16 @@ type UserProgress = {
   id: number;
   username: string;
   created_at: string;
-  maze: {
-    unlocked_lessons: number;
-    correct_answers: number;
-    wrong_answers: number;
-    quiz_attempts: number;
-    total_moves_earned: number;
-  };
-  casino: {
-    unlocked_lessons: number;
-    correct_answers: number;
-    wrong_answers: number;
-    quiz_attempts: number;
-    total_moves_earned: number;
-  };
-  pattaya: GameProgress;
-  starter: GameProgress;
-  last_active?: string;
+  last_active: string | null;
+  days_active: number;
+  zones: Record<CurriculumZoneId, ZoneStats>;
 };
 
-const GAME_KEYS = ['maze', 'casino', 'pattaya', 'starter'] as const;
 const LEADERBOARD_AVATARS = [
   '🐼', '🦊', '🐸', '🐨', '🐯', '🐰', '🐻', '🐵', '🐧', '🦁',
 ];
 
-type SortColumn = 'username' | 'starter' | 'maze' | 'casino' | 'pattaya'
+type SortColumn = 'username' | CurriculumZoneId | 'lessonsDone' | 'daysActive'
   | 'activity' | 'successRate' | 'joinedDate' | 'totalMoves' | 'lastActive';
 type LeaderboardSort = 'score' | 'totalCorrect' | 'successRate';
 
@@ -53,12 +44,19 @@ const LEADERBOARD_COLUMNS: { key: LeaderboardSort; label: string }[] = [
   { key: 'successRate', label: 'Success' },
 ];
 
-const TABLE_COLUMNS: { key: SortColumn; label: string; game?: boolean }[] = [
+const ZONE_COLUMNS = [...curriculumZones]
+  .sort((a, b) => a.order - b.order)
+  .map((zone) => ({
+    zone,
+    playable: getPlayableLessons(zone).length,
+    theme: zoneThemeGames[zone.id],
+  }));
+
+const TABLE_COLUMNS: { key: SortColumn; label: string; theme?: string }[] = [
   { key: 'username', label: 'Username' },
-  { key: 'starter', label: '🌱 Starter', game: true },
-  { key: 'maze', label: '🐘 Chiang Mai', game: true },
-  { key: 'casino', label: '🎰 Golden Baht Casino', game: true },
-  { key: 'pattaya', label: '🏖️ Pattaya', game: true },
+  ...ZONE_COLUMNS.map(({ zone, theme }) => ({ key: zone.id, label: `${zone.icon} ${zone.title}`, theme })),
+  { key: 'lessonsDone', label: 'Lessons Done' },
+  { key: 'daysActive', label: 'Days Active' },
   { key: 'activity', label: 'Activity' },
   { key: 'successRate', label: 'Success Rate' },
   { key: 'totalMoves', label: 'Total Moves' },
@@ -66,12 +64,18 @@ const TABLE_COLUMNS: { key: SortColumn; label: string; game?: boolean }[] = [
   { key: 'joinedDate', label: 'Joined' },
 ];
 
+const TOTAL_PLAYABLE = ZONE_COLUMNS.reduce((total, { playable }) => total + playable, 0);
+
+function isZoneColumn(column: SortColumn): column is CurriculumZoneId {
+  return curriculumZones.some((zone) => zone.id === column);
+}
+
 function maskUsername(username: string): string {
   return username.slice(0, 2) + '*'.repeat(Math.max(username.length - 2, 0));
 }
 
-function sumStat(user: UserProgress, key: keyof GameProgress): number {
-  return GAME_KEYS.reduce((total, game) => total + (user[game]?.[key] ?? 0), 0);
+function sumStat(user: UserProgress, key: keyof ZoneStats): number {
+  return curriculumZones.reduce((total, zone) => total + (user.zones[zone.id]?.[key] ?? 0), 0);
 }
 
 export default function AllUsersProgressPage() {
@@ -149,7 +153,7 @@ export default function AllUsersProgressPage() {
           <table className={styles.table}>
             <thead className={styles.thead}>
               <tr>
-                {Array.from({ length: 10 }, (_, index) => (
+                {TABLE_COLUMNS.map((_, index) => (
                   <th key={index} className={styles.headerCell}>
                     <span
                       className={`${styles.skeleton} ${styles.skeletonTableHeading}`}
@@ -161,7 +165,7 @@ export default function AllUsersProgressPage() {
             <tbody className={styles.tbody}>
               {Array.from({ length: 6 }, (_, rowIndex) => (
                 <tr key={rowIndex} className={styles.row}>
-                  {Array.from({ length: 10 }, (_, cellIndex) => (
+                  {TABLE_COLUMNS.map((_, cellIndex) => (
                     <td key={cellIndex} className={styles.cell}>
                       <span
                         className={`${styles.skeleton} ${styles.skeletonTableCell}`}
@@ -239,8 +243,12 @@ export default function AllUsersProgressPage() {
     let comparison = 0;
     if (sortColumn === 'username') {
       comparison = maskUsername(a.username).localeCompare(maskUsername(b.username));
-    } else if (sortColumn === 'starter' || sortColumn === 'maze' || sortColumn === 'casino' || sortColumn === 'pattaya') {
-      comparison = a[sortColumn].unlocked_lessons - b[sortColumn].unlocked_lessons;
+    } else if (isZoneColumn(sortColumn)) {
+      comparison = a.zones[sortColumn].completed_lessons - b.zones[sortColumn].completed_lessons;
+    } else if (sortColumn === 'lessonsDone') {
+      comparison = sumStat(a, 'completed_lessons') - sumStat(b, 'completed_lessons');
+    } else if (sortColumn === 'daysActive') {
+      comparison = a.days_active - b.days_active;
     } else if (sortColumn === 'activity') {
       comparison = aTotalAttempts - bTotalAttempts;
     } else if (sortColumn === 'successRate') {
@@ -404,7 +412,7 @@ export default function AllUsersProgressPage() {
 
       <section className={styles.leaderboardSection}>
         <h2 id="users-progress-title" className={styles.leaderboardTitle}>
-          📊 All Players: Legacy Game Mode Progress
+          📊 All Players: Zone Progress
         </h2>
         <div className={styles.tableContainer}>
         <table className={styles.table} aria-labelledby="users-progress-title">
@@ -415,14 +423,14 @@ export default function AllUsersProgressPage() {
                   key={column.key}
                   scope="col"
                   className={`${styles.headerCell} ${column.key === 'username' ? styles.stickyCol : ''}`}
-                  data-game={column.game ? column.key : undefined}
+                  data-game={column.theme}
                   aria-sort={sortColumn === column.key ? (sortDirection === 'asc' ? 'ascending' : 'descending') : undefined}
                 >
                   <button
                     type="button"
                     className={styles.sortableHeader}
                     onClick={() => handleSort(column.key)}
-                    aria-label={`Sort by ${column.label}${column.game ? ' unlocked level' : ''}`}
+                    aria-label={`Sort by ${column.label}${column.theme ? ' completed lessons' : ''}`}
                   >
                     {column.label}{' '}
                     <span aria-hidden="true">
@@ -445,6 +453,7 @@ export default function AllUsersProgressPage() {
                     )
                   : 0;
               const totalMoves = sumStat(user, 'total_moves_earned');
+              const lessonsDone = sumStat(user, 'completed_lessons');
               // Calculate dynamic color based on success rate (0% = red, 50% = yellow, 100% = green)
               const hue = Math.round((successRate / 100) * 120); // 0 to 120 (red to green)
               const successRateColor = `hsl(${hue}, 70%, 50%)`;
@@ -474,57 +483,43 @@ export default function AllUsersProgressPage() {
                       <span className={styles.currentUserLabel}>You</span>
                     )}
                   </td>
-                  <td className={styles.cell}>
-                    <div className={styles.gameStats}>
-                      <div className={styles.level}>
-                        L{user.starter.unlocked_lessons}
-                      </div>
-                      <div className={styles.correct}>
-                        ✅ {user.starter.correct_answers}
-                      </div>
-                      <div className={styles.wrong}>
-                        ❌ {user.starter.wrong_answers}
-                      </div>
+                  {ZONE_COLUMNS.map(({ zone, playable }) => {
+                    const stats = user.zones[zone.id];
+                    const finished = playable > 0 && stats.completed_lessons === playable;
+                    return (
+                      <td key={zone.id} className={styles.cell}>
+                        <div className={styles.gameStats}>
+                          <div
+                            className={styles.level}
+                            title={`${stats.completed_lessons} of ${playable} playable lessons completed`}
+                          >
+                            {stats.completed_lessons}/{playable}{finished ? ' 🎉' : ''}
+                          </div>
+                          <div className={styles.correct}>
+                            ✅ {stats.correct_answers}
+                          </div>
+                          <div className={styles.wrong}>
+                            ❌ {stats.wrong_answers}
+                          </div>
+                        </div>
+                      </td>
+                    );
+                  })}
+                  <td className={`${styles.cell} ${styles.activityCell}`}>
+                    <div className={styles.activityValue}>
+                      {lessonsDone}/{TOTAL_PLAYABLE}
+                    </div>
+                    <div className={styles.activityLabel}>lessons</div>
+                    <div className={styles.activityBarContainer}>
+                      <div
+                        className={styles.activityBar}
+                        style={{ width: `${TOTAL_PLAYABLE > 0 ? (lessonsDone / TOTAL_PLAYABLE) * 100 : 0}%` }}
+                      />
                     </div>
                   </td>
-                  <td className={styles.cell}>
-                    <div className={styles.gameStats}>
-                      <div className={styles.level}>
-                        L{user.maze.unlocked_lessons}
-                      </div>
-                      <div className={styles.correct}>
-                        ✅ {user.maze.correct_answers}
-                      </div>
-                      <div className={styles.wrong}>
-                        ❌ {user.maze.wrong_answers}
-                      </div>
-                    </div>
-                  </td>
-                  <td className={styles.cell}>
-                    <div className={styles.gameStats}>
-                      <div className={styles.level}>
-                        L{user.casino.unlocked_lessons}
-                      </div>
-                      <div className={styles.correct}>
-                        ✅ {user.casino.correct_answers}
-                      </div>
-                      <div className={styles.wrong}>
-                        ❌ {user.casino.wrong_answers}
-                      </div>
-                    </div>
-                  </td>
-                  <td className={styles.cell}>
-                    <div className={styles.gameStats}>
-                      <div className={styles.level}>
-                        L{user.pattaya.unlocked_lessons}
-                      </div>
-                      <div className={styles.correct}>
-                        ✅ {user.pattaya.correct_answers}
-                      </div>
-                      <div className={styles.wrong}>
-                        ❌ {user.pattaya.wrong_answers}
-                      </div>
-                    </div>
+                  <td className={`${styles.cell} ${styles.activityCell}`}>
+                    <div className={styles.activityValue}>{user.days_active}</div>
+                    <div className={styles.activityLabel}>{user.days_active === 1 ? 'day' : 'days'}</div>
                   </td>
                   <td className={`${styles.cell} ${styles.activityCell}`}>
                     <div className={styles.activityValue}>{totalAttempts}</div>
