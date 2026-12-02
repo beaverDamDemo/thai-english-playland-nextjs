@@ -52,11 +52,13 @@ type UserGrowthData = {
   };
   mostActiveUsers: Array<{
     username: string;
+    country: string | null;
     totalAttempts: number;
     totalCorrect: number;
     totalWrong: number;
     totalMoves: number;
   }>;
+  dailyCompletions: Array<{ date: string; count: number }>;
   activityOverTime: {
     dailyLessonUsers: Array<{ date: string; count: number }>;
     lessonActivityTrackingStart: string | null;
@@ -245,6 +247,14 @@ export default function UsageStatisticsPage() {
   const activeDays = lessonDays.filter((d) => d.count > 0).length;
   const lessonPeak = busiest(lessonBars);
 
+  const completionBars: CountBarItem[] = data.dailyCompletions.map(({ date, count }) => {
+    const label = formatDate(date, { month: 'short', day: 'numeric' });
+    return { key: date, label, count, ariaLabel: `${label}: ${plural(count, 'lesson')} finished` };
+  });
+  const completionsTotal = completionBars.reduce((sum, d) => sum + d.count, 0);
+  const completionsToday = completionBars.at(-1)?.count ?? 0;
+  const completionPeak = busiest(completionBars);
+
   const zones = data.zoneProgress;
   const maxZoneLearners = Math.max(1, ...zones.map((z) => z.learners));
 
@@ -351,6 +361,24 @@ export default function UsageStatisticsPage() {
           ) : (
             <p className={styles.emptyState}>No lesson activity has been recorded yet.</p>
           )}
+        </section>
+
+        <section className={`${styles.card} ${styles.cardWide}`}>
+          <div className={styles.cardHeading}>
+            <h2 className={styles.cardTitle}>Lessons Finished per Day</h2>
+          </div>
+          <p className={styles.cardSummary}>
+            <strong>Today: {plural(completionsToday, 'lesson')} finished</strong> · 30-day total:{' '}
+            {completionsTotal}
+            {completionPeak ? ` · busiest day: ${completionPeak.label} (${completionPeak.count})` : ''}. All
+            players together; each player&apos;s first finish of a lesson counts, replays do not.
+          </p>
+          <CountBarChart
+            items={completionBars}
+            ariaLabel="Lessons finished per day, all players"
+            labelEvery={5}
+            highlightLast
+          />
         </section>
 
         <section className={`${styles.card} ${styles.cardWide}`}>
@@ -568,6 +596,11 @@ export default function UsageStatisticsPage() {
                       {medal}
                     </span>
                     <span className={styles.leaderboardUsername} role="cell">
+                      {user.country && (
+                        <span title={countryName(user.country)} aria-label={countryName(user.country)}>
+                          {countryFlag(user.country)}
+                        </span>
+                      )}
                       <span className={styles.leaderboardName} title={maskedUsername}>
                         {maskedUsername}
                       </span>

@@ -123,6 +123,7 @@ export async function GET() {
   // Get most active users leaderboard
   const mostActiveUsersResult = await db`
     SELECT
+      u.id,
       u.username,
       SUM(p.quiz_attempts) as total_attempts,
       SUM(p.correct_answers) as total_correct,
@@ -160,6 +161,19 @@ export async function GET() {
       ON activity.activity_date = days.activity_date
     GROUP BY days.activity_date, tracking.started_at
     ORDER BY days.activity_date ASC;
+  `;
+
+  // Lessons finished per day, all players together (last 30 days, empty days included).
+  // Only a player's first finish of each lesson is stored, so replays are not counted.
+  const dailyCompletionsResult = await db`
+    SELECT
+      TO_CHAR(days.day, 'YYYY-MM-DD') AS date,
+      COUNT(p.user_id) AS count
+    FROM generate_series(CURRENT_DATE - 29, CURRENT_DATE, INTERVAL '1 day') AS days(day)
+    LEFT JOIN public.thai_english_playland_lesson_progress p
+      ON p.completed_at::date = days.day::date
+    GROUP BY days.day
+    ORDER BY days.day ASC;
   `;
 
   // Peak activity periods: each learner-lesson record counted at its latest update.
@@ -220,8 +234,9 @@ export async function GET() {
   );
 
   // Players per country (from their last visit); the rest are counted as unknown.
+  const userCountries = await getUserCountries();
   const countryCounts = new Map<string, number>();
-  for (const country of (await getUserCountries()).values()) {
+  for (const country of userCountries.values()) {
     countryCounts.set(country, (countryCounts.get(country) ?? 0) + 1);
   }
   const knownCountryPlayers = [...countryCounts.values()].reduce((sum, count) => sum + count, 0);
@@ -289,10 +304,15 @@ export async function GET() {
       },
       mostActiveUsers: mostActiveUsersResult.map((row) => ({
         username: row.username,
+        country: userCountries.get(Number(row.id)) ?? null,
         totalAttempts: Number(row.total_attempts || 0),
         totalCorrect: Number(row.total_correct || 0),
         totalWrong: Number(row.total_wrong || 0),
         totalMoves: Number(row.total_moves || 0),
+      })),
+      dailyCompletions: dailyCompletionsResult.map((row) => ({
+        date: row.date,
+        count: Number(row.count || 0),
       })),
       activityOverTime: {
         dailyLessonUsers: dailyLessonUsersResult.map((row) => ({
