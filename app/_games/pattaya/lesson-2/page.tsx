@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import { useNextLessonNumber } from '@/app/_games/starter/_components/UnlockToast';
@@ -9,6 +9,8 @@ import styles from './TankGame.module.css';
 import MazeHeader from '../../maze/_components/MazeHeader';
 import Quiz, { type VerbEntry, type QuizQuestion } from './Quiz';
 import { VERBS } from './verbs';
+import { FOREGROUND, SCENERY, TANK_SVG } from './scenery';
+import { groundPct, MAX_DIST, MIN_DIST, tankWidthPct } from './geometry';
 
 const ROUND_SIZE = 4;
 
@@ -86,58 +88,36 @@ const SPEED_PER_KILL = 1.5;
 const MV = 600; // muzzle velocity m/s
 const G = 9.81; // gravity m/s²
 const DRAG = 0.08; // drag coefficient s⁻¹ (intentionally high for visible effect)
-const MIN_DIST = 800; // metres
-const MAX_DIST = 1800; // metres
-
-// Arena layout (% of arena height)
-const HORIZON_PCT = 48; // where the ground meets sky visually
-const GROUND_PCT = 65; // where the tank tracks sit at minimum distance
-
-// Tank apparent width at reference distance (% of arena width)
-const TANK_W_REF = 8; // % at 800 m
-const DIST_REF = 800;
-
-function tankWidthPct(dist: number) {
-  return (TANK_W_REF * DIST_REF) / dist;
-}
 
 // ── Single source of truth for tank geometry ──
 // X values are in % of arena WIDTH (matches tankX, mouseX).
-// Y values are in % of arena HEIGHT (matches mouseY, shell sy, GROUND_PCT).
+// Y values are in % of arena HEIGHT (matches mouseY, shell sy, groundPct).
 //
 // The tank's SVG has aspect ratio 160:80 = 2:1, so rendered height in pixels
 // = rendered width in pixels × 0.5. To convert that to % of arena HEIGHT we
 // need the arena's aspect ratio (width/height). Pass it in via `arenaAspect`.
 //
 // Inside the SVG, the last 4/80 = 0.05 of height is empty space below the tracks,
-// so the tracks (visual ground contact) sit at GROUND_PCT, and the SVG's visual
-// bottom edge sits trackGap% (in arena-height units) below that.
+// so the tracks (visual ground contact) sit at groundPct(dist), and the SVG's
+// visual bottom edge sits trackGap% (in arena-height units) below that.
 function getTankBounds(tankX: number, tankDist: number, arenaAspect: number) {
   const width = tankWidthPct(tankDist); // % of arena width
   // Convert visual height from %-of-arena-width → %-of-arena-height
   const height = width * 0.5 * arenaAspect;
   const trackGap = width * 0.025 * arenaAspect;
-  const bottom = GROUND_PCT + trackGap; // bottom edge of tank div from top of arena (%-of-height)
+  const bottom = groundPct(tankDist) + trackGap; // bottom edge of tank div (%-of-height)
   const top = bottom - height;
-  const left = tankX - width / 2;
-  const right = tankX + width / 2;
   return {
-    left,
-    right,
+    left: tankX - width / 2,
+    right: tankX + width / 2,
     top,
     bottom,
     centerX: tankX,
     centerY: (top + bottom) / 2,
     width,
     height,
+    trackGap,
   };
-}
-
-// The tank sits on the ground. Further tanks appear closer to the horizon.
-function tankYPct(dist: number) {
-  // linear interpolation: 800m → GROUND_PCT, 1800m → HORIZON_PCT+2
-  const t = (dist - MIN_DIST) / (MAX_DIST - MIN_DIST);
-  return GROUND_PCT - t * (GROUND_PCT - HORIZON_PCT - 2);
 }
 
 // Shell always fires flat — elevation compensation is done visually via the ruler marks.
@@ -160,432 +140,31 @@ type Shell = {
   screenX: number;
   screenY: number;
   hit: boolean | null; // null = in flight
-  opacity: number; // for fading out when flying over wall
-  fadingOverWall: boolean; // true when shell is flying over wall and fading
+  opacity: number; // for fading out when flying on past the target
+  fadingOverWall: boolean; // true when the shell missed high or wide and is fading away
 };
 
-type HitEffect = { id: number; x: number; y: number };
+type HitEffect = { id: number; x: number; y: number; size: number };
+type ImpactFlash = { id: number; x: number; y: number; type: 'tank' | 'ground' };
 
-// Sky with clouds; never changes, so it is built once and not redrawn every frame.
-const SKY_SVG = (
-  <svg
-    className={styles.skySvg}
-    viewBox="0 0 600 195"
-    preserveAspectRatio="none"
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    <defs>
-      <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stopColor="#2a6db5" />
-        <stop offset="100%" stopColor="#87ceeb" />
-      </linearGradient>
-    </defs>
-    <rect width="600" height="195" fill="url(#skyGrad)" />
-    {/* Cloud 1 */}
-    <g opacity="0.92">
-      <ellipse cx="120" cy="55" rx="48" ry="22" fill="#fff" />
-      <ellipse cx="90" cy="62" rx="32" ry="18" fill="#fff" />
-      <ellipse cx="150" cy="63" rx="30" ry="16" fill="#fff" />
-      <ellipse cx="120" cy="68" rx="50" ry="14" fill="#f5f5f5" />
-    </g>
-    {/* Cloud 2 */}
-    <g opacity="0.88">
-      <ellipse cx="430" cy="38" rx="55" ry="20" fill="#fff" />
-      <ellipse cx="400" cy="46" rx="36" ry="16" fill="#fff" />
-      <ellipse cx="462" cy="47" rx="34" ry="15" fill="#fff" />
-      <ellipse cx="430" cy="51" rx="58" ry="13" fill="#f0f0f0" />
-    </g>
-  </svg>
-);
-
-// Brick wall (1,440 bricks); built once so the 60 fps loop does not redraw it.
-const WALL_SVG = (
-  <svg
-    viewBox="0 0 1600 180"
-    xmlns="http://www.w3.org/2000/svg"
-    width="100%"
-    preserveAspectRatio="none"
-  >
-    {/* Wall background */}
-    <rect x="0" y="0" width="1600" height="180" fill="#b89e7a" />
-    {/* Uniform brick pattern — 18 rows × 80 cols covering full height */}
-    {Array.from({ length: 18 }, (_, row) =>
-      Array.from({ length: 80 }, (_, col) => (
-        <rect
-          key={`${row}-${col}`}
-          x={col * 20 + (row % 2) * 10}
-          y={row * 10}
-          width="19"
-          height="9"
-          rx="0.5"
-          fill={row % 2 === col % 2 ? '#c4aa87' : '#a08860'}
-          stroke="#7a6848"
-          strokeWidth="0.4"
-        />
-      )),
-    )}
-    {/* Moss/vine accents */}
-    {[80, 200, 380, 560, 740, 900, 1060, 1220, 1400, 1520].map(
-      (x, i) => (
-        <rect
-          key={i}
-          x={x}
-          y="62"
-          width="4"
-          height={18 + (i % 5) * 8}
-          rx="2"
-          fill="#4a6a30"
-          opacity="0.35"
-        />
-      ),
-    )}
-    <rect
-      x="0"
-      y="172"
-      width="1600"
-      height="8"
-      fill="#3a2a18"
-      opacity="0.5"
-      rx="2"
-    />
-  </svg>
-);
-
-// Tank picture; built once, the wrapping div moves and sizes it.
-const TANK_SVG = (
-  <svg
-    viewBox="0 0 160 80"
-    xmlns="http://www.w3.org/2000/svg"
-    className={styles.tankSvg}
-  >
-    {/* === TRACKS === */}
-    <rect
-      x="4"
-      y="54"
-      width="152"
-      height="22"
-      rx="11"
-      ry="11"
-      fill="#2a2a18"
-      stroke="#444430"
-      strokeWidth="1.5"
-    />
-    {/* track links */}
-    {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => (
-      <rect
-        key={i}
-        x={8 + i * 12}
-        y="55"
-        width="10"
-        height="20"
-        rx="3"
-        fill="none"
-        stroke="#555540"
-        strokeWidth="1"
-      />
-    ))}
-    {/* road wheels */}
-    {[18, 38, 58, 78, 98, 118, 138].map((cx, i) => (
-      <g key={i}>
-        <circle
-          cx={cx}
-          cy="65"
-          r="9"
-          fill="#3a3a22"
-          stroke="#555540"
-          strokeWidth="1.5"
-        />
-        <circle
-          cx={cx}
-          cy="65"
-          r="4"
-          fill="#2a2a18"
-          stroke="#666650"
-          strokeWidth="1"
-        />
-        <circle cx={cx} cy="65" r="1.5" fill="#888870" />
-      </g>
-    ))}
-    {/* drive sprocket (front) */}
-    <circle
-      cx="148"
-      cy="63"
-      r="8"
-      fill="#3a3a22"
-      stroke="#555540"
-      strokeWidth="1.5"
-    />
-    {[0, 60, 120, 180, 240, 300].map((angle, i) => (
-      <rect
-        key={i}
-        x="145"
-        y="55"
-        width="6"
-        height="4"
-        rx="1"
-        fill="#555540"
-        transform={`rotate(${angle} 148 63)`}
-      />
-    ))}
-    {/* idler wheel (rear) */}
-    <circle
-      cx="12"
-      cy="63"
-      r="8"
-      fill="#3a3a22"
-      stroke="#555540"
-      strokeWidth="1.5"
-    />
-    <circle
-      cx="12"
-      cy="63"
-      r="3.5"
-      fill="#2a2a18"
-      stroke="#666650"
-      strokeWidth="1"
-    />
-
-    {/* === HULL LOWER === */}
-    <polygon
-      points="10,54 150,54 155,42 5,42"
-      fill="#4a4a2e"
-      stroke="#333322"
-      strokeWidth="1"
-    />
-
-    {/* === HULL UPPER === */}
-    {/* front glacis plate */}
-    <polygon
-      points="130,42 155,42 155,28 132,28"
-      fill="#565638"
-      stroke="#333322"
-      strokeWidth="1"
-    />
-    {/* rear plate */}
-    <polygon
-      points="5,42 10,42 10,30 5,30"
-      fill="#4e4e30"
-      stroke="#333322"
-      strokeWidth="1"
-    />
-    {/* main hull top */}
-    <rect
-      x="10"
-      y="28"
-      width="122"
-      height="14"
-      fill="#525234"
-      stroke="#333322"
-      strokeWidth="1"
-    />
-    {/* hull side skirts / Schürzen hints */}
-    <rect
-      x="8"
-      y="44"
-      width="144"
-      height="8"
-      rx="1"
-      fill="#3e3e26"
-      stroke="#2a2a18"
-      strokeWidth="0.8"
-    />
-
-    {/* === TURRET === */}
-    {/* turret base ring */}
-    <rect
-      x="44"
-      y="24"
-      width="72"
-      height="4"
-      rx="2"
-      fill="#3a3a22"
-      stroke="#333322"
-      strokeWidth="0.8"
-    />
-    {/* turret body — boxy Tiger shape */}
-    <polygon
-      points="48,6 112,6 118,10 118,28 42,28 42,10"
-      fill="#4e4e30"
-      stroke="#333322"
-      strokeWidth="1.2"
-    />
-    {/* turret front angled plate */}
-    <polygon
-      points="112,6 118,10 118,28 112,28"
-      fill="#5a5a38"
-      stroke="#333322"
-      strokeWidth="1"
-    />
-    {/* turret rear */}
-    <polygon
-      points="48,6 42,10 42,28 48,28"
-      fill="#464628"
-      stroke="#333322"
-      strokeWidth="1"
-    />
-    {/* commander's cupola */}
-    <ellipse
-      cx="68"
-      cy="6"
-      rx="10"
-      ry="5"
-      fill="#424226"
-      stroke="#333322"
-      strokeWidth="1"
-    />
-    <ellipse
-      cx="68"
-      cy="4"
-      rx="7"
-      ry="3"
-      fill="#3a3a20"
-      stroke="#444430"
-      strokeWidth="0.8"
-    />
-    {/* cupola vision ports */}
-    {[-4, -1, 2, 5].map((dx, i) => (
-      <rect
-        key={i}
-        x={65 + dx}
-        y="2"
-        width="2"
-        height="3"
-        rx="0.5"
-        fill="#222216"
-        stroke="#555540"
-        strokeWidth="0.5"
-      />
-    ))}
-
-    {/* === GUN (88mm KwK 36) === */}
-    {/* mantlet */}
-    <ellipse
-      cx="118"
-      cy="18"
-      rx="9"
-      ry="10"
-      fill="#3e3e26"
-      stroke="#2e2e1a"
-      strokeWidth="1.2"
-    />
-    {/* barrel — long and thin, Tiger 88mm */}
-    <rect
-      x="118"
-      y="15.5"
-      width="38"
-      height="5"
-      rx="2"
-      fill="#2e2e1a"
-      stroke="#222210"
-      strokeWidth="0.8"
-    />
-    {/* muzzle brake */}
-    <rect
-      x="154"
-      y="13"
-      width="6"
-      height="10"
-      rx="2"
-      fill="#252515"
-      stroke="#222210"
-      strokeWidth="0.8"
-    />
-    <line
-      x1="155"
-      y1="13"
-      x2="155"
-      y2="23"
-      stroke="#333322"
-      strokeWidth="0.6"
-    />
-    <line
-      x1="157"
-      y1="13"
-      x2="157"
-      y2="23"
-      stroke="#333322"
-      strokeWidth="0.6"
-    />
-    <line
-      x1="159"
-      y1="14"
-      x2="159"
-      y2="22"
-      stroke="#333322"
-      strokeWidth="0.6"
-    />
-
-    {/* === DETAILS === */}
-    {/* exhaust / engine deck vents */}
-    {[0, 1, 2].map((i) => (
-      <rect
-        key={i}
-        x={14 + i * 8}
-        y="30"
-        width="6"
-        height="3"
-        rx="1"
-        fill="#2e2e1a"
-        stroke="#444430"
-        strokeWidth="0.6"
-      />
-    ))}
-    {/* tow cable hooks */}
-    <circle
-      cx="18"
-      cy="44"
-      r="2.5"
-      fill="none"
-      stroke="#666650"
-      strokeWidth="1.2"
-    />
-    <circle
-      cx="142"
-      cy="44"
-      r="2.5"
-      fill="none"
-      stroke="#666650"
-      strokeWidth="1.2"
-    />
-    {/* antenna mount */}
-    <rect
-      x="22"
-      y="6"
-      width="2"
-      height="18"
-      rx="1"
-      fill="#5a5a38"
-      stroke="#333322"
-      strokeWidth="0.5"
-    />
-    {/* hull MG port */}
-    <rect
-      x="128"
-      y="32"
-      width="6"
-      height="4"
-      rx="1"
-      fill="#2a2a18"
-      stroke="#444430"
-      strokeWidth="0.8"
-    />
-    <circle cx="131" cy="34" r="1.5" fill="#1a1a10" />
-
-    {/* === ZIMMERIT / texture lines === */}
-    {[32, 36, 40].map((y) => (
-      <line
-        key={y}
-        x1="12"
-        y1={y}
-        x2="128"
-        y2={y}
-        stroke="#3a3a24"
-        strokeWidth="0.4"
-        strokeDasharray="4,3"
-      />
-    ))}
-  </svg>
-);
+// Scope range ladder: drop below the aim point (% of arena height) at each range.
+const RANGE_MARKS: Array<{ dy: number; label?: string }> = [
+  { dy: 6.26, label: '800' },
+  { dy: 8.0 },
+  { dy: 9.98, label: '1000' },
+  { dy: 12.2 },
+  { dy: 14.67, label: '1200' },
+  { dy: 17.39 },
+  { dy: 20.38, label: '1400' },
+  { dy: 23.65 },
+  { dy: 27.2, label: '1600' },
+  { dy: 31.04 },
+  { dy: 35.19, label: '1800' },
+  { dy: 39.65 },
+  { dy: 44.44, label: '2000' },
+  { dy: 49.57 },
+  { dy: 55.04, label: '2200' },
+];
 
 function IrregularVerbsGame() {
   const nextLesson = useNextLessonNumber();
@@ -625,9 +204,10 @@ function IrregularVerbsGame() {
   const [shells, setShells] = useState<Shell[]>([]);
   const shellsRef = useRef<Shell[]>([]);
   const [hitEffects, setHitEffects] = useState<HitEffect[]>([]);
-  const [impactFlashes, setImpactFlashes] = useState<
-    { id: number; x: number; y: number; type: 'tank' | 'wall' | 'ground' }[]
-  >([]);
+  const [impactFlashes, setImpactFlashes] = useState<ImpactFlash[]>([]);
+  // The tank fades out when destroyed and a new one fades in elsewhere.
+  const [tankGone, setTankGone] = useState(false);
+  const tankGoneRef = useRef(false);
   const [tankFlash, setTankFlash] = useState(false);
   const [firing, setFiring] = useState(false);
   const [muzzleSmoke, setMuzzleSmoke] = useState(false);
@@ -638,22 +218,26 @@ function IrregularVerbsGame() {
   const lastTimeRef = useRef<number | null>(null);
   const mouseXRef = useRef(50);
   const mouseYRef = useRef(50);
-  // Arena aspect ratio (width / height) — needed for tank height calculations
-  const arenaAspectRef = useRef(2.375);
+  // Arena size in pixels: the aspect ratio is needed for tank heights, and the
+  // scope is drawn in pixels so its circle and numbers are not stretched.
+  const [arenaSize, setArenaSize] = useState({ w: 760, h: 320 });
+  const arenaAspectRef = useRef(760 / 320);
 
   useEffect(() => {
-    const updateAspect = () => {
-      const el = arenaRef.current;
-      if (!el) return;
+    const el = arenaRef.current;
+    if (!el) return;
+    const update = () => {
       const rect = el.getBoundingClientRect();
-      if (rect.height > 0) {
+      if (rect.width > 0 && rect.height > 0) {
         arenaAspectRef.current = rect.width / rect.height;
+        setArenaSize({ w: rect.width, h: rect.height });
       }
     };
-    updateAspect();
-    window.addEventListener('resize', updateAspect);
-    return () => window.removeEventListener('resize', updateAspect);
-  }, []);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [phase]);
 
   const [savedProgress, setSavedProgress] = useState(false);
 
@@ -814,91 +398,7 @@ function IrregularVerbsGame() {
           const gravDrop = (G / DRAG / DRAG) * (1 - ekt) - (G * t2) / DRAG; // always negative (downward)
           const sy = s.startYPct + -gravDrop / M_PER_PCT; // -gravDrop is positive → increases Y → falls down
 
-          // Impact detection: shell reached or passed the target distance
-          if (worldX >= s.dist) {
-            // ── Use getTankBounds as single source of truth ──
-            // Both bounds and sy are in % from TOP of arena (0=top, 100=bottom).
-            // Judged against where the tank is NOW (it kept moving while the
-            // shell flew), so a moving tank has to be led.
-            const bounds = getTankBounds(
-              tankXRef.current,
-              tankDistRef.current,
-              arenaAspectRef.current,
-            );
-            const lateralMissPct = Math.abs(tankXRef.current - s.startXPct);
-            const isHit =
-              sy >= bounds.top &&
-              sy <= bounds.bottom &&
-              lateralMissPct < bounds.width / 2;
-
-
-            const spawnFlash = (
-              x: number,
-              y: number,
-              type: 'tank' | 'wall' | 'ground',
-            ) => {
-              const fid = hitIdRef.current++;
-              setImpactFlashes((prev) => [...prev, { id: fid, x, y, type }]);
-              window.setTimeout(
-                () =>
-                  setImpactFlashes((prev) => prev.filter((f) => f.id !== fid)),
-                800,
-              );
-            };
-
-            if (isHit) {
-              tankHitsRef.current += 1;
-              setTankHits((v) => v + 1);
-              // Bring in a fresh (faster) tank at a new range after the explosion
-              window.setTimeout(() => {
-                tankDistRef.current =
-                  MIN_DIST + Math.random() * (MAX_DIST - MIN_DIST);
-                setTankDistDisplay(tankDistRef.current);
-                tankXRef.current = 10 + Math.random() * 75;
-                tankDirRef.current = Math.random() < 0.5 ? 1 : -1;
-              }, 700);
-              const hid = hitIdRef.current++;
-              setHitEffects((prev) => [
-                ...prev,
-                { id: hid, x: tankXRef.current, y: GROUND_PCT - 5 },
-              ]);
-              window.setTimeout(
-                () => setHitEffects((prev) => prev.filter((h) => h.id !== hid)),
-                900,
-              );
-              // Tank hit flashes at shell's screen position (which landed on the tank)
-              spawnFlash(sx, sy, 'tank');
-              spawnFlash(sx - 1.5, sy - 2, 'tank');
-              spawnFlash(sx + 1, sy + 1, 'tank');
-              setTankFlash(true);
-              window.setTimeout(() => setTankFlash(false), 400);
-              return {
-                ...s,
-                t: t2,
-                screenX: sx,
-                screenY: sy,
-                hit: isHit,
-                opacity: 1,
-                fadingOverWall: false,
-              };
-            }
-            // Note: Explosion effects (spawnFlash) are only shown for tank hits, not for wall/ground misses
-            // Check if shell flew over the wall (above wall top when passing target)
-            const wallHeightPct = (180 / 1600) * 100; // SVG aspect ratio
-            const wallTop = GROUND_PCT - wallHeightPct;
-            const flewOverWall = sy < wallTop;
-            return {
-              ...s,
-              t: t2,
-              screenX: sx,
-              screenY: sy,
-              hit: isHit,
-              opacity: flewOverWall ? 1 : 1,
-              fadingOverWall: flewOverWall,
-            };
-          }
-
-          // Shell still in flight - check if it's fading over wall
+          // Missed high or wide: keeps falling and fades out (never judged again)
           if (s.fadingOverWall) {
             const newOpacity = Math.max(0, s.opacity - dt * 1.5); // fade over ~0.67 seconds
             if (newOpacity <= 0) {
@@ -921,6 +421,95 @@ function IrregularVerbsGame() {
               opacity: newOpacity,
             };
           }
+          // Impact detection: shell reached or passed the target distance
+          if (worldX >= s.dist) {
+            // ── Use getTankBounds as single source of truth ──
+            // Both bounds and sy are in % from TOP of arena (0=top, 100=bottom).
+            // Judged against where the tank is NOW (it kept moving while the
+            // shell flew), so a moving tank has to be led.
+            const bounds = getTankBounds(
+              tankXRef.current,
+              tankDistRef.current,
+              arenaAspectRef.current,
+            );
+            const lateralMissPct = Math.abs(tankXRef.current - s.startXPct);
+            const isHit =
+              !tankGoneRef.current &&
+              sy >= bounds.top &&
+              sy <= bounds.bottom &&
+              lateralMissPct < bounds.width / 2;
+
+
+            const spawnFlash = (
+              x: number,
+              y: number,
+              type: ImpactFlash['type'],
+            ) => {
+              const fid = hitIdRef.current++;
+              setImpactFlashes((prev) => [...prev, { id: fid, x, y, type }]);
+              window.setTimeout(
+                () =>
+                  setImpactFlashes((prev) => prev.filter((f) => f.id !== fid)),
+                900,
+              );
+            };
+
+            if (isHit) {
+              tankHitsRef.current += 1;
+              setTankHits((v) => v + 1);
+              // The wreck fades out; a fresh (faster) tank fades in at a new range
+              tankGoneRef.current = true;
+              setTankGone(true);
+              window.setTimeout(() => {
+                tankDistRef.current =
+                  MIN_DIST + Math.random() * (MAX_DIST - MIN_DIST);
+                setTankDistDisplay(tankDistRef.current);
+                tankXRef.current = 10 + Math.random() * 75;
+                tankDirRef.current = Math.random() < 0.5 ? 1 : -1;
+                tankGoneRef.current = false;
+                setTankGone(false);
+              }, 1300);
+              const hid = hitIdRef.current++;
+              setHitEffects((prev) => [
+                ...prev,
+                // big enough to read even when the tank is far away
+                { id: hid, x: tankXRef.current, y: bounds.centerY, size: Math.max(bounds.width * 2.6, 9) },
+              ]);
+              window.setTimeout(
+                () => setHitEffects((prev) => prev.filter((h) => h.id !== hid)),
+                1500,
+              );
+              // Tank hit flashes at shell's screen position (which landed on the tank)
+              spawnFlash(sx, sy, 'tank');
+              setTankFlash(true);
+              window.setTimeout(() => setTankFlash(false), 400);
+              return {
+                ...s,
+                t: t2,
+                screenX: sx,
+                screenY: sy,
+                hit: isHit,
+                opacity: 1,
+                fadingOverWall: false,
+              };
+            }
+            // Missed. Short (below the tank's tracks): it hits the ground and kicks up
+            // dust, which shows the player they aimed too low. High or wide: it flies
+            // on and fades into the distance.
+            if (sy > bounds.bottom - bounds.trackGap) {
+              spawnFlash(sx, Math.min(sy, 99), 'ground');
+              return { ...s, t: t2, screenX: sx, screenY: sy, hit: false, opacity: 0, fadingOverWall: false };
+            }
+            return {
+              ...s,
+              t: t2,
+              screenX: sx,
+              screenY: sy,
+              opacity: 1,
+              fadingOverWall: true,
+            };
+          }
+
           return { ...s, t: t2, screenX: sx, screenY: sy };
         })
         .filter(
@@ -1006,6 +595,12 @@ function IrregularVerbsGame() {
 
   if (phase === 'battle') {
     const q = round[qIndex];
+    // Aim point and range-ladder offsets in pixels (the scope is drawn in pixels)
+    const aimX = (mouseX / 100) * arenaSize.w;
+    const aimY = (mouseY / 100) * arenaSize.h;
+    const ry = (pct: number) => (pct / 100) * arenaSize.h;
+    // Range numbers shrink on small screens so 800 and 1000 don't overlap
+    const labelPx = Math.max(7.5, Math.min(11, arenaSize.h / 30));
     return (
       <div className={styles.page}>
         <div className={styles.container}>
@@ -1047,46 +642,44 @@ function IrregularVerbsGame() {
             onTouchStart={handleTouchStart}
             onClick={fireShot}
           >
-            {/* Sky with clouds */}
-            {SKY_SVG}
-            <div className={styles.ground} />
-
-            {/* Decorative wall — full width, fixed vertical position */}
-            <div
-              className={styles.wall}
-              style={{
-                left: 0,
-                bottom: `${100 - tankYPct(MIN_DIST)}%`,
-                width: '100%',
-              }}
-            >
-              {WALL_SVG}
-            </div>
+            {SCENERY}
 
             <div
-              className={styles.tank}
+              className={`${styles.tank}${tankGone ? ` ${styles.tankGone}` : ''}`}
               style={{
-                // NOTE: width% is relative to arena WIDTH but bottom% is relative to arena HEIGHT.
-                // We use `left` + `bottom` (not `top`+`height`) so the SVG auto-sizes to its
-                // natural aspect ratio (160×80) using the width. This keeps the tank sitting
-                // exactly on the grass line regardless of arena aspect ratio.
+                // width% is relative to arena WIDTH but bottom% to arena HEIGHT. Using
+                // `left` + `bottom` lets the SVG size itself from the width (160×80),
+                // so the tracks sit exactly on the ground line at any arena size.
                 left: `${tankX}%`,
-                bottom: `${100 - GROUND_PCT - tankWidthPct(tankDistDisplay) * 0.025}%`,
+                bottom: `${100 - groundPct(tankDistDisplay) - tankWidthPct(tankDistDisplay) * 0.025 * (arenaSize.w / arenaSize.h)}%`,
                 width: `${tankWidthPct(tankDistDisplay)}%`,
                 transform: `translateX(-50%) scaleX(${tankDir === -1 ? -1 : 1})`,
+                // Distant tanks look a little hazier, like the islands behind them
+                filter: `saturate(${1.05 - (tankDistDisplay - MIN_DIST) / 3000}) brightness(${1 + (tankDistDisplay - MIN_DIST) / 9000})`,
               }}
             >
-              {/* Tank picture */}
               {TANK_SVG}
+              <span className={styles.dust} />
             </div>
+
+            {FOREGROUND}
 
             {hitEffects.map((h) => (
               <div
                 key={h.id}
-                className={styles.explosion}
-                style={{ left: `${h.x}%`, top: `${h.y}%` }}
+                className={styles.blast}
+                style={{ left: `${h.x}%`, top: `${h.y}%`, width: `${h.size}%` }}
               >
-                💥
+                <span className={styles.blastSmoke} />
+                <span className={styles.blastFire} />
+                <span className={styles.blastFlash} />
+                {[15, 75, 135, 195, 255, 315].map((angle) => (
+                  <span
+                    key={angle}
+                    className={styles.blastDebris}
+                    style={{ '--angle': `${angle}deg` } as CSSProperties}
+                  />
+                ))}
               </div>
             ))}
 
@@ -1129,137 +722,75 @@ function IrregularVerbsGame() {
               />
             )}
 
-            {/* War Thunder style scope overlay — full arena, vignette + reticle */}
+            {/* Gunner's sight: dark round vignette, crosshair and range ladder.
+                Drawn in pixels (viewBox = arena size) so nothing is stretched. */}
             <svg
               className={`${styles.scope}${firing ? ` ${styles.scopeKick}` : ''}`}
-              viewBox="0 0 100 100"
-              preserveAspectRatio="none"
+              viewBox={`0 0 ${arenaSize.w} ${arenaSize.h}`}
               xmlns="http://www.w3.org/2000/svg"
             >
               <defs>
-                {/* Radial gradient centred on mouse: clear → dark fog → solid black */}
                 <radialGradient
                   id="scopeVignette"
-                  cx={mouseX}
-                  cy={mouseY}
-                  r="72"
+                  cx={aimX}
+                  cy={aimY}
+                  r={arenaSize.h * 1.05}
                   gradientUnits="userSpaceOnUse"
                 >
-                  <stop offset="0%" stopColor="black" stopOpacity="0" />
-                  <stop offset="82%" stopColor="black" stopOpacity="0" />
-                  <stop offset="92%" stopColor="black" stopOpacity="0.4" />
-                  <stop offset="100%" stopColor="black" stopOpacity="0.9" />
+                  <stop offset="0%" stopColor="#000" stopOpacity="0" />
+                  <stop offset="62%" stopColor="#000" stopOpacity="0" />
+                  <stop offset="80%" stopColor="#000" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#000" stopOpacity="0.72" />
                 </radialGradient>
               </defs>
+              <rect width={arenaSize.w} height={arenaSize.h} fill="url(#scopeVignette)" />
 
-              {/* Vignette fill over whole arena */}
-              <rect
-                x="0"
-                y="0"
-                width="100"
-                height="100"
-                fill="url(#scopeVignette)"
-              />
+              <g className={styles.reticle}>
+                {/* Crosshair: heavy posts from the edges, thin lines near the centre */}
+                <line x1="0" y1={aimY} x2={aimX - 60} y2={aimY} strokeWidth="3" />
+                <line x1={aimX + 60} y1={aimY} x2={arenaSize.w} y2={aimY} strokeWidth="3" />
+                <line x1={aimX - 60} y1={aimY} x2={aimX + 60} y2={aimY} strokeWidth="1.2" />
+                <line x1={aimX} y1="0" x2={aimX} y2={aimY - 40} strokeWidth="2.4" />
+                <line x1={aimX} y1={aimY - 40} x2={aimX} y2={arenaSize.h} strokeWidth="1" />
 
-              {/* ── Reticle group — coordinates in viewBox (0–100) units ── */}
-              {/* Horizontal line - standard width */}
-              <g stroke="#000000" strokeWidth="0.5" opacity="0.95">
-                <line x1="0" y1={mouseY} x2="100" y2={mouseY} />
-              </g>
-              {/* Vertical line - narrower */}
-              <g stroke="#000000" strokeWidth="0.25" opacity="0.95">
-                <line x1={mouseX} y1="0" x2={mouseX} y2="100" />
-              </g>
-
-              {/*
-                Range ladder — physically calibrated to actual ballistics:
-                MV=600 m/s, DRAG=0.08 s⁻¹, M_PER_PCT=1.5
-                Flat shot drop at each range (screen % below aim point):
-                  800m  → ~5.3%
-                  1000m → ~9.8%
-                  1200m → ~14.5%
-                  1400m → ~20%
-                Each mark shows "aim this far above target to hit at that range"
-              */}
-              <g stroke="#000000" strokeWidth="0.45" opacity="0.9">
-                {/* Major ticks — uniform length 4, labels all at same X */}
-                {[
-                  { dy: 6.26, label: '800' },
-                  { dy: 9.98, label: '1000' },
-                  { dy: 14.67, label: '1200' },
-                  { dy: 20.38, label: '1400' },
-                  { dy: 27.2, label: '1600' },
-                  { dy: 35.19, label: '1800' },
-                  { dy: 44.44, label: '2000' },
-                  { dy: 55.04, label: '2200' },
-                ].map(({ dy, label }, i) => (
-                  <g key={i}>
+                {/*
+                  Range ladder, calibrated to the ballistics (MV 600 m/s, drag 0.08 s⁻¹,
+                  1% of arena height = 1.5 m): each mark shows how far a flat shot drops
+                  at that range, so put the target's range mark on the target.
+                */}
+                {RANGE_MARKS.map(({ dy, label }) => (
+                  <g key={dy}>
+                    <line x1={aimX - 8} y1={aimY + ry(dy)} x2={aimX + 8} y2={aimY + ry(dy)} strokeWidth={label ? 1.4 : 1} />
                     <line
-                      x1={mouseX + 6}
-                      y1={mouseY + dy}
-                      x2={mouseX + 11}
-                      y2={mouseY + dy}
+                      x1={aimX + 14}
+                      y1={aimY + ry(dy)}
+                      x2={aimX + (label ? 34 : 26)}
+                      y2={aimY + ry(dy)}
+                      strokeWidth={label ? 1.4 : 1}
                     />
-                    <text
-                      x={mouseX + 12}
-                      y={mouseY + dy + 1.0}
-                      fill="#000000"
-                      fontSize="2.2"
-                      fontFamily="monospace"
-                      fontWeight="bold"
-                      strokeWidth="0"
-                    >
-                      {label}
-                    </text>
+                    {label && (
+                      <text
+                        x={aimX + 38}
+                        y={aimY + ry(dy) + labelPx * 0.36}
+                        className={styles.rangeLabel}
+                        style={{ fontSize: labelPx }}
+                      >
+                        {label}
+                      </text>
+                    )}
                   </g>
-                ))}
-
-                {/* Minor ticks at 900/1100/1300/1500/1700/1900/2100m — no label */}
-                {[8.0, 12.2, 17.39, 23.65, 31.04, 39.65, 49.57].map((dy, i) => (
-                  <line
-                    key={i}
-                    x1={mouseX + 6}
-                    y1={mouseY + dy}
-                    x2={mouseX + 9}
-                    y2={mouseY + dy}
-                  />
-                ))}
-              </g>
-
-              {/* Horizontal ticks on center vertical line — even 100m marks (wider, both sides) */}
-              <g stroke="#000000" strokeWidth="0.45" opacity="0.9">
-                {[6.26, 9.98, 14.67, 20.38, 27.2, 35.19, 44.44, 55.04].map(
-                  (dy, i) => (
-                    <line
-                      key={i}
-                      x1={mouseX - 1.2}
-                      y1={mouseY + dy}
-                      x2={mouseX + 1.2}
-                      y2={mouseY + dy}
-                    />
-                  ),
-                )}
-              </g>
-              {/* Horizontal ticks on center vertical line — odd 100m marks (narrower, both sides) */}
-              <g stroke="#000000" strokeWidth="0.35" opacity="0.9">
-                {[8.0, 12.2, 17.39, 23.65, 31.04, 39.65, 49.57].map((dy, i) => (
-                  <line
-                    key={i}
-                    x1={mouseX - 1}
-                    y1={mouseY + dy}
-                    x2={mouseX + 1}
-                    y2={mouseY + dy}
-                  />
                 ))}
               </g>
             </svg>
 
-            <div className={styles.shotCounter}>
-              {Array.from({ length: shotsLeft }).map((_, i) => (
-                <span key={i} className={styles.shotDot}>
-                  ●
-                </span>
-              ))}
+            <div className={styles.shotCounter} aria-label={`${shotsLeft} shots`}>
+              {shotsLeft > 0 ? (
+                Array.from({ length: shotsLeft }).map((_, i) => (
+                  <span key={i} className={styles.shotRound} />
+                ))
+              ) : (
+                <span className={styles.reloadNote}>Answer to reload</span>
+              )}
             </div>
           </div>
 
@@ -1341,6 +872,8 @@ function IrregularVerbsGame() {
                 setHitEffects([]);
                 setImpactFlashes([]);
                 setTankFlash(false);
+                tankGoneRef.current = false;
+                setTankGone(false);
                 setFiring(false);
                 setMuzzleSmoke(false);
                 setSavedProgress(false);

@@ -256,54 +256,271 @@
   background: #4d7f1d;
 }
 
-/* ── Shooting arena ── */
+/* ── Shooting arena: a coastal firing range ── */
 .arena {
   position: relative;
   width: 100%;
-  height: 300px;
-  border-radius: 12px;
+  height: clamp(240px, 42vw, 330px);
+  border-radius: 14px;
   overflow: hidden;
   cursor: none;
-  border: 2px solid rgba(163, 217, 119, 0.25);
+  border: 3px solid #13220b;
+  box-shadow:
+    0 10px 28px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  background: #7fb6d8;
   user-select: none;
   touch-action: none;
   margin-bottom: 6px;
+  isolation: isolate;
 }
 
-.skySvg {
+.scenery,
+.foreground {
   position: absolute;
-  inset: 0 0 35% 0;
-  width: 100%;
-  height: 65%;
-}
-
-.ground {
-  position: absolute;
-  inset: 65% 0 0 0;
-  background: linear-gradient(180deg, #3a6a1a 0%, #1f3d13 100%);
-}
-
-.wall {
-  position: absolute;
+  inset: 0;
   pointer-events: none;
-  z-index: 4;
-  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.5));
 }
 
+.scenery {
+  z-index: 0;
+}
+
+.foreground {
+  z-index: 6;
+}
+
+.sky {
+  position: absolute;
+  inset: 0 0 auto 0;
+  top: 0;
+  background: linear-gradient(
+    180deg,
+    #2a74c2 0%,
+    #4f9fdc 40%,
+    #9fd2ee 78%,
+    #f1e4c4 100%
+  );
+}
+
+.sun {
+  position: absolute;
+  left: 78%;
+  top: 9%;
+  width: 6%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffdf0 0%, #fff2b8 45%, #ffd56b 70%, rgba(255, 213, 107, 0) 72%);
+  box-shadow: 0 0 40px 18px rgba(255, 228, 150, 0.45);
+}
+
+.cloud {
+  position: absolute;
+  height: auto;
+  opacity: 0.92;
+  animation: cloudDrift 70s ease-in-out infinite alternate;
+}
+
+.cloudA {
+  left: 8%;
+  top: 8%;
+  width: 17%;
+}
+
+.cloudB {
+  left: 46%;
+  top: 4%;
+  width: 13%;
+  animation-duration: 90s;
+  animation-direction: alternate-reverse;
+}
+
+.cloudC {
+  left: 62%;
+  top: 22%;
+  width: 9%;
+  opacity: 0.75;
+  animation-duration: 110s;
+}
+
+@keyframes cloudDrift {
+  from {
+    transform: translateX(-30%);
+  }
+  to {
+    transform: translateX(30%);
+  }
+}
+
+.islands {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 9%;
+}
+
+.sea {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  background: linear-gradient(180deg, #6aa9c9 0%, #3b86ae 55%, #2f7aa3 80%, #5aa4c0 100%);
+}
+
+/* Soft sparkles drifting along the water */
+.sea::before,
+.sea::after {
+  content: '';
+  position: absolute;
+  inset: 0 -120px;
+  background-image: radial-gradient(ellipse 14px 1px at center, rgba(255, 255, 255, 0.7), transparent);
+  background-size: 90px 6px;
+  opacity: 0.55;
+  animation: seaGlint 9s linear infinite;
+}
+
+.sea::after {
+  background-size: 130px 9px;
+  background-position: 40px 3px;
+  opacity: 0.35;
+  animation-duration: 14s;
+  animation-direction: reverse;
+}
+
+@keyframes seaGlint {
+  to {
+    transform: translateX(90px);
+  }
+}
+
+.land {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    180deg,
+    #eadaa8 0%,
+    #d8c68f 2.5%,
+    #a7b96c 6%,
+    #8daf55 18%,
+    #679a3a 45%,
+    #4b7f2b 75%,
+    #3a6922 100%
+  );
+}
+
+.fieldBands {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.treeLine {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 4.5%;
+}
+
+.palm {
+  position: absolute;
+  aspect-ratio: 60 / 100;
+  width: auto;
+  transform-origin: bottom center;
+}
+
+.fieldThing {
+  position: absolute;
+  height: auto;
+  transform: translate(-50%, -88%);
+}
+
+.sandbags {
+  position: absolute;
+  bottom: -2%;
+  height: 20%;
+  width: auto;
+  aspect-ratio: 220 / 70;
+  filter: drop-shadow(0 -2px 6px rgba(0, 0, 0, 0.35));
+}
+
+.sandbagsLeft {
+  left: -2%;
+}
+
+.sandbagsRight {
+  right: -2%;
+}
+
+/* ── Tank ── */
 .tank {
   position: absolute;
-  width: 16%;
   pointer-events: none;
   z-index: 5;
+  transition: opacity 0.5s ease-in;
+}
+
+.tankGone {
+  opacity: 0;
+  transition: opacity 0.35s ease-out 0.25s;
 }
 
 .tankSvg {
   width: 100%;
   height: auto;
   display: block;
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.7));
+  overflow: visible;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
 }
 
+.treads {
+  animation: treadRoll 0.35s linear infinite;
+}
+
+@keyframes treadRoll {
+  to {
+    stroke-dashoffset: -6;
+  }
+}
+
+.wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wheelSpin 0.9s linear infinite;
+}
+
+@keyframes wheelSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Dust kicked up behind the tracks (left side = rear; the tank div flips when driving left) */
+.dust {
+  position: absolute;
+  left: -6%;
+  bottom: 2%;
+  width: 22%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(222, 205, 160, 0.75) 0%, rgba(222, 205, 160, 0) 70%);
+  animation: dustPuff 0.9s ease-out infinite;
+}
+
+@keyframes dustPuff {
+  0% {
+    transform: translate(0, 0) scale(0.4);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-80%, -40%) scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* ── Gunner's sight ── */
 .scope {
   position: absolute;
   inset: 0;
@@ -313,8 +530,23 @@
   z-index: 20;
 }
 
+.reticle {
+  stroke: #0b0d08;
+  stroke-linecap: square;
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.85));
+}
+
+.rangeLabel {
+  fill: #0b0d08;
+  stroke: rgba(255, 255, 255, 0.7);
+  stroke-width: 2.5px;
+  paint-order: stroke;
+  font: 700 11px ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  letter-spacing: 0.02em;
+}
+
 .scopeKick {
-  animation: scopeKickAnim 0.12s ease-out forwards;
+  animation: scopeKickAnim 0.14s ease-out forwards;
 }
 
 @keyframes scopeKickAnim {
@@ -339,8 +571,8 @@
   height: 54px;
   background: radial-gradient(
     circle,
-    rgba(200, 200, 180, 0.9) 0%,
-    rgba(160, 160, 140, 0.5) 50%,
+    rgba(230, 225, 205, 0.85) 0%,
+    rgba(180, 175, 160, 0.45) 50%,
     transparent 80%
   );
   animation: muzzleSmokeAnim 0.6s ease-out forwards;
@@ -353,7 +585,7 @@
   }
   40% {
     transform: translate(-50%, -80%) scale(4.2);
-    opacity: 0.6;
+    opacity: 0.5;
   }
   100% {
     transform: translate(-50%, -120%) scale(7.5);
@@ -366,8 +598,8 @@
   inset: 0;
   background: radial-gradient(
     circle at center,
-    rgba(255, 220, 80, 0.55) 0%,
-    rgba(255, 100, 0, 0.35) 50%,
+    rgba(255, 230, 140, 0.45) 0%,
+    rgba(255, 120, 20, 0.2) 50%,
     transparent 80%
   );
   pointer-events: none;
@@ -384,70 +616,60 @@
   }
 }
 
+/* Shell impacts: a spark on the tank, a dust plume when the shot falls short */
 .impactFlash {
   position: absolute;
-  transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 14;
-  border-radius: 50%;
-  animation: impactFlashAnim 0.8s ease-out forwards;
 }
 
 .impactFlash[data-type='tank'] {
-  width: 48px;
-  height: 48px;
-  background: radial-gradient(
-    circle,
-    #fff 0%,
-    #ff8800 30%,
-    #ff4400 55%,
-    transparent 80%
-  );
-  box-shadow: 0 0 24px 8px rgba(255, 120, 0, 0.7);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, #fff 0%, #ffd36b 30%, #ff7a1a 55%, transparent 75%);
+  animation: sparkAnim 0.5s ease-out forwards;
 }
 
-.impactFlash[data-type='wall'] {
-  width: 36px;
-  height: 36px;
-  background: radial-gradient(
-    circle,
-    #fff 0%,
-    #ffcc44 30%,
-    #cc8822 55%,
-    transparent 80%
-  );
-  box-shadow: 0 0 16px 6px rgba(200, 150, 40, 0.6);
+@keyframes sparkAnim {
+  0% {
+    transform: translate(-50%, -50%) scale(0.3);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.6);
+    opacity: 0;
+  }
 }
 
 .impactFlash[data-type='ground'] {
-  width: 30px;
-  height: 14px;
-  border-radius: 50%;
+  width: 34px;
+  height: 40px;
+  transform: translate(-50%, -100%);
+  transform-origin: bottom center;
+  border-radius: 50% 50% 40% 40% / 60% 60% 40% 40%;
   background: radial-gradient(
-    ellipse,
-    #c8a040 0%,
-    #8a6020 50%,
-    transparent 80%
+    ellipse at 50% 80%,
+    rgba(150, 118, 70, 0.95) 0%,
+    rgba(186, 160, 112, 0.7) 45%,
+    rgba(210, 190, 150, 0) 72%
   );
-  box-shadow: 0 0 10px 4px rgba(140, 100, 30, 0.5);
+  animation: dirtAnim 0.9s ease-out forwards;
 }
 
-@keyframes impactFlashAnim {
+@keyframes dirtAnim {
   0% {
+    transform: translate(-50%, -100%) scale(0.2, 0.1);
     opacity: 1;
-    transform: translate(-50%, -50%) scale(0.3);
   }
-  25% {
+  35% {
+    transform: translate(-50%, -100%) scale(1, 1);
     opacity: 1;
-    transform: translate(-50%, -50%) scale(1.2);
-  }
-  60% {
-    opacity: 0.7;
-    transform: translate(-50%, -50%) scale(1);
   }
   100% {
+    transform: translate(-50%, -110%) scale(1.5, 1.2);
     opacity: 0;
-    transform: translate(-50%, -50%) scale(1.5);
   }
 }
 
@@ -456,49 +678,173 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #ffdd44;
+  background: #fff3b0;
   transform: translate(-50%, -50%);
   pointer-events: none;
   z-index: 10;
-  box-shadow: 0 0 4px 2px rgba(255, 200, 0, 0.7);
+  box-shadow:
+    0 0 4px 2px rgba(255, 190, 40, 0.85),
+    0 -6px 6px 0 rgba(255, 170, 40, 0.35);
 }
 
-.explosion {
+/* ── Explosion when a tank is destroyed (sized to the tank) ── */
+.blast {
   position: absolute;
-  transform: translate(-50%, -50%);
-  font-size: 2.6rem;
+  aspect-ratio: 1;
+  transform: translate(-50%, -55%);
   pointer-events: none;
   z-index: 15;
-  animation: explode 0.7s ease-out forwards;
 }
 
-@keyframes explode {
+.blast > span {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.blastFlash {
+  inset: 15%;
+  background: radial-gradient(circle, #fff 0%, #fff6c8 35%, rgba(255, 240, 180, 0) 70%);
+  animation: blastFlashAnim 0.35s ease-out forwards;
+}
+
+@keyframes blastFlashAnim {
   0% {
-    transform: translate(-50%, -50%) scale(0.4);
-    opacity: 1;
-  }
-  60% {
-    transform: translate(-50%, -50%) scale(1.4);
+    transform: scale(0.3);
     opacity: 1;
   }
   100% {
-    transform: translate(-50%, -50%) scale(1.8);
+    transform: scale(1.6);
     opacity: 0;
   }
 }
 
-.shotCounter {
-  position: absolute;
-  bottom: 8px;
-  right: 10px;
-  display: flex;
-  gap: 4px;
-  z-index: 20;
+.blastFire {
+  inset: 10%;
+  background: radial-gradient(
+    circle,
+    #fff4c4 0%,
+    #ffc444 25%,
+    #ff7a1a 50%,
+    #c7361b 64%,
+    rgba(120, 30, 10, 0) 72%
+  );
+  animation: blastFireAnim 0.9s ease-out forwards;
 }
 
-.shotDot {
-  color: #ffdd44;
-  font-size: 0.9rem;
+.blastFire::before,
+.blastFire::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffe08a 0%, #ff9a2a 40%, #e0481c 62%, rgba(150, 40, 10, 0) 72%);
+}
+
+.blastFire::before {
+  width: 62%;
+  height: 62%;
+  left: -18%;
+  top: 8%;
+}
+
+.blastFire::after {
+  width: 56%;
+  height: 56%;
+  right: -16%;
+  top: -14%;
+}
+
+@keyframes blastFireAnim {
+  0% {
+    transform: scale(0.2);
+    opacity: 1;
+  }
+  35% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-25%) scale(1.15);
+    opacity: 0;
+  }
+}
+
+.blastSmoke {
+  inset: 0;
+  background: radial-gradient(
+    circle,
+    rgba(70, 64, 58, 0.85) 0%,
+    rgba(90, 84, 76, 0.6) 45%,
+    rgba(110, 104, 96, 0) 70%
+  );
+  animation: blastSmokeAnim 1.5s ease-out forwards;
+}
+
+@keyframes blastSmokeAnim {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  25% {
+    transform: scale(0.9);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-60%) scale(1.8);
+    opacity: 0;
+  }
+}
+
+.blastDebris {
+  left: 48%;
+  top: 48%;
+  width: 6%;
+  height: 6%;
+  border-radius: 1px !important;
+  background: #3b3326;
+  animation: blastDebrisAnim 0.8s ease-out forwards;
+}
+
+@keyframes blastDebrisAnim {
+  0% {
+    transform: rotate(var(--angle)) translateX(0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(var(--angle)) translateX(260%) rotate(220deg);
+    opacity: 0;
+  }
+}
+
+/* ── Ammo: brass rounds in the corner ── */
+.shotCounter {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  z-index: 21;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(10, 14, 6, 0.55);
+  pointer-events: none;
+}
+
+.shotRound {
+  width: 7px;
+  height: 18px;
+  border-radius: 3.5px 3.5px 1px 1px;
+  background:
+    linear-gradient(180deg, #8d6a3a 0 32%, transparent 32%),
+    linear-gradient(90deg, #b8862e 0%, #f2cf6b 45%, #c99a3c 100%);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.reloadNote {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #ffd166;
+  letter-spacing: 0.02em;
 }
 
 .arenaHint {
