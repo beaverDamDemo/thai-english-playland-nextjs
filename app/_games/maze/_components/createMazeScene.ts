@@ -13,6 +13,7 @@ export function createMazeScene(lessonNumber: number) {
     defaultThemeColor: lessonConfig.color,
     tile: lessonConfig.tile,
     columns: lessonConfig.columns,
+    theme: lessonConfig.theme,
   };
 
   return class MazeScene extends BaseMazeScene {

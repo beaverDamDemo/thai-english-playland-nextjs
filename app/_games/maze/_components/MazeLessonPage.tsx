@@ -50,9 +50,10 @@ const MazeLessonPage: FC<Props> = ({
     colorDark: themeColorDark,
     title: configuredLessonTitle,
     columns,
+    theme,
   } = lessonConfig;
   const lessonTitle = lessonTitleOverride ?? configuredLessonTitle;
-  const backgroundGradient = getBackgroundGradient(themeColor, themeColorDark);
+  const backgroundGradient = getBackgroundGradient(themeColor, themeColorDark, theme);
 
   if (!Scene) return <div>Loading...</div>;
 

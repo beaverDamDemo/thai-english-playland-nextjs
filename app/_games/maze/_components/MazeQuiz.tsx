@@ -13,6 +13,8 @@ export type QuizQuestion = {
   thai?: string;
   options: string[];
   answer: number;
+  /** Optional short reason, shown after a wrong answer (the quiz then waits longer). */
+  why?: string;
 };
 
 type MazeQuizProps = {
@@ -45,6 +47,7 @@ export default function MazeQuiz({
   const [finished, setFinished] = useState(false);
   const [feedbackIcon, setFeedbackIcon] = useState<'✓' | '✗' | null>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [whyNote, setWhyNote] = useState<string | null>(null);
   const thaiQuestion = useThaiQuestion(
     selectedQuestions[current]?.thai ? '' : (selectedQuestions[current]?.q ?? ''),
   );
@@ -60,12 +63,15 @@ export default function MazeQuiz({
     }
     setFeedbackIcon(isCorrect ? '✓' : '✗');
     setSelectedIndex(index);
+    const why = isCorrect ? undefined : selectedQuestions[current].why;
+    if (why) setWhyNote(why);
     const nextQuestion = current + 1;
 
     setTimeout(
       () => {
         setFeedbackIcon(null);
         setSelectedIndex(null);
+        setWhyNote(null);
         if (nextQuestion >= selectedQuestions.length) {
           setFinished(true);
           onComplete(newScore, selectedQuestions.length);
@@ -73,7 +79,7 @@ export default function MazeQuiz({
           setCurrent(nextQuestion);
         }
       },
-      isCorrect ? 300 : 800,
+      isCorrect ? 300 : why ? 2600 : 800,
     );
   }
 
@@ -222,6 +228,23 @@ export default function MazeQuiz({
           </button>
         ))}
       </div>
+      {whyNote && (
+        <p
+          role="status"
+          style={{
+            margin: '14px 0 0 0',
+            padding: '10px 12px',
+            borderRadius: '8px',
+            backgroundColor: '#FFF4E5',
+            border: '1px solid #FFB74D',
+            color: '#5D3A00',
+            fontSize: '14px',
+            fontWeight: 600,
+          }}
+        >
+          {whyNote}
+        </p>
+      )}
     </div>
   );
 }
