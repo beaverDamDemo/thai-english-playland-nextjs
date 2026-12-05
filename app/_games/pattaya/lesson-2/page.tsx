@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import { useNextLessonNumber } from '@/app/_games/starter/_components/UnlockToast';
-import styles from './Lesson1.module.css';
+import styles from './TankGame.module.css';
 import MazeHeader from '../../maze/_components/MazeHeader';
 import Quiz, { type VerbEntry, type QuizQuestion } from './Quiz';
 import { VERBS } from './verbs';
@@ -60,18 +60,20 @@ function makeDisractors(verb: VerbEntry, correct: string): string[] {
 }
 
 // Verbs not yet answered correctly come first, so every verb gets asked.
+function makeQuestion(verb: VerbEntry, askPast = Math.random() < 0.5): QuizQuestion {
+  const correct = askPast ? verb.past : verb.participle;
+  const options = shuffle([correct, ...makeDisractors(verb, correct)]);
+  return { verb, askPast, correctAnswer: correct, options };
+}
+
 function buildRound(mastered: ReadonlySet<string>): QuizQuestion[] {
   const fresh = shuffle(VERBS.filter((v) => !mastered.has(v.base)));
   const known = shuffle(VERBS.filter((v) => mastered.has(v.base)));
   const selected = [...fresh, ...known].slice(0, ROUND_SIZE);
-  return selected.map((verb) => {
-    const askPast = Math.random() < 0.5;
-    const correct = askPast ? verb.past : verb.participle;
-    const distractors = makeDisractors(verb, correct);
-    const options = shuffle([correct, ...distractors]);
-    return { verb, askPast, correctAnswer: correct, options };
-  });
+  return selected.map((verb) => makeQuestion(verb));
 }
+
+const RETRY_AFTER = 2; // a missed verb is asked again after this many other questions
 
 type Phase = 'battle' | 'done';
 
@@ -158,15 +160,434 @@ type Shell = {
   screenX: number;
   screenY: number;
   hit: boolean | null; // null = in flight
-  tankXAtFire: number; // tank X% when fired
-  tankDist: number; // tank distance when fired
   opacity: number; // for fading out when flying over wall
   fadingOverWall: boolean; // true when shell is flying over wall and fading
 };
 
 type HitEffect = { id: number; x: number; y: number };
 
-function PattayaLesson1PageContent() {
+// Sky with clouds; never changes, so it is built once and not redrawn every frame.
+const SKY_SVG = (
+  <svg
+    className={styles.skySvg}
+    viewBox="0 0 600 195"
+    preserveAspectRatio="none"
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <defs>
+      <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#2a6db5" />
+        <stop offset="100%" stopColor="#87ceeb" />
+      </linearGradient>
+    </defs>
+    <rect width="600" height="195" fill="url(#skyGrad)" />
+    {/* Cloud 1 */}
+    <g opacity="0.92">
+      <ellipse cx="120" cy="55" rx="48" ry="22" fill="#fff" />
+      <ellipse cx="90" cy="62" rx="32" ry="18" fill="#fff" />
+      <ellipse cx="150" cy="63" rx="30" ry="16" fill="#fff" />
+      <ellipse cx="120" cy="68" rx="50" ry="14" fill="#f5f5f5" />
+    </g>
+    {/* Cloud 2 */}
+    <g opacity="0.88">
+      <ellipse cx="430" cy="38" rx="55" ry="20" fill="#fff" />
+      <ellipse cx="400" cy="46" rx="36" ry="16" fill="#fff" />
+      <ellipse cx="462" cy="47" rx="34" ry="15" fill="#fff" />
+      <ellipse cx="430" cy="51" rx="58" ry="13" fill="#f0f0f0" />
+    </g>
+  </svg>
+);
+
+// Brick wall (1,440 bricks); built once so the 60 fps loop does not redraw it.
+const WALL_SVG = (
+  <svg
+    viewBox="0 0 1600 180"
+    xmlns="http://www.w3.org/2000/svg"
+    width="100%"
+    preserveAspectRatio="none"
+  >
+    {/* Wall background */}
+    <rect x="0" y="0" width="1600" height="180" fill="#b89e7a" />
+    {/* Uniform brick pattern — 18 rows × 80 cols covering full height */}
+    {Array.from({ length: 18 }, (_, row) =>
+      Array.from({ length: 80 }, (_, col) => (
+        <rect
+          key={`${row}-${col}`}
+          x={col * 20 + (row % 2) * 10}
+          y={row * 10}
+          width="19"
+          height="9"
+          rx="0.5"
+          fill={row % 2 === col % 2 ? '#c4aa87' : '#a08860'}
+          stroke="#7a6848"
+          strokeWidth="0.4"
+        />
+      )),
+    )}
+    {/* Moss/vine accents */}
+    {[80, 200, 380, 560, 740, 900, 1060, 1220, 1400, 1520].map(
+      (x, i) => (
+        <rect
+          key={i}
+          x={x}
+          y="62"
+          width="4"
+          height={18 + (i % 5) * 8}
+          rx="2"
+          fill="#4a6a30"
+          opacity="0.35"
+        />
+      ),
+    )}
+    <rect
+      x="0"
+      y="172"
+      width="1600"
+      height="8"
+      fill="#3a2a18"
+      opacity="0.5"
+      rx="2"
+    />
+  </svg>
+);
+
+// Tank picture; built once, the wrapping div moves and sizes it.
+const TANK_SVG = (
+  <svg
+    viewBox="0 0 160 80"
+    xmlns="http://www.w3.org/2000/svg"
+    className={styles.tankSvg}
+  >
+    {/* === TRACKS === */}
+    <rect
+      x="4"
+      y="54"
+      width="152"
+      height="22"
+      rx="11"
+      ry="11"
+      fill="#2a2a18"
+      stroke="#444430"
+      strokeWidth="1.5"
+    />
+    {/* track links */}
+    {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => (
+      <rect
+        key={i}
+        x={8 + i * 12}
+        y="55"
+        width="10"
+        height="20"
+        rx="3"
+        fill="none"
+        stroke="#555540"
+        strokeWidth="1"
+      />
+    ))}
+    {/* road wheels */}
+    {[18, 38, 58, 78, 98, 118, 138].map((cx, i) => (
+      <g key={i}>
+        <circle
+          cx={cx}
+          cy="65"
+          r="9"
+          fill="#3a3a22"
+          stroke="#555540"
+          strokeWidth="1.5"
+        />
+        <circle
+          cx={cx}
+          cy="65"
+          r="4"
+          fill="#2a2a18"
+          stroke="#666650"
+          strokeWidth="1"
+        />
+        <circle cx={cx} cy="65" r="1.5" fill="#888870" />
+      </g>
+    ))}
+    {/* drive sprocket (front) */}
+    <circle
+      cx="148"
+      cy="63"
+      r="8"
+      fill="#3a3a22"
+      stroke="#555540"
+      strokeWidth="1.5"
+    />
+    {[0, 60, 120, 180, 240, 300].map((angle, i) => (
+      <rect
+        key={i}
+        x="145"
+        y="55"
+        width="6"
+        height="4"
+        rx="1"
+        fill="#555540"
+        transform={`rotate(${angle} 148 63)`}
+      />
+    ))}
+    {/* idler wheel (rear) */}
+    <circle
+      cx="12"
+      cy="63"
+      r="8"
+      fill="#3a3a22"
+      stroke="#555540"
+      strokeWidth="1.5"
+    />
+    <circle
+      cx="12"
+      cy="63"
+      r="3.5"
+      fill="#2a2a18"
+      stroke="#666650"
+      strokeWidth="1"
+    />
+
+    {/* === HULL LOWER === */}
+    <polygon
+      points="10,54 150,54 155,42 5,42"
+      fill="#4a4a2e"
+      stroke="#333322"
+      strokeWidth="1"
+    />
+
+    {/* === HULL UPPER === */}
+    {/* front glacis plate */}
+    <polygon
+      points="130,42 155,42 155,28 132,28"
+      fill="#565638"
+      stroke="#333322"
+      strokeWidth="1"
+    />
+    {/* rear plate */}
+    <polygon
+      points="5,42 10,42 10,30 5,30"
+      fill="#4e4e30"
+      stroke="#333322"
+      strokeWidth="1"
+    />
+    {/* main hull top */}
+    <rect
+      x="10"
+      y="28"
+      width="122"
+      height="14"
+      fill="#525234"
+      stroke="#333322"
+      strokeWidth="1"
+    />
+    {/* hull side skirts / Schürzen hints */}
+    <rect
+      x="8"
+      y="44"
+      width="144"
+      height="8"
+      rx="1"
+      fill="#3e3e26"
+      stroke="#2a2a18"
+      strokeWidth="0.8"
+    />
+
+    {/* === TURRET === */}
+    {/* turret base ring */}
+    <rect
+      x="44"
+      y="24"
+      width="72"
+      height="4"
+      rx="2"
+      fill="#3a3a22"
+      stroke="#333322"
+      strokeWidth="0.8"
+    />
+    {/* turret body — boxy Tiger shape */}
+    <polygon
+      points="48,6 112,6 118,10 118,28 42,28 42,10"
+      fill="#4e4e30"
+      stroke="#333322"
+      strokeWidth="1.2"
+    />
+    {/* turret front angled plate */}
+    <polygon
+      points="112,6 118,10 118,28 112,28"
+      fill="#5a5a38"
+      stroke="#333322"
+      strokeWidth="1"
+    />
+    {/* turret rear */}
+    <polygon
+      points="48,6 42,10 42,28 48,28"
+      fill="#464628"
+      stroke="#333322"
+      strokeWidth="1"
+    />
+    {/* commander's cupola */}
+    <ellipse
+      cx="68"
+      cy="6"
+      rx="10"
+      ry="5"
+      fill="#424226"
+      stroke="#333322"
+      strokeWidth="1"
+    />
+    <ellipse
+      cx="68"
+      cy="4"
+      rx="7"
+      ry="3"
+      fill="#3a3a20"
+      stroke="#444430"
+      strokeWidth="0.8"
+    />
+    {/* cupola vision ports */}
+    {[-4, -1, 2, 5].map((dx, i) => (
+      <rect
+        key={i}
+        x={65 + dx}
+        y="2"
+        width="2"
+        height="3"
+        rx="0.5"
+        fill="#222216"
+        stroke="#555540"
+        strokeWidth="0.5"
+      />
+    ))}
+
+    {/* === GUN (88mm KwK 36) === */}
+    {/* mantlet */}
+    <ellipse
+      cx="118"
+      cy="18"
+      rx="9"
+      ry="10"
+      fill="#3e3e26"
+      stroke="#2e2e1a"
+      strokeWidth="1.2"
+    />
+    {/* barrel — long and thin, Tiger 88mm */}
+    <rect
+      x="118"
+      y="15.5"
+      width="38"
+      height="5"
+      rx="2"
+      fill="#2e2e1a"
+      stroke="#222210"
+      strokeWidth="0.8"
+    />
+    {/* muzzle brake */}
+    <rect
+      x="154"
+      y="13"
+      width="6"
+      height="10"
+      rx="2"
+      fill="#252515"
+      stroke="#222210"
+      strokeWidth="0.8"
+    />
+    <line
+      x1="155"
+      y1="13"
+      x2="155"
+      y2="23"
+      stroke="#333322"
+      strokeWidth="0.6"
+    />
+    <line
+      x1="157"
+      y1="13"
+      x2="157"
+      y2="23"
+      stroke="#333322"
+      strokeWidth="0.6"
+    />
+    <line
+      x1="159"
+      y1="14"
+      x2="159"
+      y2="22"
+      stroke="#333322"
+      strokeWidth="0.6"
+    />
+
+    {/* === DETAILS === */}
+    {/* exhaust / engine deck vents */}
+    {[0, 1, 2].map((i) => (
+      <rect
+        key={i}
+        x={14 + i * 8}
+        y="30"
+        width="6"
+        height="3"
+        rx="1"
+        fill="#2e2e1a"
+        stroke="#444430"
+        strokeWidth="0.6"
+      />
+    ))}
+    {/* tow cable hooks */}
+    <circle
+      cx="18"
+      cy="44"
+      r="2.5"
+      fill="none"
+      stroke="#666650"
+      strokeWidth="1.2"
+    />
+    <circle
+      cx="142"
+      cy="44"
+      r="2.5"
+      fill="none"
+      stroke="#666650"
+      strokeWidth="1.2"
+    />
+    {/* antenna mount */}
+    <rect
+      x="22"
+      y="6"
+      width="2"
+      height="18"
+      rx="1"
+      fill="#5a5a38"
+      stroke="#333322"
+      strokeWidth="0.5"
+    />
+    {/* hull MG port */}
+    <rect
+      x="128"
+      y="32"
+      width="6"
+      height="4"
+      rx="1"
+      fill="#2a2a18"
+      stroke="#444430"
+      strokeWidth="0.8"
+    />
+    <circle cx="131" cy="34" r="1.5" fill="#1a1a10" />
+
+    {/* === ZIMMERIT / texture lines === */}
+    {[32, 36, 40].map((y) => (
+      <line
+        key={y}
+        x1="12"
+        y1={y}
+        x2="128"
+        y2={y}
+        stroke="#3a3a24"
+        strokeWidth="0.4"
+        strokeDasharray="4,3"
+      />
+    ))}
+  </svg>
+);
+
+function IrregularVerbsGame() {
   const nextLesson = useNextLessonNumber();
   const [phase, setPhase] = useState<Phase>('battle');
 
@@ -262,15 +683,21 @@ function PattayaLesson1PageContent() {
         setBonusFlash(true);
         window.setTimeout(() => setBonusFlash(false), 1500);
       }
-    } else {
+    }
+    // A missed verb comes back a little later in this round (same form, new order).
+    let nextRound = round;
+    if (!isCorrect) {
       setStreak(0);
       setTotalWrong((v) => v + 1);
+      const at = Math.min(qIndex + 1 + RETRY_AFTER, round.length);
+      nextRound = [...round.slice(0, at), makeQuestion(q.verb, q.askPast), ...round.slice(at)];
+      setRound(nextRound);
     }
 
     window.setTimeout(() => {
       setSelected(null);
       setFeedback(null);
-      if (qIndex + 1 < round.length) {
+      if (qIndex + 1 < nextRound.length) {
         setQIndex((v) => v + 1);
       } else {
         setRoundsDone((v) => v + 1);
@@ -391,12 +818,14 @@ function PattayaLesson1PageContent() {
           if (worldX >= s.dist) {
             // ── Use getTankBounds as single source of truth ──
             // Both bounds and sy are in % from TOP of arena (0=top, 100=bottom).
+            // Judged against where the tank is NOW (it kept moving while the
+            // shell flew), so a moving tank has to be led.
             const bounds = getTankBounds(
-              s.tankXAtFire,
-              s.tankDist,
+              tankXRef.current,
+              tankDistRef.current,
               arenaAspectRef.current,
             );
-            const lateralMissPct = Math.abs(s.tankXAtFire - s.startXPct);
+            const lateralMissPct = Math.abs(tankXRef.current - s.startXPct);
             const isHit =
               sy >= bounds.top &&
               sy <= bounds.bottom &&
@@ -540,8 +969,6 @@ function PattayaLesson1PageContent() {
       screenX: mx,
       screenY: my,
       hit: null,
-      tankXAtFire: tankXRef.current,
-      tankDist: dist,
       opacity: 1,
       fadingOverWall: false,
     };
@@ -621,34 +1048,7 @@ function PattayaLesson1PageContent() {
             onClick={fireShot}
           >
             {/* Sky with clouds */}
-            <svg
-              className={styles.skySvg}
-              viewBox="0 0 600 195"
-              preserveAspectRatio="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <defs>
-                <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#2a6db5" />
-                  <stop offset="100%" stopColor="#87ceeb" />
-                </linearGradient>
-              </defs>
-              <rect width="600" height="195" fill="url(#skyGrad)" />
-              {/* Cloud 1 */}
-              <g opacity="0.92">
-                <ellipse cx="120" cy="55" rx="48" ry="22" fill="#fff" />
-                <ellipse cx="90" cy="62" rx="32" ry="18" fill="#fff" />
-                <ellipse cx="150" cy="63" rx="30" ry="16" fill="#fff" />
-                <ellipse cx="120" cy="68" rx="50" ry="14" fill="#f5f5f5" />
-              </g>
-              {/* Cloud 2 */}
-              <g opacity="0.88">
-                <ellipse cx="430" cy="38" rx="55" ry="20" fill="#fff" />
-                <ellipse cx="400" cy="46" rx="36" ry="16" fill="#fff" />
-                <ellipse cx="462" cy="47" rx="34" ry="15" fill="#fff" />
-                <ellipse cx="430" cy="51" rx="58" ry="13" fill="#f0f0f0" />
-              </g>
-            </svg>
+            {SKY_SVG}
             <div className={styles.ground} />
 
             {/* Decorative wall — full width, fixed vertical position */}
@@ -660,55 +1060,7 @@ function PattayaLesson1PageContent() {
                 width: '100%',
               }}
             >
-              <svg
-                viewBox="0 0 1600 180"
-                xmlns="http://www.w3.org/2000/svg"
-                width="100%"
-                preserveAspectRatio="none"
-              >
-                {/* Wall background */}
-                <rect x="0" y="0" width="1600" height="180" fill="#b89e7a" />
-                {/* Uniform brick pattern — 18 rows × 80 cols covering full height */}
-                {Array.from({ length: 18 }, (_, row) =>
-                  Array.from({ length: 80 }, (_, col) => (
-                    <rect
-                      key={`${row}-${col}`}
-                      x={col * 20 + (row % 2) * 10}
-                      y={row * 10}
-                      width="19"
-                      height="9"
-                      rx="0.5"
-                      fill={row % 2 === col % 2 ? '#c4aa87' : '#a08860'}
-                      stroke="#7a6848"
-                      strokeWidth="0.4"
-                    />
-                  )),
-                )}
-                {/* Moss/vine accents */}
-                {[80, 200, 380, 560, 740, 900, 1060, 1220, 1400, 1520].map(
-                  (x, i) => (
-                    <rect
-                      key={i}
-                      x={x}
-                      y="62"
-                      width="4"
-                      height={18 + (i % 5) * 8}
-                      rx="2"
-                      fill="#4a6a30"
-                      opacity="0.35"
-                    />
-                  ),
-                )}
-                <rect
-                  x="0"
-                  y="172"
-                  width="1600"
-                  height="8"
-                  fill="#3a2a18"
-                  opacity="0.5"
-                  rx="2"
-                />
-              </svg>
+              {WALL_SVG}
             </div>
 
             <div
@@ -724,339 +1076,8 @@ function PattayaLesson1PageContent() {
                 transform: `translateX(-50%) scaleX(${tankDir === -1 ? -1 : 1})`,
               }}
             >
-              {/* Tiger I SVG */}
-              <svg
-                viewBox="0 0 160 80"
-                xmlns="http://www.w3.org/2000/svg"
-                className={styles.tankSvg}
-              >
-                {/* === TRACKS === */}
-                <rect
-                  x="4"
-                  y="54"
-                  width="152"
-                  height="22"
-                  rx="11"
-                  ry="11"
-                  fill="#2a2a18"
-                  stroke="#444430"
-                  strokeWidth="1.5"
-                />
-                {/* track links */}
-                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => (
-                  <rect
-                    key={i}
-                    x={8 + i * 12}
-                    y="55"
-                    width="10"
-                    height="20"
-                    rx="3"
-                    fill="none"
-                    stroke="#555540"
-                    strokeWidth="1"
-                  />
-                ))}
-                {/* road wheels */}
-                {[18, 38, 58, 78, 98, 118, 138].map((cx, i) => (
-                  <g key={i}>
-                    <circle
-                      cx={cx}
-                      cy="65"
-                      r="9"
-                      fill="#3a3a22"
-                      stroke="#555540"
-                      strokeWidth="1.5"
-                    />
-                    <circle
-                      cx={cx}
-                      cy="65"
-                      r="4"
-                      fill="#2a2a18"
-                      stroke="#666650"
-                      strokeWidth="1"
-                    />
-                    <circle cx={cx} cy="65" r="1.5" fill="#888870" />
-                  </g>
-                ))}
-                {/* drive sprocket (front) */}
-                <circle
-                  cx="148"
-                  cy="63"
-                  r="8"
-                  fill="#3a3a22"
-                  stroke="#555540"
-                  strokeWidth="1.5"
-                />
-                {[0, 60, 120, 180, 240, 300].map((angle, i) => (
-                  <rect
-                    key={i}
-                    x="145"
-                    y="55"
-                    width="6"
-                    height="4"
-                    rx="1"
-                    fill="#555540"
-                    transform={`rotate(${angle} 148 63)`}
-                  />
-                ))}
-                {/* idler wheel (rear) */}
-                <circle
-                  cx="12"
-                  cy="63"
-                  r="8"
-                  fill="#3a3a22"
-                  stroke="#555540"
-                  strokeWidth="1.5"
-                />
-                <circle
-                  cx="12"
-                  cy="63"
-                  r="3.5"
-                  fill="#2a2a18"
-                  stroke="#666650"
-                  strokeWidth="1"
-                />
-
-                {/* === HULL LOWER === */}
-                <polygon
-                  points="10,54 150,54 155,42 5,42"
-                  fill="#4a4a2e"
-                  stroke="#333322"
-                  strokeWidth="1"
-                />
-
-                {/* === HULL UPPER === */}
-                {/* front glacis plate */}
-                <polygon
-                  points="130,42 155,42 155,28 132,28"
-                  fill="#565638"
-                  stroke="#333322"
-                  strokeWidth="1"
-                />
-                {/* rear plate */}
-                <polygon
-                  points="5,42 10,42 10,30 5,30"
-                  fill="#4e4e30"
-                  stroke="#333322"
-                  strokeWidth="1"
-                />
-                {/* main hull top */}
-                <rect
-                  x="10"
-                  y="28"
-                  width="122"
-                  height="14"
-                  fill="#525234"
-                  stroke="#333322"
-                  strokeWidth="1"
-                />
-                {/* hull side skirts / Schürzen hints */}
-                <rect
-                  x="8"
-                  y="44"
-                  width="144"
-                  height="8"
-                  rx="1"
-                  fill="#3e3e26"
-                  stroke="#2a2a18"
-                  strokeWidth="0.8"
-                />
-
-                {/* === TURRET === */}
-                {/* turret base ring */}
-                <rect
-                  x="44"
-                  y="24"
-                  width="72"
-                  height="4"
-                  rx="2"
-                  fill="#3a3a22"
-                  stroke="#333322"
-                  strokeWidth="0.8"
-                />
-                {/* turret body — boxy Tiger shape */}
-                <polygon
-                  points="48,6 112,6 118,10 118,28 42,28 42,10"
-                  fill="#4e4e30"
-                  stroke="#333322"
-                  strokeWidth="1.2"
-                />
-                {/* turret front angled plate */}
-                <polygon
-                  points="112,6 118,10 118,28 112,28"
-                  fill="#5a5a38"
-                  stroke="#333322"
-                  strokeWidth="1"
-                />
-                {/* turret rear */}
-                <polygon
-                  points="48,6 42,10 42,28 48,28"
-                  fill="#464628"
-                  stroke="#333322"
-                  strokeWidth="1"
-                />
-                {/* commander's cupola */}
-                <ellipse
-                  cx="68"
-                  cy="6"
-                  rx="10"
-                  ry="5"
-                  fill="#424226"
-                  stroke="#333322"
-                  strokeWidth="1"
-                />
-                <ellipse
-                  cx="68"
-                  cy="4"
-                  rx="7"
-                  ry="3"
-                  fill="#3a3a20"
-                  stroke="#444430"
-                  strokeWidth="0.8"
-                />
-                {/* cupola vision ports */}
-                {[-4, -1, 2, 5].map((dx, i) => (
-                  <rect
-                    key={i}
-                    x={65 + dx}
-                    y="2"
-                    width="2"
-                    height="3"
-                    rx="0.5"
-                    fill="#222216"
-                    stroke="#555540"
-                    strokeWidth="0.5"
-                  />
-                ))}
-
-                {/* === GUN (88mm KwK 36) === */}
-                {/* mantlet */}
-                <ellipse
-                  cx="118"
-                  cy="18"
-                  rx="9"
-                  ry="10"
-                  fill="#3e3e26"
-                  stroke="#2e2e1a"
-                  strokeWidth="1.2"
-                />
-                {/* barrel — long and thin, Tiger 88mm */}
-                <rect
-                  x="118"
-                  y="15.5"
-                  width="38"
-                  height="5"
-                  rx="2"
-                  fill="#2e2e1a"
-                  stroke="#222210"
-                  strokeWidth="0.8"
-                />
-                {/* muzzle brake */}
-                <rect
-                  x="154"
-                  y="13"
-                  width="6"
-                  height="10"
-                  rx="2"
-                  fill="#252515"
-                  stroke="#222210"
-                  strokeWidth="0.8"
-                />
-                <line
-                  x1="155"
-                  y1="13"
-                  x2="155"
-                  y2="23"
-                  stroke="#333322"
-                  strokeWidth="0.6"
-                />
-                <line
-                  x1="157"
-                  y1="13"
-                  x2="157"
-                  y2="23"
-                  stroke="#333322"
-                  strokeWidth="0.6"
-                />
-                <line
-                  x1="159"
-                  y1="14"
-                  x2="159"
-                  y2="22"
-                  stroke="#333322"
-                  strokeWidth="0.6"
-                />
-
-                {/* === DETAILS === */}
-                {/* exhaust / engine deck vents */}
-                {[0, 1, 2].map((i) => (
-                  <rect
-                    key={i}
-                    x={14 + i * 8}
-                    y="30"
-                    width="6"
-                    height="3"
-                    rx="1"
-                    fill="#2e2e1a"
-                    stroke="#444430"
-                    strokeWidth="0.6"
-                  />
-                ))}
-                {/* tow cable hooks */}
-                <circle
-                  cx="18"
-                  cy="44"
-                  r="2.5"
-                  fill="none"
-                  stroke="#666650"
-                  strokeWidth="1.2"
-                />
-                <circle
-                  cx="142"
-                  cy="44"
-                  r="2.5"
-                  fill="none"
-                  stroke="#666650"
-                  strokeWidth="1.2"
-                />
-                {/* antenna mount */}
-                <rect
-                  x="22"
-                  y="6"
-                  width="2"
-                  height="18"
-                  rx="1"
-                  fill="#5a5a38"
-                  stroke="#333322"
-                  strokeWidth="0.5"
-                />
-                {/* hull MG port */}
-                <rect
-                  x="128"
-                  y="32"
-                  width="6"
-                  height="4"
-                  rx="1"
-                  fill="#2a2a18"
-                  stroke="#444430"
-                  strokeWidth="0.8"
-                />
-                <circle cx="131" cy="34" r="1.5" fill="#1a1a10" />
-
-                {/* === ZIMMERIT / texture lines === */}
-                {[32, 36, 40].map((y) => (
-                  <line
-                    key={y}
-                    x1="12"
-                    y1={y}
-                    x2="128"
-                    y2={y}
-                    stroke="#3a3a24"
-                    strokeWidth="0.4"
-                    strokeDasharray="4,3"
-                  />
-                ))}
-              </svg>
+              {/* Tank picture */}
+              {TANK_SVG}
             </div>
 
             {hitEffects.map((h) => (
@@ -1334,10 +1355,10 @@ function PattayaLesson1PageContent() {
   );
 }
 
-export default function PattayaLesson1Page() {
+export default function IrregularVerbsPage() {
   return (
     <>
-      <PattayaLesson1PageContent />
+      <IrregularVerbsGame />
       <GameStatsFooter game="pattaya" totalLessons={8} />
     </>
   );

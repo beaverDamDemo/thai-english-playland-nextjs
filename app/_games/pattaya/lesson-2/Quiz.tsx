@@ -2,10 +2,12 @@
 
 import { useState } from 'react';
 import { useThaiQuestion } from '../../maze/_components/useThaiQuestion';
-import styles from './Lesson1.module.css';
+import styles from './TankGame.module.css';
 
 export type VerbEntry = {
   base: string;
+  /** Thai meaning of the verb, shown next to it. */
+  thai: string;
   past: string;
   participle: string;
   distractors?: string[];
@@ -50,7 +52,12 @@ export default function Quiz({
         <div className={styles.verbTable}>
           <div className={styles.verbRow}>
             <span className={styles.verbLabel}>Base</span>
-            <span className={styles.verbBase}>{question.verb.base}</span>
+            <span className={styles.verbBase}>
+              {question.verb.base}{' '}
+              <span className={styles.verbThai} lang="th">
+                ({question.verb.thai})
+              </span>
+            </span>
           </div>
           <div className={styles.verbRow}>
             <span className={styles.verbLabel}>Past simple</span>
@@ -148,7 +155,12 @@ export default function Quiz({
             <tbody>
               {verbs.map((v) => (
                 <tr key={v.base}>
-                  <td>{v.base}</td>
+                  <td>
+                  {v.base}{' '}
+                  <span className={styles.verbThai} lang="th">
+                    ({v.thai})
+                  </span>
+                </td>
                   <td>{v.past}</td>
                   <td>{v.participle}</td>
                 </tr>

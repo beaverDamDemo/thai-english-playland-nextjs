@@ -247,7 +247,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   'irregular-verbs': {
     topicType: 'grammar',
     focus: 'irregular verbs: base → past → participle',
-    words: VERBS.map((verb) => ({ en: `${verb.base} → ${verb.past} → ${verb.participle}` })),
+    words: VERBS.map((verb) => ({ en: `${verb.base} → ${verb.past} → ${verb.participle}`, th: verb.thai })),
     sources: ['pattaya/lesson-2/verbs.ts'],
   },
   'future-forms': {

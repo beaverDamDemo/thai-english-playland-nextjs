@@ -587,3 +587,9 @@
   opacity: 1;
   background: rgba(163, 217, 119, 0.1);
 }
+
+.verbThai {
+  font-size: 0.8em;
+  font-weight: 400;
+  opacity: 0.75;
+}
