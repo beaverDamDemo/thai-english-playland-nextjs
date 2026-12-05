@@ -4,7 +4,7 @@
 // When you add or reword a question, add/update its line here (the Lesson Content page
 // flags any question without a Thai translation).
 
-import { VERBS } from './pattaya-games/lesson1/verbs';
+import { VERBS } from './pattaya/lesson-2/verbs';
 
 export const THAI_TRANSLATIONS: Record<string, string> = {
   // ── 🌱 Starter · Colors ──

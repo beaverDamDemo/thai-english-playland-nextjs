@@ -1,2 +1,2 @@
 // Irregular Verbs
-export { default } from '@/app/_games/pattaya-games/lesson1/page';
+export { default } from '@/app/_games/pattaya/lesson-2/page';

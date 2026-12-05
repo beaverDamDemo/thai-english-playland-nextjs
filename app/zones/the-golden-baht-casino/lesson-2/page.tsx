@@ -1,2 +1,2 @@
 // Forms of be (was / were)
-export { default } from '@/app/_games/basic-grammar/lesson2/page';
+export { default } from '@/app/_games/the-golden-baht-casino/lesson-2/page';

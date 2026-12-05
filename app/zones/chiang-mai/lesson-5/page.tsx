@@ -1,2 +1,2 @@
 // Descriptive Vocabulary
-export { default } from '@/app/_games/pattaya-games/lesson2/page';
+export { default } from '@/app/_games/chiang-mai/lesson-5/page';

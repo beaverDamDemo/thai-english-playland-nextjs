@@ -1,2 +1,2 @@
 // Family Members
-export { default } from '@/app/_games/maze/lesson2/page';
+export { default } from '@/app/_games/chiang-mai/lesson-4/page';

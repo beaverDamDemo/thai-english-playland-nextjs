@@ -1,2 +1,2 @@
 // Have / Has
-export { default } from '@/app/_games/casino/lesson1/page';
+export { default } from '@/app/_games/the-golden-baht-casino/lesson-3/page';

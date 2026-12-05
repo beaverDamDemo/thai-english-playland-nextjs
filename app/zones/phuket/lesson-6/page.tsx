@@ -1,2 +1,2 @@
 // Place Prepositions
-export { default } from '@/app/_games/maze/lesson8/page';
+export { default } from '@/app/_games/phuket/lesson-6/page';

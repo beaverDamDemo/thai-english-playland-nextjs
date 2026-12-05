@@ -1,2 +1,2 @@
 // Clothing
-export { default } from '@/app/_games/starter/lesson5/page';
+export { default } from '@/app/_games/chiang-mai/lesson-2/page';

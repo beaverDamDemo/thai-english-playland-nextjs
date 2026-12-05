@@ -1,2 +1,2 @@
 // Greetings
-export { default } from '@/app/_games/starter/lesson8/page';
+export { default } from '@/app/_games/starter/lesson-4/page';

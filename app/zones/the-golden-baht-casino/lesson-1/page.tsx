@@ -1,2 +1,2 @@
 // Forms of be (is / am / are)
-export { default } from '@/app/_games/basic-grammar/lesson1/page';
+export { default } from '@/app/_games/the-golden-baht-casino/lesson-1/page';

@@ -1,2 +1,2 @@
 // Colors
-export { default } from '@/app/_games/starter/lesson1/page';
+export { default } from '@/app/_games/starter/lesson-1/page';

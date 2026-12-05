@@ -1,2 +1,2 @@
 // Articles (a / an / the)
-export { default } from '@/app/_games/casino/lesson4/page';
+export { default } from '@/app/_games/the-golden-baht-casino/lesson-6/page';

@@ -1,2 +1,2 @@
 // Animals
-export { default } from '@/app/_games/starter/lesson4/page';
+export { default } from '@/app/_games/starter/lesson-6/page';

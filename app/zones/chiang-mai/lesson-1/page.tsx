@@ -1,2 +1,2 @@
 // Food
-export { default } from '@/app/_games/starter/lesson6/page';
+export { default } from '@/app/_games/chiang-mai/lesson-1/page';

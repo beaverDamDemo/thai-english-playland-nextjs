@@ -1,2 +1,2 @@
 // Numbers
-export { default } from '@/app/_games/starter/lesson3/page';
+export { default } from '@/app/_games/starter/lesson-3/page';

@@ -1,2 +1,2 @@
 // Questions (do / does / did)
-export { default } from '@/app/_games/maze/lesson5/page';
+export { default } from '@/app/_games/phuket/lesson-3/page';
