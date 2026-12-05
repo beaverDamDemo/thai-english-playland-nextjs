@@ -293,6 +293,19 @@ export function getPlayableLessons(zone: CurriculumZone): CurriculumLesson[] {
   return zone.lessons.filter((lesson) => lesson.href);
 }
 
+/**
+ * The lesson that finishing the lesson at `href` leads to: the next playable lesson
+ * in the same zone, skipping "coming soon" ones. Undefined for the zone's last game.
+ */
+export function getNextLesson(href: string): CurriculumLesson | undefined {
+  const zone = curriculumZones.find((z) => z.lessons.some((lesson) => lesson.href === href));
+  const current = zone?.lessons.find((lesson) => lesson.href === href);
+  if (!zone || !current) return undefined;
+  return getPlayableLessons(zone)
+    .filter((lesson) => lesson.number > current.number)
+    .sort((a, b) => a.number - b.number)[0];
+}
+
 /** "2/4", or "4/4 🎉" when every playable lesson in the zone is completed. */
 export function formatZoneCompletion(zone: CurriculumZone, completedIds: Iterable<string>): string {
   const done = new Set(completedIds);

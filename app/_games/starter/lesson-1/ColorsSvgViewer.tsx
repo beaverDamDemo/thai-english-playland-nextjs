@@ -236,7 +236,7 @@ export default function ColorsSvgViewer() {
         </div>
         <MusicToggle />
       </header>
-      {allRevealed && <UnlockToast nextLesson={2} />}
+      {allRevealed && <UnlockToast />}
 
       <main className={styles.main}>
         <svg

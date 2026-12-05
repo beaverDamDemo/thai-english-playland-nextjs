@@ -271,9 +271,7 @@ const MazePageComponent: FC<MazePageProps> = ({
   if (gameWon && showWinScreen) {
     return (
       <div style={screenStyle}>
-        {gameMode === 'starter' && lessonNumber < totalLessons && (
-          <UnlockToast nextLesson={lessonNumber + 1} />
-        )}
+        <UnlockToast />
         <div style={sizerStyle}>
         <div style={scaledBoxStyle}>
           <MazeHeader score={score} title={lessonTitle} scale={scale} backHref={backHref} game={gameMode} />

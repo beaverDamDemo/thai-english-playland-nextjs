@@ -10,6 +10,7 @@ import {
 } from '@/app/_lib/client/quizStreak';
 import { pingLessonOpen, saveProgressDelta } from '@/app/_lib/client/progress';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
+import { useNextLessonNumber } from '@/app/_games/starter/_components/UnlockToast';
 import styles from './Lesson2.module.css';
 import MazeHeader from '../../maze/_components/MazeHeader';
 import Quiz, { type Challenge } from './Quiz';
@@ -172,6 +173,7 @@ function clearAutoMatches(input: string[][]) {
 }
 
 function PattayaLesson2PageContent() {
+  const nextLesson = useNextLessonNumber();
   const [phase, setPhase] = useState<Phase>('play');
   const [qIndex, setQIndex] = useState(0);
   const [feedbackIcon, setFeedbackIcon] = useState<'✓' | '✗' | null>(null);
@@ -546,7 +548,9 @@ function PattayaLesson2PageContent() {
               </p>
               <p className={styles.help}>Play points: {playPoints}</p>
               <p className={styles.help}>Total score: {totalSessionScore}</p>
-              <p className={styles.unlockBanner}>🔓 Lesson 3 unlocked!</p>
+              {nextLesson !== undefined && (
+                <p className={styles.unlockBanner}>🔓 Lesson {nextLesson} unlocked!</p>
+              )}
               <div className={styles.footerButtons}>
                 <Link href="/zones/chiang-mai" className={styles.footerLink}>
                   <Image

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useThaiQuestion } from '../../maze/_components/useThaiQuestion';
 import styles from './Lesson1.module.css';
 
@@ -39,6 +40,9 @@ export default function Quiz({
   const label = question.askPast ? 'past simple' : 'past participle';
   const questionText = `What is the ${label} of ${question.verb.base.toLowerCase()}?`;
   const thaiQuestion = useThaiQuestion(questionText);
+  // Hidden by default so the answer has to come from memory; a new question
+  // remounts this component (see `key` in page.tsx), which hides it again.
+  const [showVerbs, setShowVerbs] = useState(false);
 
   return (
     <>
@@ -120,27 +124,39 @@ export default function Quiz({
         </p>
       </div>
 
-      <div className={styles.refCard}>
-        <p className={styles.refTitle}>Reference</p>
-        <table className={styles.refTable}>
-          <thead>
-            <tr>
-              <th>Base</th>
-              <th>Past Simple</th>
-              <th>Past Participle</th>
-            </tr>
-          </thead>
-          <tbody>
-            {verbs.map((v) => (
-              <tr key={v.base}>
-                <td>{v.base}</td>
-                <td>{v.past}</td>
-                <td>{v.participle}</td>
+      {!showVerbs ? (
+        <div className={styles.skipWrap}>
+          <button
+            type="button"
+            className={styles.refToggle}
+            onClick={() => setShowVerbs(true)}
+          >
+            📖 Show all verbs
+          </button>
+        </div>
+      ) : (
+        <div className={styles.refCard}>
+          <p className={styles.refTitle}>Reference</p>
+          <table className={styles.refTable}>
+            <thead>
+              <tr>
+                <th>Base</th>
+                <th>Past Simple</th>
+                <th>Past Participle</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {verbs.map((v) => (
+                <tr key={v.base}>
+                  <td>{v.base}</td>
+                  <td>{v.past}</td>
+                  <td>{v.participle}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
 
       {shotsEarned > 0 && onSkipToShoot && (
         <div className={styles.skipWrap}>

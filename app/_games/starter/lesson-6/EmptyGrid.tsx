@@ -973,7 +973,7 @@ function EmptyGridContent() {
         </span>
         <MusicToggle />
       </header>
-      {lessonComplete && <UnlockToast nextLesson={5} />}
+      {lessonComplete && <UnlockToast />}
 
       <section className={styles.workspace} aria-label="Animal pipe game">
         {saveError && <LessonStateSaveError retry={retry} />}

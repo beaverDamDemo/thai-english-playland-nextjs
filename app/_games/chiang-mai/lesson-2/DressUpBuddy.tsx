@@ -256,7 +256,7 @@ function DressUpBuddyContent() {
         </span>
         <MusicToggle />
       </header>
-      {lessonComplete && <UnlockToast nextLesson={6} />}
+      {lessonComplete && <UnlockToast />}
 
       <section className={styles.workspace} aria-label="Clothes game">
         <div className={styles.gameLayout}>

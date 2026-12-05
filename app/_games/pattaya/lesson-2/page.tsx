@@ -2,13 +2,9 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  recordAnswer,
-  resetStreak,
-  reportPerfectLesson,
-} from '@/app/_lib/client/quizStreak';
-import { pingLessonOpen, saveProgressDelta } from '@/app/_lib/client/progress';
+import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
+import { useNextLessonNumber } from '@/app/_games/starter/_components/UnlockToast';
 import styles from './Lesson1.module.css';
 import MazeHeader from '../../maze/_components/MazeHeader';
 import Quiz, { type VerbEntry, type QuizQuestion } from './Quiz';
@@ -63,8 +59,11 @@ function makeDisractors(verb: VerbEntry, correct: string): string[] {
   return picked;
 }
 
-function buildRound(): QuizQuestion[] {
-  const selected = shuffle(VERBS).slice(0, ROUND_SIZE);
+// Verbs not yet answered correctly come first, so every verb gets asked.
+function buildRound(mastered: ReadonlySet<string>): QuizQuestion[] {
+  const fresh = shuffle(VERBS.filter((v) => !mastered.has(v.base)));
+  const known = shuffle(VERBS.filter((v) => mastered.has(v.base)));
+  const selected = [...fresh, ...known].slice(0, ROUND_SIZE);
   return selected.map((verb) => {
     const askPast = Math.random() < 0.5;
     const correct = askPast ? verb.past : verb.participle;
@@ -168,6 +167,7 @@ type Shell = {
 type HitEffect = { id: number; x: number; y: number };
 
 function PattayaLesson1PageContent() {
+  const nextLesson = useNextLessonNumber();
   const [phase, setPhase] = useState<Phase>('battle');
 
   const [round, setRound] = useState<QuizQuestion[]>([]);
@@ -180,11 +180,14 @@ function PattayaLesson1PageContent() {
   const [totalWrong, setTotalWrong] = useState(0);
   const [roundsDone, setRoundsDone] = useState(0);
   const [shotsEarned, setShotsEarned] = useState(0);
+  // Verbs answered correctly at least once; all of them are needed to finish.
+  const [mastered, setMastered] = useState<ReadonlySet<string>>(new Set());
+  const masteredRef = useRef<ReadonlySet<string>>(new Set());
 
   // Generate round client-side only to avoid hydration mismatch
   // (buildRound uses Math.random which would differ between server and client)
   useEffect(() => {
-    setRound(buildRound());
+    setRound(buildRound(new Set()));
   }, []);
 
   const [shotsLeft, setShotsLeft] = useState(0);
@@ -234,7 +237,6 @@ function PattayaLesson1PageContent() {
   const [savedProgress, setSavedProgress] = useState(false);
 
   useEffect(() => {
-    resetStreak();
     pingLessonOpen('pattaya');
   }, []);
 
@@ -242,7 +244,7 @@ function PattayaLesson1PageContent() {
     if (selected !== null) return;
     const q = round[qIndex];
     const isCorrect = q.options[optionIndex] === q.correctAnswer;
-    recordAnswer(isCorrect);
+    recordAnswer('pattaya', isCorrect);
     setSelected(optionIndex);
     setFeedback(isCorrect ? 'correct' : 'wrong');
     if (isCorrect) {
@@ -252,6 +254,10 @@ function PattayaLesson1PageContent() {
       setTotalCorrect((v) => v + 1);
       setShotsEarned((v) => v + 1 + bonus);
       setShotsLeft((v) => v + 1 + bonus);
+      if (!masteredRef.current.has(q.verb.base)) {
+        masteredRef.current = new Set([...masteredRef.current, q.verb.base]);
+        setMastered(masteredRef.current);
+      }
       if (bonus) {
         setBonusFlash(true);
         window.setTimeout(() => setBonusFlash(false), 1500);
@@ -268,22 +274,23 @@ function PattayaLesson1PageContent() {
         setQIndex((v) => v + 1);
       } else {
         setRoundsDone((v) => v + 1);
-        setRound(buildRound());
+        setRound(buildRound(masteredRef.current));
         setQIndex(0);
       }
     }, 700);
   }
 
-  // Finish the mission once enough tanks are destroyed
+  // Finish once enough tanks are destroyed and every verb was answered correctly
+  const allVerbsMastered = mastered.size === VERBS.length;
   useEffect(() => {
-    if (phase !== 'battle' || tankHits < TANKS_TO_WIN) return;
+    if (phase !== 'battle' || tankHits < TANKS_TO_WIN || !allVerbsMastered) return;
     const id = window.setTimeout(() => {
       setPhase('done');
       persistProgress(tankHits);
     }, 1200);
     return () => window.clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tankHits, phase]);
+  }, [tankHits, phase, allVerbsMastered]);
 
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     const rect = arenaRef.current?.getBoundingClientRect();
@@ -395,18 +402,6 @@ function PattayaLesson1PageContent() {
               sy <= bounds.bottom &&
               lateralMissPct < bounds.width / 2;
 
-            console.log('[HIT?]', {
-              dist: s.dist.toFixed(1),
-              sy: sy.toFixed(2),
-              tankTop: bounds.top.toFixed(2),
-              tankBot: bounds.bottom.toFixed(2),
-              tankLeft: bounds.left.toFixed(2),
-              tankRight: bounds.right.toFixed(2),
-              shellX: s.startXPct.toFixed(2),
-              lateralMiss: lateralMissPct.toFixed(2),
-              lateralThreshold: (bounds.width / 2).toFixed(2),
-              isHit,
-            });
 
             const spawnFlash = (
               x: number,
@@ -571,22 +566,14 @@ function PattayaLesson1PageContent() {
 
   }
 
+  // Answers are saved one by one in handleAnswer; this only marks the lesson finished.
   function persistProgress(hits: number) {
     if (savedProgress) return;
     setSavedProgress(true);
-    const passed = hits >= TANKS_TO_WIN;
-
-    if (totalWrong === 0 && totalCorrect > 0) {
-      reportPerfectLesson();
-    }
-
     void saveProgressDelta('pattaya', {
-      correct_answers: totalCorrect,
-      wrong_answers: totalWrong,
-      quiz_attempts: totalCorrect + totalWrong,
       total_moves_earned: hits,
-      unlocked_lessons: passed ? 2 : undefined,
-      completed: passed,
+      unlocked_lessons: 3,
+      completed: true,
     });
   }
 
@@ -612,6 +599,12 @@ function PattayaLesson1PageContent() {
             </span>
             <span className={styles.scoreChip} title="Tanks destroyed">
               💥 {Math.min(tankHits, TANKS_TO_WIN)}/{TANKS_TO_WIN}
+            </span>
+            <span
+              className={`${styles.scoreChip} ${allVerbsMastered ? styles.shotsReady : ''}`}
+              title="Verbs answered correctly"
+            >
+              📖 {mastered.size}/{VERBS.length}
             </span>
             <span className={styles.scoreChip} title="Streak">
               🔥 {streak}/{STREAK_BONUS_EVERY}
@@ -1253,11 +1246,12 @@ function PattayaLesson1PageContent() {
             {shotsLeft > 0
               ? 'Click the arena to fire!'
               : 'Out of shots - answer correctly to reload!'}{' '}
-            Destroy {TANKS_TO_WIN} tanks to win.
+            To win: destroy {TANKS_TO_WIN} tanks and get all {VERBS.length} verbs right.
           </p>
 
           {q ? (
             <Quiz
+              key={`${roundsDone}-${qIndex}`}
               question={q}
               selected={selected}
               feedback={feedback}
@@ -1295,8 +1289,8 @@ function PattayaLesson1PageContent() {
           <p className={styles.doneStat}>
             Tank hits: <strong>{tankHits}</strong>
           </p>
-          {tankHits >= TANKS_TO_WIN && (
-            <p className={styles.doneUnlock}>🔓 Lesson 2 unlocked!</p>
+          {nextLesson !== undefined && (
+            <p className={styles.doneUnlock}>🔓 Lesson {nextLesson} unlocked!</p>
           )}
           <div className={styles.doneActions}>
             <Link href="/zones/pattaya" className={styles.doneLink}>
@@ -1306,7 +1300,9 @@ function PattayaLesson1PageContent() {
               className={styles.doneRetry}
               onClick={() => {
                 setPhase('battle');
-                setRound(buildRound());
+                masteredRef.current = new Set();
+                setMastered(masteredRef.current);
+                setRound(buildRound(masteredRef.current));
                 setQIndex(0);
                 setStreak(0);
                 tankHitsRef.current = 0;

@@ -10,6 +10,7 @@ import {
 } from '@/app/_lib/client/quizStreak';
 import { pingLessonOpen, saveProgressDelta } from '@/app/_lib/client/progress';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
+import { useNextLessonNumber } from '@/app/_games/starter/_components/UnlockToast';
 import MazeHeader from '../../maze/_components/MazeHeader';
 import { useThaiQuestion } from '../../maze/_components/useThaiQuestion';
 import styles from './Lesson3.module.css';
@@ -111,6 +112,7 @@ function spawnShipsForQuestion(q: Question, questionIndex: number): Ship[] {
 }
 
 function PattayaLesson3Content() {
+  const nextLesson = useNextLessonNumber();
   const router = useRouter();
   const searchParams = useSearchParams();
   const timestamp = searchParams.get('t');
@@ -386,7 +388,7 @@ function PattayaLesson3Content() {
             </p>
             <p className={styles.endText}>
               {passed
-                ? 'Lesson 4 unlocked!'
+                ? nextLesson !== undefined && `Lesson ${nextLesson} unlocked!`
                 : `Sink at least ${PASS_SCORE} ships to advance.`}
             </p>
             <div className={styles.btnRow}>

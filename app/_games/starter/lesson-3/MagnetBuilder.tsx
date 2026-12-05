@@ -156,7 +156,7 @@ function MagnetBuilderContent() {
         </span>
         <MusicToggle />
       </header>
-      {stageDone && isLastStage && <UnlockToast nextLesson={4} />}
+      {stageDone && isLastStage && <UnlockToast />}
 
       <section className={styles.game} aria-labelledby="magnet-builder-title">
         <ol

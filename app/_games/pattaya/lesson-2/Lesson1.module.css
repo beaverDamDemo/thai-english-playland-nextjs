@@ -571,3 +571,19 @@
 .doneRetry:hover {
   background: #4d7f1d;
 }
+
+.refToggle {
+  background: transparent;
+  border: 1px solid rgba(163, 217, 119, 0.35);
+  border-radius: 8px;
+  color: inherit;
+  font-size: 0.85rem;
+  padding: 6px 14px;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.refToggle:hover {
+  opacity: 1;
+  background: rgba(163, 217, 119, 0.1);
+}

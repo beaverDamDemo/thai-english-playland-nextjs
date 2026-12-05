@@ -7,6 +7,7 @@ import MusicToggle from '../../../_components/MusicToggle';
 import lessonHeaderStyles from '@/app/_games/starter/lesson-1/ColorsSvgViewer.module.css';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
+import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import Monster from './Monster';
 import styles from './MonsterBody.module.css';
 import {
@@ -191,6 +192,7 @@ function MonsterBodyContent() {
         </span>
         <MusicToggle />
       </header>
+      {lessonComplete && <UnlockToast />}
 
       <section className={styles.workspace} aria-label="Monster body game">
         <div className={styles.gameLayout}>

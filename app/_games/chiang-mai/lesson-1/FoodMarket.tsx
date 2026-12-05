@@ -130,7 +130,7 @@ function FoodMarketContent() {
         </span>
         <MusicToggle />
       </header>
-      {lessonComplete && <UnlockToast nextLesson={7} />}
+      {lessonComplete && <UnlockToast />}
 
       <section className={styles.workspace} aria-label="Food market game">
         <div className={styles.gameLayout}>

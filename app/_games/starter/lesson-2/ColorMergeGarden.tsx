@@ -228,7 +228,7 @@ function ColorMergeGardenContent() {
         </h1>
         <MusicToggle />
       </header>
-      {levelComplete && isLastLevel && <UnlockToast nextLesson={3} />}
+      {levelComplete && isLastLevel && <UnlockToast />}
 
       <section className={styles.game} aria-labelledby="game-title">
         {saveError && <LessonStateSaveError retry={retry} />}

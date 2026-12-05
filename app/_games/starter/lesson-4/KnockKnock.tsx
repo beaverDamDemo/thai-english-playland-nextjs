@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import MusicToggle from '../../../_components/MusicToggle';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
+import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import { getMusicEnabled } from '@/app/_lib/client/music';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import lessonHeaderStyles from '@/app/_games/starter/lesson-1/ColorsSvgViewer.module.css';
@@ -179,6 +180,7 @@ function KnockKnockContent() {
         </span>
         <MusicToggle />
       </header>
+      {finished && <UnlockToast />}
 
       <section className={styles.game} aria-labelledby="knock-knock-title">
         <ol className={styles.dots} aria-label={`Friend ${Math.min(visitIndex + 1, VISITS.length)} of ${VISITS.length}`}>
