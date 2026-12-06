@@ -7,10 +7,10 @@ export default function Page() {
   return (
     <MazeLessonPage
       lessonNumber={5}
-      lessonTitle="Family Members"
+      lessonTitle="Present Simple"
       Quiz={Quiz}
-      returnHref="/zones/chiang-mai"
-      returnLabel="Return to Chiang Mai"
+      returnHref="/zones/phuket"
+      returnLabel="Return to Phuket"
     />
   );
 }

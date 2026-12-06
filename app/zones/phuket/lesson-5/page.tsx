@@ -1,17 +1,2 @@
-import CurriculumLessonPlaceholder from '@/app/_games/_components/CurriculumLessonPlaceholder';
-import { getCurriculumZone, getZoneHref, zoneThemeGames } from '@/app/_games/curriculum';
-
-const zone = getCurriculumZone('building-sentences')!;
-const lesson = zone.lessons.find((item) => item.number === 5)!;
-
-export default function Page() {
-  return (
-    <CurriculumLessonPlaceholder
-      zoneTitle={zone.title}
-      zoneHref={getZoneHref(zone)}
-      lessonNumber={lesson.number}
-      lessonTitle={lesson.title}
-      theme={zoneThemeGames[zone.id]}
-    />
-  );
-}
+// Present Simple
+export { default } from '@/app/_games/phuket/lesson-5/page';

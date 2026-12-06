@@ -7,7 +7,7 @@ export default function Page() {
   return (
     <MazeLessonPage
       lessonNumber={3}
-      lessonTitle="He / She and His / Her"
+      lessonTitle="Place Prepositions"
       Quiz={Quiz}
       returnHref="/zones/phuket"
       returnLabel="Return to Phuket"

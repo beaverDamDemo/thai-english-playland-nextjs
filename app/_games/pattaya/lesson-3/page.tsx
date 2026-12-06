@@ -1,329 +1,196 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import { useNextLessonNumber } from '@/app/_games/starter/_components/UnlockToast';
 import MazeHeader from '../../maze/_components/MazeHeader';
-import { useThaiQuestion } from '../../maze/_components/useThaiQuestion';
-import styles from './NavalBattle.module.css';
-import { QUESTIONS, type Question } from './questions';
-import { laneScale, PLAYER_BOW, SEA_SCENERY, SHIP_KINDS, ShipArt, type ShipKind } from './scenery';
+import styles from './Directions.module.css';
+import {
+  getSlot,
+  makeQuestions,
+  makeTown,
+  OPPOSITE_WHY,
+  ROADS,
+  SLOTS,
+  START,
+  type Point,
+  type Question,
+  type SlotId,
+  type Town,
+} from './town';
 
-const TOTAL_QUESTIONS = 8;
-const MAX_HP = 3;
 const PASS_SCORE = 5;
+const TITLE = 'Places and Directions';
+/** The map is 1.45 times taller than it is wide; y values are % of its height. */
+const MAP_RATIO = 1.45;
+const WALK_SPEED = 38; // % of the map's width per second
 
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
+type Answer = { picked: SlotId; correct: boolean };
+type Walker = { pos: Point; angle: number };
+
+/** Heading in degrees, 0 = up the screen, 90 = right. */
+function headingOf(from: Point, to: Point): number {
+  const dx = to.x - from.x;
+  const dy = (to.y - from.y) * MAP_RATIO;
+  return (Math.atan2(dx, -dy) * 180) / Math.PI;
 }
 
-type Ship = {
-  id: number;
-  label: string;
-  isCorrect: boolean;
-  x: number; // centre, % of arena width
-  y: number; // waterline, % of arena height
-  vx: number; // % of width per second
-  sinking: boolean; // hit by the torpedo
-  leaving: boolean; // from an earlier question: sails away, can't be shot
-  fadingIn: boolean;
-  questionIndex: number;
-  flagColor: string;
-  kind: ShipKind; // patrol boat, cargo ship, tugboat or longtail boat
-  bobDelay: number; // so the ships don't all rock in step
-};
-
-type Effect = { id: number; type: 'explosion' | 'splash'; x: number; y: number; scale: number };
-
-type Torpedo = {
-  id: number;
-  startX: number;
-  startY: number;
-  x: number;
-  y: number;
-  targetX: number;
-  targetY: number;
-};
-
-const SHIP_LANES = [44, 57, 70, 83]; // waterlines, % of arena height (far → near)
-const LAUNCH = { x: 50, y: 88 }; // torpedo launcher on the player's bow
-const TORP_SPEED = 90; // % per second
-
-const FLAG_COLORS = ['#e8453c', '#16a3a8', '#f2b705', '#7d5ba6', '#ef7b2d', '#2f7ad1', '#d6457f', '#3c9d4f'];
-
-function spawnShipsForQuestion(q: Question, questionIndex: number): Ship[] {
-  const items = shuffle(q.options.map((opt, i) => ({ opt, isCorrect: i === q.answer })));
-  const lanes = shuffle([...SHIP_LANES]);
-  const kinds = shuffle(SHIP_KINDS); // all four kinds in every question
-  const flagColor = FLAG_COLORS[questionIndex % FLAG_COLORS.length];
-  return items.map((item, i) => {
-    // Alternate directions so ships cross both ways
-    const dir = i % 2 === 0 ? -1 : 1;
-    const startX = dir === 1 ? -10 + Math.random() * 10 : 110 - Math.random() * 10;
-    const y = lanes[i] ?? SHIP_LANES[i % SHIP_LANES.length];
-    return {
-      id: Date.now() + i + Math.floor(Math.random() * 1000),
-      label: item.opt,
-      isCorrect: item.isCorrect,
-      x: startX,
-      y,
-      // further ships look slower, like real ones
-      vx: dir * (4 + Math.random() * 3) * laneScale(y),
-      sinking: false,
-      leaving: false,
-      fadingIn: true,
-      questionIndex,
-      flagColor,
-      kind: kinds[i % kinds.length],
-      bobDelay: -Math.random() * 3,
-    };
-  });
+function distanceOf(from: Point, to: Point): number {
+  return Math.hypot(to.x - from.x, (to.y - from.y) * MAP_RATIO);
 }
 
-function PastTenseBattle() {
+function DirectionsGame() {
   const nextLesson = useNextLessonNumber();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const timestamp = searchParams.get('t');
-  const [questions, setQuestions] = useState<Question[]>(QUESTIONS);
+  const [town, setTown] = useState<Town | null>(null);
+  const [questions, setQuestions] = useState<Question[]>([]);
   const [qIndex, setQIndex] = useState(0);
   const [score, setScore] = useState(0);
-  const [hp, setHp] = useState(MAX_HP);
-  const [ships, setShips] = useState<Ship[]>([]);
-  const shipsRef = useRef<Ship[]>([]);
-  const [effects, setEffects] = useState<Effect[]>([]);
-  const [torpedoes, setTorpedoes] = useState<Torpedo[]>([]);
-  const torpedoesRef = useRef<Torpedo[]>([]);
+  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [walkDone, setWalkDone] = useState(false);
   const [phase, setPhase] = useState<'play' | 'done'>('play');
-  const [savedProgress, setSavedProgress] = useState(false);
-  // The option a wrong shot went to, shown under the question for a moment
-  const [wrongPick, setWrongPick] = useState<string | null>(null);
-  const wrongTimerRef = useRef<number | null>(null);
+  const [walker, setWalker] = useState<Walker>({ pos: START, angle: 0 });
   const animRef = useRef<number | null>(null);
-  const lastTimeRef = useRef<number | null>(null);
-  const effectIdRef = useRef(0);
-  const torpedoIdRef = useRef(0);
-  const lockedRef = useRef(false); // one torpedo at a time
+  const savedRef = useRef(false);
 
-  const currentQ = questions[qIndex];
-  const thaiQ = useThaiQuestion(currentQ?.q ?? '');
+  const question = questions[qIndex];
 
-  const handlePlayAgain = useCallback(() => {
-    router.push(`/zones/pattaya/lesson-3?t=${Date.now()}`);
-  }, [router]);
-
-  // Shuffle questions on the client only (Math.random would differ on the server)
-  useEffect(() => {
-    setTimeout(() => {
-      setQuestions(shuffle(QUESTIONS).slice(0, TOTAL_QUESTIONS));
-      pingLessonOpen('pattaya');
-    }, 0);
+  const newGame = useCallback(() => {
+    if (animRef.current) cancelAnimationFrame(animRef.current);
+    setTown(makeTown());
+    setQuestions(makeQuestions());
+    setQIndex(0);
+    setScore(0);
+    setAnswer(null);
+    setWalkDone(false);
+    setPhase('play');
+    setWalker({ pos: START, angle: 0 });
+    savedRef.current = false;
+    pingLessonOpen('pattaya');
   }, []);
 
-  // Reset the game when "Play again" changes the timestamp
+  // Random town and questions on the client only (Math.random would differ on the server).
   useEffect(() => {
-    if (!timestamp) return;
-    setTimeout(() => {
-      setQuestions(shuffle(QUESTIONS).slice(0, TOTAL_QUESTIONS));
-      setQIndex(0);
-      setScore(0);
-      setHp(MAX_HP);
-      setShips([]);
-      shipsRef.current = [];
-      setEffects([]);
-      setTorpedoes([]);
-      torpedoesRef.current = [];
-      setPhase('play');
-      setSavedProgress(false);
-      setWrongPick(null);
-      lockedRef.current = false;
-      pingLessonOpen('pattaya');
-    }, 0);
-  }, [timestamp]);
-
-  // New question: earlier ships turn away and leave (they can't be shot any more),
-  // and four new ships sail in.
-  useEffect(() => {
-    if (phase !== 'play' || !currentQ) return;
-    const isFirstQuestion = qIndex === 0;
-    const timer = setTimeout(() => {
-      setWrongPick(null);
-      const fresh = spawnShipsForQuestion(currentQ, qIndex);
-      const leaving = isFirstQuestion
-        ? []
-        : shipsRef.current
-            .filter((s) => !s.sinking)
-            .map((s) => ({ ...s, leaving: true, vx: Math.sign(s.vx || 1) * 22 * laneScale(s.y) }));
-      shipsRef.current = [...leaving, ...fresh];
-      setShips([...shipsRef.current]);
-      lockedRef.current = false;
-      setTimeout(() => {
-        shipsRef.current = shipsRef.current.map((s) => ({ ...s, fadingIn: false }));
-        setShips([...shipsRef.current]);
-      }, 500);
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [qIndex, phase, currentQ]);
-
-  // Animation loop: move ships and torpedoes
-  useEffect(() => {
-    if (phase !== 'play') return;
-
-    function tick(time: number) {
-      if (lastTimeRef.current === null) lastTimeRef.current = time;
-      const dt = Math.min(time - lastTimeRef.current, 100) / 1000;
-      lastTimeRef.current = time;
-
-      const nextShips = shipsRef.current
-        .map((s) => {
-          if (s.sinking) return s;
-          const nx = s.x + s.vx * dt;
-          let nvx = s.vx;
-          // Ships of the current question sail in from off screen, then turn
-          // around while still fully visible (so their answers can be read)
-          if (!s.leaving) {
-            const margin = 7 + 9 * laneScale(s.y); // about half a ship, % of width
-            if (nx > 100 - margin && nvx > 0) nvx = -Math.abs(s.vx);
-            else if (nx < margin && nvx < 0) nvx = Math.abs(s.vx);
-          }
-          return { ...s, x: nx, vx: nvx };
-        })
-        // Leaving ships are dropped once they are off screen
-        .filter((s) => !s.leaving || (s.x > -25 && s.x < 125));
-      shipsRef.current = nextShips;
-      setShips([...nextShips]);
-
-      const nextTorps: Torpedo[] = [];
-      for (const t of torpedoesRef.current) {
-        const dx = t.targetX - t.x;
-        const dy = t.targetY - t.y;
-        const dist = Math.hypot(dx, dy);
-        const step = TORP_SPEED * dt;
-        if (dist <= step) continue; // arrived; the hit is resolved by its timer
-        nextTorps.push({ ...t, x: t.x + (dx / dist) * step, y: t.y + (dy / dist) * step });
-      }
-      torpedoesRef.current = nextTorps;
-      setTorpedoes([...nextTorps]);
-
-      animRef.current = requestAnimationFrame(tick);
-    }
-
-    animRef.current = requestAnimationFrame(tick);
+    const timer = setTimeout(newGame, 0);
     return () => {
+      clearTimeout(timer);
       if (animRef.current) cancelAnimationFrame(animRef.current);
-      lastTimeRef.current = null;
     };
-  }, [phase]);
+  }, [newGame]);
 
-  const spawnEffect = useCallback((type: Effect['type'], x: number, y: number, scale: number) => {
-    const id = effectIdRef.current++;
-    setEffects((prev) => [...prev, { id, type, x, y, scale }]);
-    window.setTimeout(() => {
-      setEffects((prev) => prev.filter((e) => e.id !== id));
-    }, 1400);
+  /** Walks the walker along a route, turning at each corner. */
+  const walk = useCallback((route: Point[], onArrive: () => void) => {
+    if (animRef.current) cancelAnimationFrame(animRef.current);
+    const legs = route.slice(1).map((to, i) => ({ from: route[i], to, length: distanceOf(route[i], to) }));
+    let leg = 0;
+    let travelled = 0;
+    let last: number | null = null;
+
+    const step = (time: number) => {
+      const dt = last === null ? 0 : (time - last) / 1000;
+      last = time;
+      travelled += dt * WALK_SPEED;
+      while (leg < legs.length && travelled >= legs[leg].length) {
+        travelled -= legs[leg].length;
+        leg++;
+      }
+      if (leg >= legs.length) {
+        const final = legs[legs.length - 1];
+        setWalker({ pos: final.to, angle: headingOf(final.from, final.to) });
+        animRef.current = null;
+        onArrive();
+        return;
+      }
+      const { from, to, length } = legs[leg];
+      const t = length === 0 ? 1 : travelled / length;
+      setWalker({
+        pos: { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t },
+        angle: headingOf(from, to),
+      });
+      animRef.current = requestAnimationFrame(step);
+    };
+
+    setWalker({ pos: route[0], angle: headingOf(route[0], route[1]) });
+    animRef.current = requestAnimationFrame(step);
   }, []);
 
-  const handleShipTap = useCallback(
-    (ship: Ship) => {
-      if (lockedRef.current || phase !== 'play' || ship.sinking || ship.leaving) return;
-      lockedRef.current = true;
+  const goNext = useCallback(() => {
+    setAnswer(null);
+    setWalkDone(false);
+    setWalker({ pos: START, angle: 0 });
+    if (qIndex + 1 >= questions.length) {
+      setPhase('done');
+    } else {
+      setQIndex(qIndex + 1);
+    }
+  }, [qIndex, questions.length]);
 
-      // Torpedo from the bow to just under the ship's bridge
-      const tid = torpedoIdRef.current++;
-      const target = { x: ship.x, y: ship.y - 2 };
-      torpedoesRef.current = [
-        ...torpedoesRef.current,
-        { id: tid, startX: LAUNCH.x, startY: LAUNCH.y, x: LAUNCH.x, y: LAUNCH.y, targetX: target.x, targetY: target.y },
-      ];
-      setTorpedoes([...torpedoesRef.current]);
-      const flightMs = (Math.hypot(target.x - LAUNCH.x, target.y - LAUNCH.y) / TORP_SPEED) * 1000;
+  const submit = useCallback(
+    (picked: SlotId) => {
+      if (!question || answer) return;
+      const correct = picked === question.target;
+      recordAnswer('pattaya', correct);
+      if (correct) setScore((s) => s + 1);
+      setAnswer({ picked, correct });
 
-      window.setTimeout(() => {
-        torpedoesRef.current = torpedoesRef.current.filter((t) => t.id !== tid);
-        setTorpedoes([...torpedoesRef.current]);
-
-        // Resolve at the ship's position now
-        const liveShip = shipsRef.current.find((s) => s.id === ship.id) ?? ship;
-        const scale = laneScale(liveShip.y);
-        recordAnswer('pattaya', ship.isCorrect);
-
-        if (ship.isCorrect) {
-          setScore((v) => v + 1);
-          spawnEffect('explosion', liveShip.x, liveShip.y - 6 * scale, scale);
-          shipsRef.current = shipsRef.current.map((s) => (s.id === ship.id ? { ...s, sinking: true } : s));
-          setShips([...shipsRef.current]);
-          // The wreck sinks, then is removed
-          window.setTimeout(() => {
-            shipsRef.current = shipsRef.current.filter((s) => s.id !== ship.id);
-            setShips([...shipsRef.current]);
-          }, 1600);
-          window.setTimeout(() => {
-            if (qIndex + 1 >= questions.length) setPhase('done');
-            else setQIndex((v) => v + 1);
-          }, 900);
-        } else {
-          // Wrong ship: the torpedo misses and throws up a water column
-          spawnEffect('splash', liveShip.x, liveShip.y, scale);
-          setWrongPick(ship.label);
-          if (wrongTimerRef.current) window.clearTimeout(wrongTimerRef.current);
-          wrongTimerRef.current = window.setTimeout(() => setWrongPick(null), 2200);
-          setHp((v) => {
-            const next = v - 1;
-            if (next <= 0) window.setTimeout(() => setPhase('done'), 600);
-            return next;
-          });
-          window.setTimeout(() => {
-            lockedRef.current = false;
-          }, 300);
-        }
-      }, flightMs);
+      const finish = () => {
+        setWalkDone(true);
+        if (correct) setTimeout(goNext, 1100);
+      };
+      // Show the way: the walker walks to the right place (no walk for "opposite").
+      if (question.kind === 'opposite') {
+        setTimeout(finish, 500);
+      } else {
+        walk(getSlot(question.target).route, finish);
+      }
     },
-    [phase, qIndex, questions.length, spawnEffect],
+    [answer, goNext, question, walk],
   );
 
-  // Answers are saved one by one in handleShipTap; this only marks the lesson finished.
+  // Answers are saved one by one in submit; this only marks the lesson finished.
   useEffect(() => {
-    if (phase !== 'done' || savedProgress) return;
-    setTimeout(() => {
-      setSavedProgress(true);
-      const passed = score >= PASS_SCORE;
-      void saveProgressDelta('pattaya', {
-        total_moves_earned: score,
-        unlocked_lessons: passed ? 4 : undefined,
-        completed: passed,
-      });
-    }, 0);
-  }, [phase, savedProgress, score]);
+    if (phase !== 'done' || savedRef.current) return;
+    savedRef.current = true;
+    const passed = score >= PASS_SCORE;
+    void saveProgressDelta('pattaya', {
+      total_moves_earned: score,
+      unlocked_lessons: passed ? 4 : undefined,
+      completed: passed,
+    });
+  }, [phase, score]);
+
+  if (!town || !question) {
+    return (
+      <div className={styles.page}>
+        <div className={styles.container}>
+          <MazeHeader score={0} title={TITLE} backHref="/zones/pattaya" game="pattaya" />
+        </div>
+      </div>
+    );
+  }
 
   if (phase === 'done') {
     const passed = score >= PASS_SCORE;
     return (
       <div className={styles.page}>
         <div className={styles.container}>
-          <MazeHeader score={score} title="Past-Tense Verbs" backHref="/zones/pattaya" game="pattaya" />
+          <MazeHeader score={score} title={TITLE} backHref="/zones/pattaya" game="pattaya" />
           <div className={styles.endPanel}>
             <div className={styles.endIcon} aria-hidden="true">
-              {passed ? '🎖️' : '⚓'}
+              {passed ? '🗺️' : '🧭'}
             </div>
-            <h2 className={styles.endTitle}>{passed ? 'Mission Accomplished!' : 'Mission Failed'}</h2>
+            <h2 className={styles.endTitle}>{passed ? 'You found your way!' : 'Lost in Pattaya!'}</h2>
             <p className={styles.endText}>
-              You sank {score} / {questions.length} enemy ships.
+              {score} / {questions.length} correct.
             </p>
             <p className={styles.endText}>
               {passed
                 ? nextLesson !== undefined && `🔓 Lesson ${nextLesson} unlocked!`
-                : `Sink at least ${PASS_SCORE} ships to pass.`}
+                : `Get at least ${PASS_SCORE} right to pass.`}
             </p>
             <div className={styles.btnRow}>
-              <button onClick={handlePlayAgain} className={styles.btn}>
+              <button type="button" onClick={newGame} className={styles.btn}>
                 Play again
               </button>
               <Link href="/zones/pattaya" className={`${styles.btn} ${styles.btnSecondary}`}>
@@ -336,123 +203,218 @@ function PastTenseBattle() {
     );
   }
 
+  const target = town[question.target];
+  const from = question.kind === 'opposite' ? town[question.from] : null;
+  let prompt: string;
+  let promptTh: string;
+  if (question.kind === 'follow') {
+    prompt = getSlot(question.target).directions;
+    promptTh = getSlot(question.target).directionsTh;
+  } else if (question.kind === 'opposite') {
+    prompt = `What is opposite the ${from!.emoji} ${from!.en}?`;
+    promptTh = `อะไรอยู่ตรงข้ามกับ${from!.th}`;
+  } else {
+    prompt = `How do you get to the ${target.emoji} ${target.en}?`;
+    promptTh = `ไป${target.th}อย่างไร`;
+  }
+  const hint =
+    question.kind === 'say' ? 'Choose the right directions.' : 'Tap the place on the map.';
+  const why =
+    question.kind === 'opposite' ? OPPOSITE_WHY : getSlot(question.target).why;
+
   return (
     <div className={styles.page}>
       <div className={styles.container}>
-        <MazeHeader score={score} title="Past-Tense Verbs" backHref="/zones/pattaya" game="pattaya" />
+        <MazeHeader score={score} title={TITLE} backHref="/zones/pattaya" game="pattaya" />
 
         <div className={styles.hud}>
           <span className={styles.chip}>
-            Q {qIndex + 1}/{questions.length}
+            Question {qIndex + 1} / {questions.length}
           </span>
-          <span className={styles.chip} title="Ships sunk">
-            🚢 {score}/{PASS_SCORE}
-          </span>
-          <span className={styles.chip} title="Lives">
-            {'❤️'.repeat(Math.max(0, hp))}
-            {'🤍'.repeat(MAX_HP - Math.max(0, hp))}
-          </span>
+          <span className={styles.chip}>⭐ {score}</span>
         </div>
 
-        <div className={styles.arena}>
-          {SEA_SCENERY}
-
-          <div className={styles.questionPanel}>
-            <p className={styles.questionText}>{currentQ?.q}</p>
-            {thaiQ && thaiQ !== currentQ?.q && <p className={styles.questionThai}>{thaiQ}</p>}
-            <p className={styles.wrongNote} aria-live="polite">
-              {wrongPick ? `✗ “${wrongPick}” is not right. Try another ship!` : 'Tap the ship with the right answer'}
-            </p>
-          </div>
-
-          {/* Ships, far lanes first so nearer ships are drawn on top */}
-          {[...ships]
-            .sort((a, b) => a.y - b.y)
-            .map((s) => {
-              const scale = laneScale(s.y);
-              const classes = [
-                styles.ship,
-                s.sinking ? styles.shipSinking : '',
-                s.leaving ? styles.shipLeaving : '',
-                s.fadingIn ? styles.shipFadingIn : '',
-              ].join(' ');
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={classes}
-                  style={{ left: `${s.x}%`, top: `${s.y}%`, '--s': scale } as CSSProperties}
-                  onClick={() => handleShipTap(s)}
-                  disabled={s.sinking || s.leaving}
-                  aria-label={`Ship: ${s.label}`}
-                >
-                  <span className={styles.shipLabel} style={{ borderColor: s.flagColor }}>
-                    {s.label}
-                  </span>
-                  <ShipArt kind={s.kind} flagColor={s.flagColor} facing={s.vx < 0 ? -1 : 1} bobDelay={s.bobDelay} />
-                </button>
-              );
-            })}
-
-          {/* Torpedo wakes and heads */}
-          <svg className={styles.torpedoLayer} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {torpedoes.map((t) => (
-              <line
-                key={t.id}
-                x1={t.startX}
-                y1={t.startY}
-                x2={t.x}
-                y2={t.y}
-                className={styles.torpedoWake}
-                vectorEffect="non-scaling-stroke"
-              />
-            ))}
-          </svg>
-          {torpedoes.map((t) => (
-            <div key={t.id} className={styles.torpedo} style={{ left: `${t.x}%`, top: `${t.y}%` }} />
-          ))}
-
-          {effects.map((e) => (
-            <div
-              key={e.id}
-              className={e.type === 'explosion' ? styles.blast : styles.splash}
-              style={{ left: `${e.x}%`, top: `${e.y}%`, '--s': e.scale } as CSSProperties}
-            >
-              {e.type === 'explosion' ? (
-                <>
-                  <span className={styles.blastColumn} />
-                  <span className={styles.blastSmoke} />
-                  <span className={styles.blastFire} />
-                  <span className={styles.blastFlash} />
-                </>
-              ) : (
-                <>
-                  <span className={styles.splashColumn} />
-                  <span className={styles.splashRing} />
-                </>
-              )}
+        <div className={styles.questionPanel}>
+          {question.kind === 'follow' && <p className={styles.kicker}>📍 Follow the directions</p>}
+          <p className={styles.questionText}>{prompt}</p>
+          <p className={styles.questionThai} lang="th">
+            {promptTh}
+          </p>
+          {question.kind === 'say' ? (
+            <div className={styles.options}>
+              {question.options.map((id) => {
+                const isRight = id === question.target;
+                const state = !answer
+                  ? ''
+                  : isRight
+                    ? styles.optionRight
+                    : id === answer.picked
+                      ? styles.optionWrong
+                      : styles.optionDim;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`${styles.option} ${state}`}
+                    onClick={() => submit(id)}
+                    disabled={answer !== null}
+                  >
+                    {getSlot(id).directions}
+                  </button>
+                );
+              })}
             </div>
-          ))}
-
-          {PLAYER_BOW}
+          ) : (
+            !answer && <p className={styles.hint}>{hint}</p>
+          )}
+          {answer && (
+            <p className={answer.correct ? styles.feedbackRight : styles.feedbackWrong} role="status">
+              {answer.correct
+                ? `✓ Yes! The ${target.emoji} ${target.en}.`
+                : `✗ It's the ${target.emoji} ${target.en}. ${why}`}
+            </p>
+          )}
+          {answer && !answer.correct && walkDone && (
+            <button type="button" className={`${styles.btn} ${styles.nextBtn}`} onClick={goNext}>
+              Next ▶
+            </button>
+          )}
         </div>
+
+        <TownMap
+          town={town}
+          question={question}
+          answer={answer}
+          walker={walker}
+          onPick={question.kind === 'say' ? undefined : submit}
+        />
       </div>
     </div>
   );
 }
 
-function PastTenseVerbsContent() {
+function TownMap({
+  town,
+  question,
+  answer,
+  walker,
+  onPick,
+}: {
+  town: Town;
+  question: Question;
+  answer: Answer | null;
+  walker: Walker;
+  onPick?: (id: SlotId) => void;
+}) {
+  const { mainX, cross1Y, cross2Y, beachY, startY, width } = ROADS;
+  const y = (v: number) => v * MAP_RATIO; // % of height → SVG units
+  const half = width / 2;
+
   return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <PastTenseBattle />
-    </Suspense>
+    <div className={styles.map}>
+      <svg className={styles.mapArt} viewBox={`0 0 100 ${100 * MAP_RATIO}`} aria-hidden="true">
+        <defs>
+          <linearGradient id="dirSea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#1e8fb8" />
+            <stop offset="1" stopColor="#58c6e6" />
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="100" height={y(100)} fill="#dcebc4" />
+        {/* the sea and the beach */}
+        <rect x="0" y="0" width="100" height={y(10)} fill="url(#dirSea)" />
+        <path
+          d={`M0 ${y(10)} Q 12 ${y(9)} 25 ${y(10)} T 50 ${y(10)} T 75 ${y(10)} T 100 ${y(10)} V ${y(beachY - 2.4)} H 0 Z`}
+          fill="#f4dfaa"
+        />
+        {[12, 38, 64, 88].map((wx) => (
+          <path key={wx} d={`M${wx} ${y(4)} q 2 -1.6 4 0 q 2 1.6 4 0`} stroke="#ffffff" strokeOpacity="0.6" strokeWidth="0.6" fill="none" />
+        ))}
+        {/* roads */}
+        <g fill="#5b616d">
+          <rect x="0" y={y(beachY) - half} width="100" height={width} />
+          <rect x="0" y={y(cross2Y) - half} width="100" height={width} />
+          <rect x="0" y={y(cross1Y) - half} width="100" height={width} />
+          <rect x={mainX - half} y={y(beachY)} width={width} height={y(100) - y(beachY)} />
+        </g>
+        <g stroke="#ffffff" strokeOpacity="0.75" strokeWidth="0.5" strokeDasharray="2 2">
+          <line x1="0" y1={y(beachY)} x2="100" y2={y(beachY)} />
+          <line x1="0" y1={y(cross2Y)} x2={mainX - half} y2={y(cross2Y)} />
+          <line x1={mainX + half} y1={y(cross2Y)} x2="100" y2={y(cross2Y)} />
+          <line x1="0" y1={y(cross1Y)} x2={mainX - half} y2={y(cross1Y)} />
+          <line x1={mainX + half} y1={y(cross1Y)} x2="100" y2={y(cross1Y)} />
+          <line x1={mainX} y1={y(beachY) + half} x2={mainX} y2={y(100)} />
+        </g>
+        {/* palm trees along the beach */}
+        {[6, 30, 70, 94].map((px) => (
+          <text key={px} x={px} y={y(13.2)} fontSize="5" textAnchor="middle">
+            🌴
+          </text>
+        ))}
+        <text x={mainX} y={y(startY) + 6.5} fontSize="3" textAnchor="middle" fill="#2f4a55" fontWeight="700">
+          You are here
+        </text>
+        <text x="96" y={y(beachY) - 4.5} fontSize="2.4" textAnchor="end" fill="#8a6d2b" fontWeight="700">
+          BEACH ROAD
+        </text>
+      </svg>
+
+      {SLOTS.map((slot) => {
+        const place = town[slot.id];
+        const isBeach = slot.id === 'G';
+        const isTarget = slot.id === question.target;
+        const classes = [styles.building, isBeach ? styles.beachSpot : ''];
+        if (question.kind === 'opposite' && slot.id === question.from) classes.push(styles.fromBuilding);
+        if (question.kind === 'say' && isTarget) classes.push(styles.askBuilding);
+        if (answer && isTarget) classes.push(styles.rightBuilding);
+        if (answer && !answer.correct && slot.id === answer.picked && question.kind !== 'say') {
+          classes.push(styles.wrongBuilding);
+        }
+        const style = { left: `${slot.pos.x}%`, top: `${slot.pos.y}%` } as CSSProperties;
+        return (
+          <button
+            key={slot.id}
+            type="button"
+            className={classes.join(' ')}
+            style={style}
+            onClick={onPick ? () => onPick(slot.id) : undefined}
+            disabled={!onPick || answer !== null}
+            aria-label={place.en}
+          >
+            <span className={styles.buildingEmoji} aria-hidden="true">
+              {place.emoji}
+            </span>
+            <span className={styles.buildingName}>{place.en}</span>
+            {question.kind === 'say' && isTarget && !answer && (
+              <span className={styles.askBadge} aria-hidden="true">
+                ?
+              </span>
+            )}
+          </button>
+        );
+      })}
+
+      {/* The walker: an arrow showing which way you face, with your left and right. */}
+      <div
+        className={styles.walker}
+        style={{ left: `${walker.pos.x}%`, top: `${walker.pos.y}%`, transform: `translate(-50%, -50%) rotate(${walker.angle}deg)` }}
+        aria-hidden="true"
+      >
+        <span className={styles.walkerArrow} />
+        <span className={`${styles.side} ${styles.sideLeft}`} style={{ transform: `translateY(-50%) rotate(${-walker.angle}deg)` }}>
+          L
+        </span>
+        <span className={`${styles.side} ${styles.sideRight}`} style={{ transform: `translateY(-50%) rotate(${-walker.angle}deg)` }}>
+          R
+        </span>
+      </div>
+    </div>
   );
 }
 
-export default function PastTenseVerbsPage() {
+export default function PlacesDirectionsPage() {
   return (
     <>
-      <PastTenseVerbsContent />
+      <DirectionsGame />
       <GameStatsFooter game="pattaya" totalLessons={8} />
     </>
   );

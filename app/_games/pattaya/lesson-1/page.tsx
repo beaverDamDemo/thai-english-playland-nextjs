@@ -6,11 +6,11 @@ import Quiz from './Quiz';
 export default function Page() {
   return (
     <MazeLessonPage
-      lessonNumber={6}
-      lessonTitle="Questions (do / does / did)"
+      lessonNumber={1}
+      lessonTitle="Telling Time"
       Quiz={Quiz}
-      returnHref="/zones/phuket"
-      returnLabel="Return to Phuket"
+      returnHref="/zones/pattaya"
+      returnLabel="Return to Pattaya"
     />
   );
 }

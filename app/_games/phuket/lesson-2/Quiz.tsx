@@ -1,81 +1,57 @@
-// Phuket lesson 2: Place Prepositions
+// Phuket lesson 2: Pronouns (me / my, you / your)
 'use client';
 
 import MazeQuiz, { type QuizQuestion } from '@/app/_games/maze/_components/MazeQuiz';
 import QuizRules, { type QuizRule } from '@/app/_games/maze/_components/QuizRules';
 
-// There is no picture, so every sentence carries a clue that allows only one
-// preposition ("The milk is cold. It is ___ the fridge." → in, never on or next to).
-// The right answer is always options[0]; MazeQuiz shuffles them.
-const IN = 'in = inside something: in the fridge, in the bag (ข้างใน)';
-const ON = 'on = on top of a surface, touching it: on the table, on the wall (บน)';
-const UNDER = 'under = below something: under the bed, under the umbrella (ใต้)';
-const NEXT_TO = 'next to = beside, very close: next to me (ข้าง ๆ)';
-const AT = 'at + a place where we do something: at home, at school, at the bank (ที่)';
+// Each sentence says whose thing it is, or who gets the action, so only one word fits
+// (no "I think ___ phone is ringing", where my and your are both right). When the blank
+// starts the sentence, the options are capitalised. The right answer is always
+// options[0]; MazeQuiz shuffles them.
+const ME = 'me = the speaker gets the action: help me, give me, for me (ฉัน ผู้ถูกกระทำ)';
+const MY = 'my + a thing = it belongs to the speaker: my bag, my name (ของฉัน)';
+const YOU = 'you = the listener gets the action: I see you, for you (คุณ ผู้ถูกกระทำ)';
+const YOUR = 'your + a thing = it belongs to the listener: your bag, your name (ของคุณ)';
+
+const lower = ['me', 'my', 'you', 'your'];
+const upper = ['Me', 'My', 'You', 'Your'];
+/** The four options with the right one first. */
+const opts = (right: string, start = false) => {
+  const set = start ? upper : lower;
+  const i = lower.indexOf(right.toLowerCase());
+  return [set[i], ...set.filter((_, j) => j !== i)];
+};
 
 export const questions: QuizQuestion[] = [
-  // in
-  { q: 'Complete: "The milk is cold. It is ___ the fridge."', options: ['in', 'on', 'under', 'next to'], answer: 0, why: IN },
-  { q: 'Complete: "The fish are swimming ___ the water."', options: ['in', 'on', 'under', 'next to'], answer: 0, why: IN },
-  { q: 'Complete: "I keep my pens ___ my pencil case."', options: ['in', 'on', 'under', 'next to'], answer: 0, why: IN },
-  // on
-  { q: 'Complete: "We hang pictures ___ the wall."', options: ['on', 'in', 'under', 'next to'], answer: 0, why: ON },
-  { q: 'Complete: "Dinner is ready! Put the plates ___ the table."', options: ['on', 'in', 'under', 'next to'], answer: 0, why: ON },
-  // under
-  { q: 'Complete: "It is raining. Stand ___ the umbrella!"', options: ['under', 'on', 'in', 'next to'], answer: 0, why: UNDER },
-  { q: 'Complete: "The cat is hiding ___ the bed. It is dark down there."', options: ['under', 'on', 'in', 'next to'], answer: 0, why: UNDER },
-  // next to
-  { q: 'Complete: "Come and sit ___ me, so we can talk."', options: ['next to', 'on', 'in', 'under'], answer: 0, why: NEXT_TO },
-  // at
-  { q: 'Fill in the blank: "She is ___ home."', options: ['at', 'on', 'under', 'next to'], answer: 0, why: AT },
-  { q: 'Fill in the blank: "He is ___ school now."', options: ['at', 'under', 'on', 'next to'], answer: 0, why: AT },
-  // place words
-  { q: 'Choose the place word: "I study at ___."', options: ['school', 'under', 'next to', 'happy'], answer: 0 },
-  { q: 'Choose the place word: "I save money at the ___."', options: ['bank', 'store', 'home', 'table'], answer: 0 },
-  { q: 'Choose the place word: "I sleep at ___."', options: ['home', 'bank', 'store', 'next to'], answer: 0 },
-  // meanings
-  { q: 'Pick the preposition that means inside.', options: ['in', 'on', 'under', 'next to'], answer: 0, why: IN },
-  { q: 'Pick the preposition that means above and touching.', options: ['on', 'in', 'under', 'next to'], answer: 0, why: ON },
-  { q: 'Pick the preposition that means below.', options: ['under', 'on', 'in', 'next to'], answer: 0, why: UNDER },
-  { q: 'Pick the preposition that means beside.', options: ['next to', 'in', 'on', 'under'], answer: 0, why: NEXT_TO },
-  // whole sentences
-  {
-    q: 'Choose the correct sentence.',
-    options: ['The bag is on the table.', 'The bag is in the table.', 'The bag is under to table.', 'The bag on is table.'],
-    answer: 0,
-    why: ON,
-  },
-  {
-    q: 'Choose the correct sentence.',
-    options: ['The phone is next to the book.', 'The phone is next the book.', 'The phone next to is book.', 'The phone in next to book.'],
-    answer: 0,
-    why: NEXT_TO,
-  },
-  {
-    q: 'Choose the incorrect sentence.',
-    options: ['The phone is under to table.', 'The book is on the desk.', 'The key is in the bag.', 'The cat is next to the sofa.'],
-    answer: 0,
-    why: 'Say "under the table": no "to" after under.',
-  },
-  // reading
-  {
-    q: 'Choose the best mini-reading answer: "The bag is under the chair." Where is the bag?',
-    options: ['under the chair', 'on the chair', 'in the chair', 'next to the chair'],
-    answer: 0,
-  },
-  {
-    q: 'Choose the best mini-reading answer: "The bank is next to the store." Where is the bank?',
-    options: ['next to the store', 'under the store', 'in the store', 'on the store'],
-    answer: 0,
-  },
+  // my
+  { q: 'I brush _______ teeth every morning.', options: opts('my'), answer: 0, why: MY },
+  { q: 'I always wash _______ hands before I eat.', options: opts('my'), answer: 0, why: MY },
+  { q: 'This is _______ bedroom. I sleep here.', options: opts('my'), answer: 0, why: MY },
+  { q: '_______ name is Nok. Nice to meet you!', options: opts('my', true), answer: 0, why: MY },
+  { q: 'I love _______ grandma. She makes the best mango sticky rice.', options: opts('my'), answer: 0, why: MY },
+  // your
+  { q: 'You look cold. Put on _______ jacket.', options: opts('your'), answer: 0, why: YOUR },
+  { q: '"What\'s _______ name?" "My name is Ben."', options: opts('your'), answer: 0, why: YOUR },
+  { q: "Don't forget _______ homework, Tom!", options: opts('your'), answer: 0, why: YOUR },
+  { q: 'Is this _______ bag? I found it under your desk.', options: opts('your'), answer: 0, why: YOUR },
+  { q: 'You have a cat? What color is _______ cat?', options: opts('your'), answer: 0, why: YOUR },
+  // me
+  { q: 'This box is very heavy. Can you help _______, please?', options: opts('me'), answer: 0, why: ME },
+  { q: 'Please give _______ the salt. I want some on my rice.', options: opts('me'), answer: 0, why: ME },
+  { q: 'My grandma sent _______ a letter. I read it this morning.', options: opts('me'), answer: 0, why: ME },
+  { q: 'Thank you for helping _______ with my homework!', options: opts('me'), answer: 0, why: ME },
+  { q: "I don't understand. Can you explain it to _______ again?", options: opts('me'), answer: 0, why: ME },
+  // you
+  { q: 'Happy birthday! I have a present for _______.', options: opts('you'), answer: 0, why: YOU },
+  { q: "I can't hear _______. Can you speak louder?", options: opts('you'), answer: 0, why: YOU },
+  { q: 'Hello, I\'m Ben. Nice to meet _______!', options: opts('you'), answer: 0, why: YOU },
+  { q: 'I will call _______ tomorrow. What is your phone number?', options: opts('you'), answer: 0, why: YOU },
+  { q: 'I miss _______! Please come back soon.', options: opts('you'), answer: 0, why: YOU },
 ];
 
 const RULES: QuizRule[] = [
-  { form: 'in', uses: 'inside: in the fridge' },
-  { form: 'on', uses: 'on top, touching: on the table' },
-  { form: 'under', uses: 'below: under the bed' },
-  { form: 'next to', uses: 'beside: next to me' },
-  { form: 'at', uses: 'at home, at school, at the bank' },
+  { form: 'me / you', uses: 'gets the action: help me · I see you' },
+  { form: 'my / your', uses: 'owns a thing: my bag · your name' },
 ];
 
 export default function Quiz({

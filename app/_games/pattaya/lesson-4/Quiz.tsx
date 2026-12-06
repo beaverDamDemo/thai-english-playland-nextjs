@@ -1,4 +1,4 @@
-// Phuket lesson 6: Questions (do / does / did)
+// Pattaya lesson 4: Questions (do / does / did)
 'use client';
 
 import MazeQuiz, { type QuizQuestion } from '@/app/_games/maze/_components/MazeQuiz';

@@ -1,4 +1,4 @@
-// Pattaya lesson 4: Places and Directions — the town map and its questions.
+// Pattaya lesson 3: Places and Directions — the town map and its questions.
 //
 // The map (all numbers are % of the map's width for x, % of its height for y):
 //
