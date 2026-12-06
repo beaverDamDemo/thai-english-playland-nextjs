@@ -251,14 +251,6 @@ export default function LessonContentPage() {
           </span>
         </div>
 
-        <ul className={styles.levelLegend} aria-label="English levels">
-          {LEVEL_KEYS.map((level) => (
-            <li key={level}>
-              <LevelDots level={level} />
-              <strong>{ENGLISH_LEVELS[level].label}</strong> ({ENGLISH_LEVELS[level].cefr}): {ENGLISH_LEVELS[level].meaning}
-            </li>
-          ))}
-        </ul>
 
         {curriculumZones.map((zone) => {
           const zoneRows = rows.filter((row) => row.zone.id === zone.id && visible(row));
@@ -306,7 +298,7 @@ export default function LessonContentPage() {
 
 const LEVEL_KEYS: EnglishLevel[] = [1, 2, 3, 4, 5];
 
-/** ●●●○○ plus the number, coloured from easy (green) to hard (red). */
+/** ●●●○○, colored from easy (green) to hard (red). */
 function LevelDots({ level }: { level: EnglishLevel }) {
   return (
     <span className={styles.level} data-level={level} aria-label={`English level ${level} of 5`}>
@@ -314,7 +306,6 @@ function LevelDots({ level }: { level: EnglishLevel }) {
       <span aria-hidden="true" className={styles.levelEmpty}>
         {'●'.repeat(5 - level)}
       </span>
-      <span className={styles.levelNumber}>{level}</span>
     </span>
   );
 }
