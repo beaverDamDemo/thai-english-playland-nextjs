@@ -8,6 +8,7 @@ import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import { getMusicEnabled } from '@/app/_lib/client/music';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
+import { speak, stopSpeaking } from '@/app/_lib/client/speech';
 import lessonHeaderStyles from '@/app/_games/starter/lesson-1/ColorsSvgViewer.module.css';
 import { PHASES, PHRASES, VISITS, type PhraseId } from './visits';
 import styles from './KnockKnock.module.css';
@@ -19,16 +20,6 @@ type Step = 'knock' | 'open' | 'happy' | 'closing';
 const HAPPY_MS = 2300;
 const CLOSING_MS = 650;
 
-function speak(texts: string[]): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  texts.forEach((text) => {
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-US';
-    utterance.rate = 0.85;
-    window.speechSynthesis.speak(utterance);
-  });
-}
 
 /** Little sound effects, made with the Web Audio API; silent when music is turned off. */
 function playSound(kind: 'knock' | 'yay'): void {
@@ -88,7 +79,7 @@ function KnockKnockContent() {
     pingLessonOpen('starter');
     return () => {
       if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      stopSpeaking();
     };
   }, []);
 

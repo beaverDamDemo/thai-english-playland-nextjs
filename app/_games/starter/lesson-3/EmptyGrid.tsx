@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import lessonHeaderStyles from '@/app/_games/starter/lesson-1/ColorsSvgViewer.module.css';
 import { pingLessonOpen, recordAnswer } from '@/app/_lib/client/progress';
+import { speak } from '@/app/_lib/client/speech';
 import { useLessonState } from '@/app/_lib/client/useLessonState';
 import { LessonStateLoading, LessonStateSaveError } from '@/app/_games/starter/_components/LessonStateNotice';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
@@ -441,14 +442,6 @@ function getObstacleCells(
   return obstacles;
 }
 
-function speak(text: string): void {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'en-US';
-  utterance.rate = 0.85;
-  window.speechSynthesis.speak(utterance);
-}
 
 // `owner` is the index of the start whose animal this name matches (null = decoy).
 type Exit = { cell: number; round: AnimalRound; owner: number | null };

@@ -115,3 +115,31 @@ export function subscribeMusic(listener: () => void) {
 export function getMusicEnabled() {
   return enabled;
 }
+
+// Ducking: while a word is spoken, the music drops to a low level so the word is easy
+// to hear, then fades back. See speech.ts.
+const DUCKED_VOLUME = 0.08;
+const FADE_MS = 250;
+let fadeTimer: ReturnType<typeof setInterval> | null = null;
+
+function fadeTo(target: number, ms: number) {
+  if (!audio) return;
+  if (fadeTimer) clearInterval(fadeTimer);
+  const start = audio.volume;
+  const startedAt = Date.now();
+  fadeTimer = setInterval(() => {
+    if (!audio) return;
+    const t = Math.min(1, (Date.now() - startedAt) / ms);
+    audio.volume = start + (target - start) * t;
+    if (t >= 1 && fadeTimer) {
+      clearInterval(fadeTimer);
+      fadeTimer = null;
+    }
+  }, 30);
+}
+
+/** Lower the music quickly (true) or bring it back slowly (false). */
+export function duckMusic(duck: boolean) {
+  if (!audio) return;
+  fadeTo(duck ? DUCKED_VOLUME : MUSIC_VOLUME, duck ? FADE_MS : FADE_MS * 3);
+}
