@@ -1,5 +1,5 @@
-import MagnetBuilder from './MagnetBuilder';
+import KnockKnock from './KnockKnock';
 
 export default function Page() {
-  return <MagnetBuilder />;
+  return <KnockKnock />;
 }

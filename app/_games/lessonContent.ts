@@ -3,30 +3,30 @@
 // When you add a lesson, add one entry here (lesson id -> its content).
 
 import { questions as tellingTime } from './chiang-mai/lesson-6/Quiz';
-import { questions as familyMembers } from './chiang-mai/lesson-4/Quiz';
-import { questions as questionWords } from './phuket/lesson-3/Quiz';
-import { questions as pronouns } from './phuket/lesson-4/Quiz';
-import { questions as heSheHisHer } from './phuket/lesson-5/Quiz';
-import { questions as placePrepositions } from './phuket/lesson-6/Quiz';
-import { questions as presentSimple } from './phuket/lesson-1/Quiz';
-import { questions as haveHas } from './the-golden-baht-casino/lesson-3/Quiz';
+import { questions as familyMembers } from './chiang-mai/lesson-5/Quiz';
+import { questions as questionWords } from './phuket/lesson-6/Quiz';
+import { questions as pronouns } from './phuket/lesson-1/Quiz';
+import { questions as heSheHisHer } from './phuket/lesson-3/Quiz';
+import { questions as placePrepositions } from './phuket/lesson-2/Quiz';
+import { questions as presentSimple } from './phuket/lesson-4/Quiz';
+import { questions as haveHas } from './the-golden-baht-casino/lesson-2/Quiz';
 import { questions as thereIsThereAre } from './the-golden-baht-casino/lesson-4/Quiz';
 import { questions as demonstratives } from './the-golden-baht-casino/lesson-5/Quiz';
 import { questions as articles } from './the-golden-baht-casino/lesson-6/Quiz';
-import { questions as futureForms } from './pattaya/lesson-3/Quiz';
+import { questions as futureForms } from './pattaya/lesson-6/Quiz';
 import { pastBeQuestions, presentBeQuestions } from './the-golden-baht-casino/beQuestions';
 import { ALL_QUESTIONS as colorQuestions } from './starter/lesson-1/colorQuestions';
-import { QUESTIONS as descriptiveChallenges } from './chiang-mai/lesson-5/challenges';
-import { QUESTIONS as pastTenseQuestions } from './pattaya/lesson-1/questions';
-import { VERBS } from './pattaya/lesson-2/verbs';
+import { QUESTIONS as descriptiveChallenges } from './chiang-mai/lesson-4/challenges';
+import { QUESTIONS as pastTenseQuestions } from './pattaya/lesson-3/questions';
+import { VERBS } from './pattaya/lesson-5/verbs';
 import { BEACH, PLACES, SLOTS } from './pattaya/lesson-4/town';
-import { STAGES } from './starter/lesson-3/stages';
-import { ANIMAL_LEVELS } from './starter/lesson-6/animals';
+import { STAGES } from './starter/lesson-5/stages';
+import { ANIMAL_LEVELS } from './starter/lesson-4/animals';
 import { FOODS } from './chiang-mai/lesson-1/market';
 import { CLOTHING_COLORS, CLOTHING_KINDS, COLOR_INFO, KIND_THAI, SUITCASE_ITEMS } from './chiang-mai/lesson-2/clothes';
 import { PART_INFO } from './chiang-mai/lesson-3/body';
 import { COLORS } from './starter/lessonState';
-import { PHRASES, PHRASE_ORDER, WELCOME } from './starter/lesson-4/visits';
+import { PHRASES, PHRASE_ORDER, WELCOME } from './starter/lesson-3/visits';
 
 export type TopicType = 'grammar' | 'vocabulary';
 
@@ -114,7 +114,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
       STAGES.flatMap((stage) => stage.numbers),
       (entry) => String(entry.value),
     ).map((entry) => ({ en: entry.en, th: entry.th, note: String(entry.value) })),
-    sources: ['starter/lesson-3/stages.tsx'],
+    sources: ['starter/lesson-5/stages.tsx'],
   },
   greetings: {
     topicType: 'vocabulary',
@@ -130,7 +130,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
       })),
       { en: WELCOME.en, th: WELCOME.th, emoji: '😊', note: 'friends reply to Thank you (heard, not chosen)' },
     ],
-    sources: ['starter/lesson-4/visits.ts'],
+    sources: ['starter/lesson-3/visits.ts'],
   },
   'i-and-you': { topicType: 'grammar', level: 2, levelWhy: 'First sentence pattern: I am / you are.', focus: 'I / you, I am / you are', sources: [] },
   animals: {
@@ -152,7 +152,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
         note: 'food',
       })),
     ],
-    sources: ['starter/lesson-6/animals.ts'],
+    sources: ['starter/lesson-4/animals.ts'],
   },
 
   // 🐘 Chiang Mai
@@ -195,7 +195,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: "Family words described through others: my mother's sister → aunt (possessive 's).",
     focus: 'family words',
     questions: fromQuiz(familyMembers),
-    sources: ['chiang-mai/lesson-4/Quiz.tsx'],
+    sources: ['chiang-mai/lesson-5/Quiz.tsx'],
   },
   'descriptive-vocabulary': {
     topicType: 'vocabulary',
@@ -203,7 +203,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'Common adjectives (hot, cheap, high) and two phrasal verbs (cool down, warm up).',
     focus: 'adjectives (hot, cold, cheap…)',
     questions: descriptiveChallenges.map(({ prompt, options, answer }) => ({ question: prompt, options, answer })),
-    sources: ['chiang-mai/lesson-5/challenges.ts'],
+    sources: ['chiang-mai/lesson-4/challenges.ts'],
   },
   'telling-time': {
     topicType: 'vocabulary',
@@ -231,7 +231,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     questions: fromQuiz(pastBeQuestions),
     sources: ['the-golden-baht-casino/beQuestions.ts'],
   },
-  'have-has': { topicType: 'grammar', level: 2, levelWhy: 'One agreement rule: he / she / it has, others have.', focus: 'have / has', questions: fromQuiz(haveHas), sources: ['the-golden-baht-casino/lesson-3/Quiz.tsx'] },
+  'have-has': { topicType: 'grammar', level: 2, levelWhy: 'One agreement rule: he / she / it has, others have.', focus: 'have / has', questions: fromQuiz(haveHas), sources: ['the-golden-baht-casino/lesson-2/Quiz.tsx'] },
   'there-is-there-are': {
     topicType: 'grammar',
     level: 3,
@@ -257,7 +257,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: "He / she / it + -s / -es / -ies and don't / doesn't. Thai verbs never change.",
     focus: 'present simple (I work / she works)',
     questions: fromQuiz(presentSimple),
-    sources: ['phuket/lesson-1/Quiz.tsx'],
+    sources: ['phuket/lesson-4/Quiz.tsx'],
   },
   'negative-sentences': { topicType: 'grammar', level: 3, levelWhy: "don't / doesn't / isn't: pick the helper verb for the subject and tense.", focus: "don't / doesn't / isn't", sources: [] },
   questions: {
@@ -266,7 +266,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'Do / Does / Did by subject and time, then the base verb (Did he go?, not went).',
     focus: 'do / does / did questions',
     questions: fromQuiz(questionWords),
-    sources: ['phuket/lesson-3/Quiz.tsx'],
+    sources: ['phuket/lesson-6/Quiz.tsx'],
   },
   pronouns: {
     topicType: 'grammar',
@@ -274,7 +274,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'me vs my, you vs your: who gets the action vs who owns the thing.',
     focus: 'me / my, you / your',
     questions: fromQuiz(pronouns),
-    sources: ['phuket/lesson-4/Quiz.tsx'],
+    sources: ['phuket/lesson-1/Quiz.tsx'],
   },
   'he-she-his-her': {
     topicType: 'grammar',
@@ -282,7 +282,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'Thai เขา covers he / she / him / her; English needs the gender and the role.',
     focus: 'he / she, his / her',
     questions: fromQuiz(heSheHisHer),
-    sources: ['phuket/lesson-5/Quiz.tsx'],
+    sources: ['phuket/lesson-3/Quiz.tsx'],
   },
   'place-prepositions': {
     topicType: 'grammar',
@@ -290,7 +290,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'in / on / under / next to / at for where things are.',
     focus: 'in / on / at / under…',
     questions: fromQuiz(placePrepositions),
-    sources: ['phuket/lesson-6/Quiz.tsx'],
+    sources: ['phuket/lesson-2/Quiz.tsx'],
   },
 
   // 🌊 Pattaya
@@ -300,7 +300,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'Past forms from a time word, regular -ed and common irregular verbs.',
     focus: 'past simple verbs',
     questions: fromQuiz(pastTenseQuestions),
-    sources: ['pattaya/lesson-1/questions.ts'],
+    sources: ['pattaya/lesson-3/questions.ts'],
   },
   'irregular-verbs': {
     topicType: 'grammar',
@@ -308,7 +308,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'Three forms to remember for each verb (go → went → gone).',
     focus: 'irregular verbs: base → past → participle',
     words: VERBS.map((verb) => ({ en: `${verb.base} → ${verb.past} → ${verb.participle}`, th: verb.thai })),
-    sources: ['pattaya/lesson-2/verbs.ts'],
+    sources: ['pattaya/lesson-5/verbs.ts'],
   },
   'future-forms': {
     topicType: 'grammar',
@@ -316,7 +316,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'will vs be going to by meaning (plan, sign, decision, offer, promise): both are grammatical, only the use differs.',
     focus: 'will / going to',
     questions: fromQuiz(futureForms),
-    sources: ['pattaya/lesson-3/Quiz.tsx'],
+    sources: ['pattaya/lesson-6/Quiz.tsx'],
   },
   'places-directions': {
     topicType: 'vocabulary',

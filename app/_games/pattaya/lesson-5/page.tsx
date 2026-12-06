@@ -588,7 +588,7 @@ function IrregularVerbsGame() {
     setSavedProgress(true);
     void saveProgressDelta('pattaya', {
       total_moves_earned: hits,
-      unlocked_lessons: 3,
+      unlocked_lessons: 6,
       completed: true,
     });
   }

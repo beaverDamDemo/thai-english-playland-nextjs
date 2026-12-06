@@ -6,8 +6,8 @@ import Quiz from './Quiz';
 export default function Page() {
   return (
     <MazeLessonPage
-      lessonNumber={5}
-      lessonTitle="He / She and His / Her"
+      lessonNumber={2}
+      lessonTitle="Place Prepositions"
       Quiz={Quiz}
       returnHref="/zones/phuket"
       returnLabel="Return to Phuket"

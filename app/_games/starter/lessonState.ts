@@ -1,4 +1,4 @@
-import { ANIMAL_LEVELS } from './lesson-6/animals';
+import { ANIMAL_LEVELS } from './lesson-4/animals';
 
 export const COLORS = [
   'red', 'blue', 'yellow', 'green', 'orange', 'purple',

@@ -1,69 +1,145 @@
-// Chiang Mai lesson 4: Family Members
 'use client';
 
-import MazeQuiz, { type QuizQuestion } from '@/app/_games/maze/_components/MazeQuiz';
-import QuizRules, { type QuizRule } from '@/app/_games/maze/_components/QuizRules';
+import type { ReactNode } from 'react';
 
-// Each sentence says exactly how the person is related, so only one word fits (no
-// "my ___ is older than me", where brother and sister are both right). The right answer
-// is always options[0]; MazeQuiz shuffles them.
-const GRAND = "Your parent's mother → grandmother (ย่า / ยาย) · parent's father → grandfather (ปู่ / ตา)";
-const AUNT_UNCLE = "Your parent's sister → aunt (ป้า / น้า / อา) · parent's brother → uncle (ลุง / น้า / อา)";
-const COUSIN = "The child of your aunt or uncle → cousin (ลูกพี่ลูกน้อง)";
-const SIBLING = 'Same parents: a boy → brother (พี่ชาย / น้องชาย) · a girl → sister (พี่สาว / น้องสาว)';
-const GROUP = 'mother + father → parents (พ่อแม่) · brothers + sisters → siblings (พี่น้อง) · grandma + grandpa → grandparents';
-const CHILD = "A parent's boy → son (ลูกชาย) · a parent's girl → daughter (ลูกสาว)";
-const MARRIED = 'In a married couple: the man → husband (สามี) · the woman → wife (ภรรยา)';
+import { useThaiQuestion } from '../../maze/_components/useThaiQuestion';
+import quizStyles from '../../maze/_components/QuizButtons.module.css';
 
-export const questions: QuizQuestion[] = [
-  // grandparents
-  { q: "My mother's mother is my _______.", options: ['grandmother', 'aunt', 'sister', 'cousin'], answer: 0, why: GRAND },
-  { q: "My father's father is my _______.", options: ['grandfather', 'uncle', 'brother', 'son'], answer: 0, why: GRAND },
-  { q: "My father's mother is my _______.", options: ['grandmother', 'mother', 'aunt', 'daughter'], answer: 0, why: GRAND },
-  // aunts and uncles
-  { q: "My mother's sister is my _______.", options: ['aunt', 'grandmother', 'sister', 'daughter'], answer: 0, why: AUNT_UNCLE },
-  { q: "My father's brother is my _______.", options: ['uncle', 'grandfather', 'brother', 'son'], answer: 0, why: AUNT_UNCLE },
-  { q: 'My grandfather has two sons: my father and my _______.', options: ['uncle', 'brother', 'cousin', 'son'], answer: 0, why: AUNT_UNCLE },
-  { q: "My cousin's mother is my _______.", options: ['aunt', 'sister', 'grandmother', 'daughter'], answer: 0, why: AUNT_UNCLE },
-  // cousins
-  { q: "My aunt's son is my _______.", options: ['cousin', 'brother', 'uncle', 'father'], answer: 0, why: COUSIN },
-  { q: "My uncle's daughter is my _______.", options: ['cousin', 'sister', 'aunt', 'mother'], answer: 0, why: COUSIN },
-  // brothers and sisters
-  { q: "Tom's parents have a daughter too. She is Tom's _______.", options: ['sister', 'brother', 'cousin', 'aunt'], answer: 0, why: SIBLING },
-  { q: "Mai's parents have a son too. He is Mai's _______.", options: ['brother', 'sister', 'cousin', 'uncle'], answer: 0, why: SIBLING },
-  // group words
-  { q: 'My mother and my father are my _______.', options: ['parents', 'grandparents', 'cousins', 'siblings'], answer: 0, why: GROUP },
-  { q: 'My brothers and sisters are my _______.', options: ['siblings', 'parents', 'cousins', 'grandparents'], answer: 0, why: GROUP },
-  { q: 'My grandmother and grandfather are my _______.', options: ['grandparents', 'parents', 'siblings', 'cousins'], answer: 0, why: GROUP },
-  { q: '"Do you have any brothers or sisters?" "No, I don\'t have any _______."', options: ['siblings', 'parents', 'grandparents', 'uncles'], answer: 0, why: GROUP },
-  // children
-  { q: 'Mr. Somchai has a baby boy. The boy is his _______.', options: ['son', 'daughter', 'brother', 'father'], answer: 0, why: CHILD },
-  { q: 'Mrs. Nok has a little girl. The girl is her _______.', options: ['daughter', 'son', 'sister', 'mother'], answer: 0, why: CHILD },
-  // husband and wife
-  { q: "Anna married Ben. Ben is Anna's _______.", options: ['husband', 'wife', 'brother', 'son'], answer: 0, why: MARRIED },
-  { q: "Ben married Anna. Anna is Ben's _______.", options: ['wife', 'husband', 'sister', 'daughter'], answer: 0, why: MARRIED },
-  { q: "My mother is my father's _______.", options: ['wife', 'husband', 'sister', 'daughter'], answer: 0, why: MARRIED },
-];
+export type Challenge = {
+  prompt: string;
+  options: string[];
+  answer: number;
+};
 
-const RULES: QuizRule[] = [
-  { form: 'grandmother / grandfather', uses: "your parent's mother / father" },
-  { form: 'aunt / uncle', uses: "your parent's sister / brother" },
-  { form: 'cousin', uses: "your aunt's or uncle's child" },
-  { form: 'son / daughter', uses: "a parent's boy / girl" },
-  { form: 'husband / wife', uses: 'a married man / woman' },
-];
+const THEME_COLOR = '#a81903';
+
+type QuizProps = {
+  challenge: Challenge;
+  step: number;
+  selectedIndex: number | null;
+  feedbackIcon: '✓' | '✗' | null;
+  onAnswer: (challenge: Challenge, pickedIndex: number) => void;
+};
 
 export default function Quiz({
-  onComplete,
-  primaryColor,
-}: {
-  onComplete: (score: number, total: number) => void;
-  primaryColor: string;
-}) {
+  challenge,
+  step,
+  selectedIndex,
+  feedbackIcon,
+  onAnswer,
+}: QuizProps) {
+  const thaiQuestion = useThaiQuestion(challenge.prompt);
+  const answeredCorrectly =
+    selectedIndex !== null && selectedIndex === challenge.answer;
+  const blankMatch = challenge.prompt.match(/_{2,}/);
+  let promptNode: ReactNode = challenge.prompt;
+  if (answeredCorrectly && blankMatch && blankMatch.index !== undefined) {
+    const start = blankMatch.index;
+    promptNode = (
+      <>
+        {challenge.prompt.slice(0, start)}
+        <span
+          style={{
+            color: '#2e7d32',
+            fontStyle: 'italic',
+            textDecoration: 'underline',
+            textUnderlineOffset: '4px',
+            background: 'rgba(76, 175, 80, 0.15)',
+            borderRadius: '4px',
+            padding: '0 4px',
+          }}
+        >
+          {challenge.options[challenge.answer]}
+        </span>
+        {challenge.prompt.slice(start + blankMatch[0].length)}
+      </>
+    );
+  }
   return (
-    <>
-      <QuizRules rules={RULES} />
-      <MazeQuiz questions={questions} onComplete={onComplete} primaryColor={primaryColor} shuffleOptions />
-    </>
+    <div
+      className={quizStyles.questionSlide}
+      style={{ padding: '0', position: 'relative' }}
+    >
+      {feedbackIcon && (
+        <div
+          style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            fontSize: '80px',
+            fontWeight: 'bold',
+            zIndex: 2000,
+            animation: `feedbackFadeOut ${feedbackIcon === '✓' ? '1s' : '0.3s'} ease-out forwards`,
+            color: feedbackIcon === '✓' ? '#4CAF50' : '#F44336',
+            textShadow: '0 2px 8px rgba(0,0,0,0.3)',
+            pointerEvents: 'none',
+          }}
+        >
+          {feedbackIcon}
+        </div>
+      )}
+      <style>{`
+        @keyframes feedbackFadeOut {
+          0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+          100% { opacity: 0; transform: translate(-50%, -50%) scale(1.5); }
+        }
+      `}</style>
+      <div style={{ marginBottom: '10px' }}>
+        <p
+          style={{
+            margin: '0 0 8px',
+            fontWeight: 'bold',
+            fontSize: '13px',
+            color: '#666',
+          }}
+        >
+          Question {step + 1}
+        </p>
+        <h2 className={quizStyles.englishPrompt}>{promptNode}</h2>
+        <p className={quizStyles.thaiPrompt}>{thaiQuestion || '\u00a0'}</p>
+        {answeredCorrectly && (
+          <p
+            style={{
+              margin: '6px 0 0',
+              fontWeight: 'bold',
+              fontSize: '14px',
+              color: '#2e7d32',
+            }}
+          >
+            ✓ Correct! +moves unlocked
+          </p>
+        )}
+      </div>
+      <div style={{ display: 'flex', gap: '10px', flexDirection: 'column' }}>
+        {challenge.options.map((option, idx) => (
+          <button
+            key={`${option}-${idx}`}
+            type="button"
+            className={`${quizStyles.quizOptionButton} ${
+              selectedIndex !== null && idx === challenge.answer
+                ? quizStyles.quizOptionCorrectFlash
+                : ''
+            }`}
+            style={{
+              backgroundColor:
+                selectedIndex === null
+                  ? THEME_COLOR
+                  : idx === challenge.answer
+                    ? '#4CAF50'
+                    : THEME_COLOR,
+              fontStyle:
+                selectedIndex !== null && idx === challenge.answer
+                  ? 'italic'
+                  : undefined,
+            }}
+            onClick={() => onAnswer(challenge, idx)}
+            disabled={selectedIndex !== null}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

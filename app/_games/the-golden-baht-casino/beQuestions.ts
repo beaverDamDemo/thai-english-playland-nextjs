@@ -1,8 +1,8 @@
-// Question bank for the two "Forms of be" lessons (Golden Baht Casino lessons 1 and 2).
+// Question bank for the two "Forms of be" lessons (Golden Baht Casino lessons 1 and 3).
 // Every sentence has a time clue (now, today, every day / yesterday, last…, ago), so only
 // one form fits even though both present and past forms are offered. The right answer is
 // always options[0]; MazeQuiz shuffles them. Lesson 1 gets the is / am / are questions,
-// lesson 2 the was / were ones (split by the right answer, below).
+// lesson 3 the was / were ones (split by the right answer, below).
 import type { QuizQuestion } from '@/app/_games/maze/_components/MazeQuiz';
 
 const NOW = 'Now / today / every day → I am · he / she / it is · you / we / they are (ปัจจุบัน)';

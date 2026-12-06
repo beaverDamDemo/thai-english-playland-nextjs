@@ -7,7 +7,7 @@ export default function Page() {
   return (
     <MazeLessonPage
       lessonNumber={1}
-      lessonTitle="Present Simple"
+      lessonTitle="Pronouns (me / my, you / your)"
       Quiz={Quiz}
       returnHref="/zones/phuket"
       returnLabel="Return to Phuket"

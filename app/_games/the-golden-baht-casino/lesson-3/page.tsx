@@ -1,64 +1,16 @@
 'use client';
 
+import MazeLessonPage from '@/app/_games/maze/_components/MazeLessonPage';
 import Quiz from './Quiz';
-import dynamic from 'next/dynamic';
-import { useEffect, useState } from 'react';
-import type { FC } from 'react';
-import { casinoLessonThemes, lessonMapButtons } from '../lessonMapConfig';
 
-const MazePageComponent = dynamic(
-  () => import('../../maze/_components/MazePageComponent'),
-  { ssr: false, loading: () => <div>Loading...</div> },
-);
-
-const CasinoLessonPage: FC = () => {
-  const [Scene, setScene] = useState<unknown>(null);
-
-  useEffect(() => {
-    let mounted = true;
-    import('./scene').then((m) => {
-      if (mounted) setScene(() => m.MazeScene);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  const { color: themeColor, dark: themeColorDark } = casinoLessonThemes[1];
-  const backgroundGradient =
-    `linear-gradient(135deg, ${themeColor} 0%, ${themeColorDark} 100%)`;
-
-  if (!Scene) return <div>Loading...</div>;
-
-  const QuizWrapper = (props: Record<string, unknown>) => (
-    <Quiz onComplete={() => {}} primaryColor={themeColor} {...props} />
-  );
-
+export default function Page() {
   return (
-    <MazePageComponent
-      MazeScene={Scene}
-      Quiz={QuizWrapper}
-      lessonNumber={1}
-      lessonTitle="Have / Has"
-      themeColor={themeColor}
-      themeColorDark={themeColorDark}
-      backgroundGradient={backgroundGradient}
-      totalLessons={lessonMapButtons.length}
-      statsKey="englishCasinoStats"
-      unlockedKey="englishCasinoUnlockedLessons"
-      pendingUnlockKey="englishCasinoPendingUnlockLesson"
-      backHref="/zones/the-golden-baht-casino"
+    <MazeLessonPage
+      lessonNumber={3}
+      lessonTitle="Forms of be (was / were)"
+      Quiz={Quiz}
       returnHref="/zones/the-golden-baht-casino"
       returnLabel="Return to The Golden Baht Casino"
     />
   );
-};
-
-const DynamicCasinoLessonPage = dynamic(
-  () => Promise.resolve(CasinoLessonPage),
-  {
-    ssr: false,
-  },
-);
-
-export default DynamicCasinoLessonPage;
+}
