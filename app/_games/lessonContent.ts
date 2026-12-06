@@ -46,8 +46,23 @@ export type ContentWord = {
   note?: string;
 };
 
+/** How hard the English itself is for a Thai learner (not how hard the game is). */
+export type EnglishLevel = 1 | 2 | 3 | 4 | 5;
+
+export const ENGLISH_LEVELS: Record<EnglishLevel, { label: string; cefr: string; meaning: string }> = {
+  1: { label: 'First words', cefr: 'Pre-A1', meaning: 'single words, no grammar' },
+  2: { label: 'Simple', cefr: 'A1', meaning: 'everyday words or one simple pattern' },
+  3: { label: 'One rule', cefr: 'A1+', meaning: 'one grammar rule to apply' },
+  4: { label: 'Choose by context', cefr: 'A2', meaning: 'choose between forms from the context' },
+  5: { label: 'Meaning and use', cefr: 'A2+ / B1', meaning: 'forms differ in meaning or use; exceptions' },
+};
+
 export type LessonContent = {
   topicType: TopicType;
+  /** English difficulty, 1 (first words) to 5 (meaning and use). See ENGLISH_LEVELS. */
+  level: EnglishLevel;
+  /** One line: what makes this lesson's English that hard. */
+  levelWhy: string;
   /** The language point in a few words, e.g. "have / has". */
   focus: string;
   questions?: ContentQuestion[];
@@ -76,18 +91,24 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   // 🌱 Starter
   colors: {
     topicType: 'vocabulary',
+    level: 1,
+    levelWhy: 'Single color words, no grammar.',
     focus: 'color words',
     questions: fromQuiz(colorQuestions),
     sources: ['starter/lesson-1/colorQuestions.ts'],
   },
   'color-mixing': {
     topicType: 'vocabulary',
+    level: 1,
+    levelWhy: 'The same color words, matched to colors.',
     focus: 'color words',
     words: COLORS.map((color) => ({ en: color })),
     sources: ['starter/lessonState.ts (COLORS)'],
   },
   numbers: {
     topicType: 'vocabulary',
+    level: 2,
+    levelWhy: 'Number words up to 1,000; big numbers are built from parts (forty-eight, two hundred).',
     focus: 'numbers 1–1000',
     words: uniqueBy(
       STAGES.flatMap((stage) => stage.numbers),
@@ -97,6 +118,8 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   },
   greetings: {
     topicType: 'vocabulary',
+    level: 1,
+    levelWhy: 'Fixed phrases (Hello, Good night, Thank you), picked by situation.',
     focus: 'hello, goodbye, good morning…',
     words: [
       ...PHRASE_ORDER.map((id) => ({
@@ -109,9 +132,11 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     ],
     sources: ['starter/lesson-4/visits.ts'],
   },
-  'i-and-you': { topicType: 'grammar', focus: 'I / you, I am / you are', sources: [] },
+  'i-and-you': { topicType: 'grammar', level: 2, levelWhy: 'First sentence pattern: I am / you are.', focus: 'I / you, I am / you are', sources: [] },
   animals: {
     topicType: 'vocabulary',
+    level: 1,
+    levelWhy: 'Single animal words.',
     focus: 'animals and what they eat',
     words: [
       ...uniqueBy(animalRounds, (round) => round.animal).map((round) => ({
@@ -133,6 +158,8 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   // 🐘 Chiang Mai
   food: {
     topicType: 'vocabulary',
+    level: 2,
+    levelWhy: 'Food words in a sentence, with plurals and "some" for milk, rice…',
     focus: 'food words with a / an / some',
     words: Object.values(FOODS).map((food) => ({
       en: food.name,
@@ -144,6 +171,8 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   },
   clothing: {
     topicType: 'vocabulary',
+    level: 2,
+    levelWhy: 'Clothes + color words in short instructions (Put on the red T-shirt).',
     focus: 'clothes + colors',
     words: [
       ...CLOTHING_KINDS.map((kind) => ({ en: kind, th: KIND_THAI[kind], note: 'clothes' })),
@@ -154,24 +183,32 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   },
   'body-parts': {
     topicType: 'vocabulary',
+    level: 2,
+    levelWhy: 'Body words with numbers and singular / plural (two eyes, one nose).',
     focus: 'body parts, singular / plural',
     words: Object.values(PART_INFO).map((part) => ({ en: part.singular, th: part.thai, note: `plural: ${part.plural}` })),
     sources: ['chiang-mai/lesson-3/body.ts'],
   },
   'family-members': {
     topicType: 'vocabulary',
+    level: 3,
+    levelWhy: "Family words described through others: my mother's sister → aunt (possessive 's).",
     focus: 'family words',
     questions: fromQuiz(familyMembers),
     sources: ['chiang-mai/lesson-4/Quiz.tsx'],
   },
   'descriptive-vocabulary': {
     topicType: 'vocabulary',
+    level: 2,
+    levelWhy: 'Common adjectives (hot, cheap, high) and two phrasal verbs (cool down, warm up).',
     focus: 'adjectives (hot, cold, cheap…)',
     questions: descriptiveChallenges.map(({ prompt, options, answer }) => ({ question: prompt, options, answer })),
     sources: ['chiang-mai/lesson-5/challenges.ts'],
   },
   'telling-time': {
     topicType: 'vocabulary',
+    level: 3,
+    levelWhy: 'AM / PM ↔ 24-hour, quarter past / to, "in the morning" vs "at night".',
     focus: 'AM / PM, 24-hour time, parts of the day',
     questions: fromQuiz(tellingTime),
     sources: ['chiang-mai/lesson-6/Quiz.tsx'],
@@ -180,59 +217,77 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   // 🎰 The Golden Baht Casino
   'be-present': {
     topicType: 'grammar',
+    level: 2,
+    levelWhy: 'One rule: I am, he / she / it is, you / we / they are. Thai has no verb "be" to match.',
     focus: 'is / am / are',
     questions: fromQuiz(presentBeQuestions),
     sources: ['the-golden-baht-casino/beQuestions.ts'],
   },
   'be-past': {
     topicType: 'grammar',
+    level: 3,
+    levelWhy: 'Choose present or past from a time word, then was or were.',
     focus: 'was / were',
     questions: fromQuiz(pastBeQuestions),
     sources: ['the-golden-baht-casino/beQuestions.ts'],
   },
-  'have-has': { topicType: 'grammar', focus: 'have / has', questions: fromQuiz(haveHas), sources: ['the-golden-baht-casino/lesson-3/Quiz.tsx'] },
+  'have-has': { topicType: 'grammar', level: 2, levelWhy: 'One agreement rule: he / she / it has, others have.', focus: 'have / has', questions: fromQuiz(haveHas), sources: ['the-golden-baht-casino/lesson-3/Quiz.tsx'] },
   'there-is-there-are': {
     topicType: 'grammar',
+    level: 3,
+    levelWhy: 'Singular / plural plus negatives with any / no (There are no chairs).',
     focus: 'there is / there are',
     questions: fromQuiz(thereIsThereAre),
     sources: ['the-golden-baht-casino/lesson-4/Quiz.tsx'],
   },
   demonstratives: {
     topicType: 'grammar',
+    level: 3,
+    levelWhy: 'Two choices at once: near or far, and one or many.',
     focus: 'this / that / these / those',
     questions: fromQuiz(demonstratives),
     sources: ['the-golden-baht-casino/lesson-5/Quiz.tsx'],
   },
-  articles: { topicType: 'grammar', focus: 'a / an / the', questions: fromQuiz(articles), sources: ['the-golden-baht-casino/lesson-6/Quiz.tsx'] },
+  articles: { topicType: 'grammar', level: 4, levelWhy: 'a / an / the / no article: Thai has no articles, so this takes judgment, not one rule.', focus: 'a / an / the', questions: fromQuiz(articles), sources: ['the-golden-baht-casino/lesson-6/Quiz.tsx'] },
 
   // 🏝️ Phuket
   'present-simple': {
     topicType: 'grammar',
+    level: 3,
+    levelWhy: "He / she / it + -s / -es / -ies and don't / doesn't. Thai verbs never change.",
     focus: 'present simple (I work / she works)',
     questions: fromQuiz(presentSimple),
     sources: ['phuket/lesson-1/Quiz.tsx'],
   },
-  'negative-sentences': { topicType: 'grammar', focus: "don't / doesn't / isn't", sources: [] },
+  'negative-sentences': { topicType: 'grammar', level: 3, levelWhy: "don't / doesn't / isn't: pick the helper verb for the subject and tense.", focus: "don't / doesn't / isn't", sources: [] },
   questions: {
     topicType: 'grammar',
+    level: 4,
+    levelWhy: 'Do / Does / Did by subject and time, then the base verb (Did he go?, not went).',
     focus: 'do / does / did questions',
     questions: fromQuiz(questionWords),
     sources: ['phuket/lesson-3/Quiz.tsx'],
   },
   pronouns: {
     topicType: 'grammar',
+    level: 2,
+    levelWhy: 'me vs my, you vs your: who gets the action vs who owns the thing.',
     focus: 'me / my, you / your',
     questions: fromQuiz(pronouns),
     sources: ['phuket/lesson-4/Quiz.tsx'],
   },
   'he-she-his-her': {
     topicType: 'grammar',
+    level: 3,
+    levelWhy: 'Thai เขา covers he / she / him / her; English needs the gender and the role.',
     focus: 'he / she, his / her',
     questions: fromQuiz(heSheHisHer),
     sources: ['phuket/lesson-5/Quiz.tsx'],
   },
   'place-prepositions': {
     topicType: 'grammar',
+    level: 2,
+    levelWhy: 'in / on / under / next to / at for where things are.',
     focus: 'in / on / at / under…',
     questions: fromQuiz(placePrepositions),
     sources: ['phuket/lesson-6/Quiz.tsx'],
@@ -241,24 +296,32 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   // 🌊 Pattaya
   'past-tense-verbs': {
     topicType: 'grammar',
+    level: 3,
+    levelWhy: 'Past forms from a time word, regular -ed and common irregular verbs.',
     focus: 'past simple verbs',
     questions: fromQuiz(pastTenseQuestions),
     sources: ['pattaya/lesson-1/questions.ts'],
   },
   'irregular-verbs': {
     topicType: 'grammar',
+    level: 4,
+    levelWhy: 'Three forms to remember for each verb (go → went → gone).',
     focus: 'irregular verbs: base → past → participle',
     words: VERBS.map((verb) => ({ en: `${verb.base} → ${verb.past} → ${verb.participle}`, th: verb.thai })),
     sources: ['pattaya/lesson-2/verbs.ts'],
   },
   'future-forms': {
     topicType: 'grammar',
+    level: 5,
+    levelWhy: 'will vs be going to by meaning (plan, sign, decision, offer, promise): both are grammatical, only the use differs.',
     focus: 'will / going to',
     questions: fromQuiz(futureForms),
     sources: ['pattaya/lesson-3/Quiz.tsx'],
   },
   'places-directions': {
     topicType: 'vocabulary',
+    level: 3,
+    levelWhy: 'Town words and direction phrases; left / right change after a turn.',
     focus: 'places in town, left / right / straight on, opposite',
     words: [
       ...[...PLACES, BEACH].map((place) => ({ en: place.en, th: place.th, emoji: place.emoji })),
@@ -267,6 +330,6 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     ],
     sources: ['pattaya/lesson-4/town.ts'],
   },
-  'days-months': { topicType: 'vocabulary', focus: 'days of the week, months', sources: [] },
-  weather: { topicType: 'vocabulary', focus: 'sunny, rainy, hot, cold…', sources: [] },
+  'days-months': { topicType: 'vocabulary', level: 1, levelWhy: 'Day and month names.', focus: 'days of the week, months', sources: [] },
+  weather: { topicType: 'vocabulary', level: 2, levelWhy: 'Weather words (sunny, rainy) in short sentences.', focus: 'sunny, rainy, hot, cold…', sources: [] },
 };

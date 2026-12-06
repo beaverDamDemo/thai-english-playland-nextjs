@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import SiteHeader from '../_components/SiteHeader';
 import SiteFooter from '../_components/SiteFooter';
 import { curriculumZones, getLessonHref, type CurriculumLesson, type CurriculumZone } from '../_games/curriculum';
-import { LESSON_CONTENT, type LessonContent, type TopicType } from '../_games/lessonContent';
+import { ENGLISH_LEVELS, LESSON_CONTENT, type EnglishLevel, type LessonContent, type TopicType } from '../_games/lessonContent';
 import { THAI_TRANSLATIONS } from '../_games/thaiTranslations';
 
 /** Thai shown under a question: its own `thai` field, else the hard-coded translation. */
@@ -62,6 +62,7 @@ export default function LessonContentPage() {
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | TopicType>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | CurriculumLesson['status']>('all');
+  const [levelFilter, setLevelFilter] = useState<'all' | EnglishLevel>('all');
   const [openAll, setOpenAll] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -125,6 +126,7 @@ export default function LessonContentPage() {
   const visible = (row: Row) => {
     if (typeFilter !== 'all' && row.content?.topicType !== typeFilter) return false;
     if (statusFilter !== 'all' && row.lesson.status !== statusFilter) return false;
+    if (levelFilter !== 'all' && row.content?.level !== levelFilter) return false;
     if (!q) return true;
     const haystack = [
       row.lesson.title,
@@ -226,6 +228,18 @@ export default function LessonContentPage() {
             <option value="change">Needs change</option>
             <option value="blank">Blank</option>
           </select>
+          <select
+            value={levelFilter}
+            onChange={(e) => setLevelFilter(e.target.value === 'all' ? 'all' : (Number(e.target.value) as EnglishLevel))}
+            aria-label="English level"
+          >
+            <option value="all">All levels</option>
+            {LEVEL_KEYS.map((level) => (
+              <option key={level} value={level}>
+                Level {level} · {ENGLISH_LEVELS[level].label}
+              </option>
+            ))}
+          </select>
           <button type="button" className={styles.toolbarButton} onClick={() => setOpenAll(true)}>
             Expand all
           </button>
@@ -237,18 +251,33 @@ export default function LessonContentPage() {
           </span>
         </div>
 
+        <ul className={styles.levelLegend} aria-label="English levels">
+          {LEVEL_KEYS.map((level) => (
+            <li key={level}>
+              <LevelDots level={level} />
+              <strong>{ENGLISH_LEVELS[level].label}</strong> ({ENGLISH_LEVELS[level].cefr}): {ENGLISH_LEVELS[level].meaning}
+            </li>
+          ))}
+        </ul>
+
         {curriculumZones.map((zone) => {
           const zoneRows = rows.filter((row) => row.zone.id === zone.id && visible(row));
           if (zoneRows.length === 0) return null;
+          const zoneLevels = rows.filter((row) => row.zone.id === zone.id && row.content).map((row) => row.content!.level);
+          const averageLevel = zoneLevels.length
+            ? (zoneLevels.reduce((sum, level) => sum + level, 0) / zoneLevels.length).toFixed(1)
+            : null;
           return (
             <section key={zone.id} className={styles.zone} aria-labelledby={`zone-${zone.id}`}>
               <h2 id={`zone-${zone.id}`} className={styles.zoneTitle} data-game-zone={zone.id}>
                 {zone.icon} {zone.title}
+                {averageLevel ? <span className={styles.zoneLevel}>English level {averageLevel} on average</span> : null}
               </h2>
               <div className={styles.tableHead} aria-hidden="true">
                 <span>#</span>
                 <span>English topic</span>
                 <span>Type</span>
+                <span>Level</span>
                 <span>Status</span>
                 <span>Content</span>
                 <span>Learners</span>
@@ -272,6 +301,21 @@ export default function LessonContentPage() {
       </main>
       <SiteFooter theme="content" width={1400} />
     </>
+  );
+}
+
+const LEVEL_KEYS: EnglishLevel[] = [1, 2, 3, 4, 5];
+
+/** ●●●○○ plus the number, coloured from easy (green) to hard (red). */
+function LevelDots({ level }: { level: EnglishLevel }) {
+  return (
+    <span className={styles.level} data-level={level} aria-label={`English level ${level} of 5`}>
+      <span aria-hidden="true">{'●'.repeat(level)}</span>
+      <span aria-hidden="true" className={styles.levelEmpty}>
+        {'●'.repeat(5 - level)}
+      </span>
+      <span className={styles.levelNumber}>{level}</span>
+    </span>
   );
 }
 
@@ -304,6 +348,9 @@ function LessonRow({
         <span>
           {content ? <span className={styles.typeTag} data-type={content.topicType}>{content.topicType}</span> : '—'}
         </span>
+        <span title={content ? `${ENGLISH_LEVELS[content.level].label} (${ENGLISH_LEVELS[content.level].cefr}): ${content.levelWhy}` : undefined}>
+          {content ? <LevelDots level={content.level} /> : '—'}
+        </span>
         <span>
           <span className={styles.statusTag} data-status={lesson.status}>
             {STATUS_LABEL[lesson.status]}
@@ -332,6 +379,11 @@ function LessonRow({
           {content?.sources.length ? <> · source: {content.sources.map((s) => `app/_games/${s}`).join(', ')}</> : null}
           {stats ? <> · answers: {stats.correct} correct, {stats.wrong} wrong</> : null}
         </p>
+        {content ? (
+          <p className={styles.meta}>
+            English level {content.level} · {ENGLISH_LEVELS[content.level].label} ({ENGLISH_LEVELS[content.level].cefr}): {content.levelWhy}
+          </p>
+        ) : null}
 
         {problems.length ? (
           <ul className={styles.problems}>
