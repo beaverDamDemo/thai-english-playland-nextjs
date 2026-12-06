@@ -1,4 +1,7 @@
 // English content for the Colors lesson (also read by the Lesson Content page).
+// Starter uses only the beginner colours: red, orange, yellow, green, blue, black, white
+// (no purple, pink, brown or gray, even as wrong answers). Every right answer used by a
+// picture needs at least two questions.
 export type ColorQuestion = {
   q: string;
   options: string[];
@@ -9,28 +12,28 @@ export type ColorQuestion = {
 export const ALL_QUESTIONS: ColorQuestion[] = [
   {
     q: 'What color is the sky on a sunny day?',
-    options: ['blue', 'green', 'purple', 'red'],
+    options: ['blue', 'green', 'red', 'yellow'],
     answer: 0,
   },
   {
     q: 'What color is grass?',
-    options: ['blue', 'brown', 'green', 'red'],
-    answer: 2,
+    options: ['blue', 'green', 'red', 'white'],
+    answer: 1,
   },
   {
     q: 'What color is a banana? 🍌',
-    options: ['blue', 'green', 'red', 'yellow'],
+    options: ['black', 'blue', 'red', 'yellow'],
     answer: 3,
   },
   {
     q: 'What color is snow?',
-    options: ['black', 'gray', 'white', 'yellow'],
-    answer: 2,
+    options: ['black', 'green', 'orange', 'white'],
+    answer: 3,
   },
   {
     q: 'What color is a fire truck?',
-    options: ['blue', 'green', 'orange', 'red'],
-    answer: 3,
+    options: ['blue', 'green', 'red', 'white'],
+    answer: 2,
   },
   {
     q: 'What color is coal?',
@@ -38,83 +41,83 @@ export const ALL_QUESTIONS: ColorQuestion[] = [
     answer: 0,
   },
   {
-    q: 'What color is a strawberry? 🍓',
-    options: ['blue', 'green', 'red', 'yellow'],
-    answer: 2,
+    q: 'What color is the sky at night?',
+    options: ['black', 'green', 'orange', 'yellow'],
+    answer: 0,
   },
   {
-    q: 'What color is a grape? 🍇',
-    options: ['brown', 'orange', 'pink', 'purple'],
-    answer: 3,
+    q: 'What color is a crow?',
+    options: ['black', 'green', 'orange', 'yellow'],
+    answer: 0,
+  },
+  {
+    q: 'What color is a strawberry? 🍓',
+    options: ['blue', 'green', 'red', 'white'],
+    answer: 2,
   },
   {
     q: 'What color are leaves in autumn?',
-    options: ['blue', 'orange', 'purple', 'white'],
-    answer: 1,
-  },
-  {
-    q: 'What color is milk?',
-    options: ['gray', 'pink', 'white', 'yellow'],
+    options: ['black', 'blue', 'orange', 'white'],
     answer: 2,
   },
   {
-    q: 'What color is the sun?',
-    options: ['blue', 'red', 'white', 'yellow'],
+    q: 'What color is milk?',
+    options: ['black', 'green', 'orange', 'white'],
     answer: 3,
   },
   {
-    q: 'What color is chocolate?',
-    options: ['blue', 'brown', 'green', 'yellow'],
-    answer: 1,
+    q: 'What color is the sun?',
+    options: ['black', 'blue', 'green', 'yellow'],
+    answer: 3,
   },
   {
     q: 'What color is a lemon? 🍋',
-    options: ['blue', 'purple', 'red', 'yellow'],
+    options: ['black', 'blue', 'red', 'yellow'],
     answer: 3,
   },
   {
-    q: 'What color are most tree trunks?',
-    options: ['blue', 'brown', 'pink', 'white'],
-    answer: 1,
-  },
-  {
     q: 'What color is a carrot? 🥕',
-    options: ['green', 'orange', 'purple', 'red'],
-    answer: 1,
+    options: ['black', 'blue', 'orange', 'white'],
+    answer: 2,
   },
   {
     q: 'What color is an orange fruit? 🍊',
-    options: ['blue', 'green', 'orange', 'purple'],
+    options: ['black', 'blue', 'orange', 'white'],
     answer: 2,
   },
   {
     q: 'What color is the ocean?',
-    options: ['blue', 'brown', 'red', 'yellow'],
-    answer: 0,
+    options: ['black', 'blue', 'orange', 'red'],
+    answer: 1,
   },
   {
     q: 'What color is a tomato? 🍅',
-    options: ['blue', 'orange', 'purple', 'red'],
-    answer: 3,
+    options: ['black', 'blue', 'red', 'white'],
+    answer: 2,
   },
   {
     q: 'What color is a cucumber? 🥒',
-    options: ['brown', 'green', 'pink', 'yellow'],
+    options: ['black', 'green', 'orange', 'red'],
     answer: 1,
   },
   {
     q: 'What color is a blueberry? 🫐',
-    options: ['blue', 'orange', 'purple', 'yellow'],
+    options: ['blue', 'orange', 'white', 'yellow'],
     answer: 0,
   },
   {
     q: 'What color is a pumpkin? 🎃',
-    options: ['blue', 'green', 'orange', 'purple'],
+    options: ['black', 'blue', 'orange', 'white'],
     answer: 2,
   },
   {
     q: 'What color is a cloud?',
-    options: ['black', 'green', 'purple', 'white'],
+    options: ['green', 'orange', 'red', 'white'],
+    answer: 3,
+  },
+  {
+    q: 'What color is rice? 🍚',
+    options: ['blue', 'green', 'red', 'white'],
     answer: 3,
   },
   {
@@ -124,138 +127,77 @@ export const ALL_QUESTIONS: ColorQuestion[] = [
   },
   {
     q: 'What color is a school bus?',
-    options: ['brown', 'green', 'purple', 'yellow'],
+    options: ['black', 'blue', 'green', 'yellow'],
     answer: 3,
   },
   {
     q: 'What color is a watermelon on the outside? 🍉',
-    options: ['blue', 'green', 'orange', 'pink'],
+    options: ['blue', 'green', 'orange', 'white'],
     answer: 1,
   },
   {
     q: 'What color is a watermelon on the inside? 🍉',
-    options: ['blue', 'brown', 'purple', 'red'],
-    answer: 3,
+    options: ['black', 'blue', 'red', 'white'],
+    answer: 2,
   },
   {
     q: 'What color is a polar bear?',
-    options: ['black', 'brown', 'orange', 'white'],
+    options: ['blue', 'green', 'orange', 'white'],
     answer: 3,
   },
   {
     q: 'What color is a fox?',
-    options: ['blue', 'orange', 'purple', 'yellow'],
-    answer: 1,
+    options: ['blue', 'green', 'orange', 'white'],
+    answer: 2,
   },
   {
-    q: 'What color is a potato? 🥔',
-    options: ['blue', 'brown', 'purple', 'red'],
-    answer: 1,
-  },
-  {
-    q: 'What color is a dolphin?',
-    options: ['green', 'gray', 'purple', 'yellow'],
+    q: 'What color is a frog? 🐸',
+    options: ['black', 'green', 'orange', 'white'],
     answer: 1,
   },
   {
     q: 'What color is a sunflower?',
-    options: ['blue', 'pink', 'purple', 'yellow'],
-    answer: 3,
-  },
-  {
-    q: 'What color is a rose?',
-    options: ['blue', 'brown', 'orange', 'red'],
+    options: ['black', 'blue', 'green', 'yellow'],
     answer: 3,
   },
   {
     q: 'What color is a panda?',
-    options: ['black and white', 'green', 'purple', 'yellow'],
+    options: ['black and white', 'green', 'orange', 'yellow'],
     answer: 0,
-  },
-  {
-    q: 'What color is a peach? 🍑',
-    options: ['black', 'blue', 'pink', 'purple'],
-    answer: 2,
-  },
-  {
-    q: 'What color is a kiwi on the outside? 🥝',
-    options: ['blue', 'brown', 'purple', 'yellow'],
-    answer: 1,
   },
   {
     q: 'What color is a kiwi on the inside? 🥝',
-    options: ['green', 'orange', 'purple', 'red'],
-    answer: 0,
+    options: ['black', 'green', 'orange', 'red'],
+    answer: 1,
   },
   {
     q: 'What color is a lime? 🍋‍🟩',
-    options: ['blue', 'brown', 'green', 'purple'],
+    options: ['black', 'blue', 'green', 'white'],
     answer: 2,
-  },
-  {
-    q: 'What color is a flamingo?',
-    options: ['blue', 'pink', 'purple', 'yellow'],
-    answer: 1,
   },
   {
     q: 'What color is a tiger?',
-    options: ['blue', 'green', 'orange and black', 'purple'],
+    options: ['blue', 'green', 'orange and black', 'white'],
     answer: 2,
-  },
-  {
-    q: 'What color is a camel?',
-    options: ['blue', 'brown', 'purple', 'red'],
-    answer: 1,
   },
   {
     q: 'What color is a cherry? 🍒',
-    options: ['blue', 'purple', 'red', 'yellow'],
+    options: ['blue', 'green', 'red', 'white'],
     answer: 2,
-  },
-  {
-    q: 'What color is a plum?',
-    options: ['blue', 'green', 'purple', 'yellow'],
-    answer: 2,
-    icon: '/assets/plum.svg',
-  },
-  {
-    q: 'What color is a mushroom?',
-    options: ['blue', 'brown', 'purple', 'red'],
-    answer: 1,
-  },
-  {
-    q: 'What color is a shark?',
-    options: ['gray', 'pink', 'purple', 'yellow'],
-    answer: 0,
   },
   {
     q: 'What color is a coconut on the outside? 🥥',
-    options: ['blue', 'white', 'green', 'pink'],
+    options: ['black', 'blue', 'green', 'red'],
     answer: 2,
   },
   {
-    q: 'What color is an elephant? 🐘',
-    options: ['blue', 'gray', 'pink', 'yellow'],
-    answer: 1,
-  },
-  {
-    q: 'What color is a rain cloud? 🌧️',
-    options: ['green', 'gray', 'orange', 'yellow'],
-    answer: 1,
-  },
-  {
-    q: 'What color is an eggplant? 🍆',
-    options: ['orange', 'purple', 'white', 'yellow'],
-    answer: 1,
-  },
-  {
-    q: 'What color is a pig? 🐷',
-    options: ['blue', 'green', 'pink', 'yellow'],
-    answer: 2,
+    q: 'What color are your teeth?',
+    options: ['blue', 'green', 'orange', 'white'],
+    answer: 3,
   },
   {
     q: 'What color are jeans? 👖',
-    options: ['blue', 'orange', 'pink', 'yellow'],
+    options: ['blue', 'orange', 'red', 'yellow'],
     answer: 0,
   },
 ];

@@ -2,25 +2,25 @@
   <!-- Colors lesson picture. Each <g data-color-word> is greyed out and coloured in when
        that colour is answered; groups without it (outline details) always stay visible. -->
   <g stroke="#1d1d1d" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
-    <g id="part-brown" data-color-word="brown">
-      <path d="M330 1150 L694 1150 L650 1400 Q512 1430 374 1400 Z" fill="#a0632e"/>
-      <rect x="305" y="1110" width="414" height="70" rx="20" fill="#a0632e"/>
+    <g id="part-white-pot" data-color-word="white">
+      <path d="M330 1150 L694 1150 L650 1400 Q512 1430 374 1400 Z" fill="#ffffff"/>
+      <rect x="305" y="1110" width="414" height="70" rx="20" fill="#ffffff"/>
     </g>
     <g id="part-green" data-color-word="green">
       <path d="M505 1110 C495 980 530 880 512 760 L540 760 C555 880 525 990 540 1110 Z" fill="#4caf50"/>
       <path d="M512 1060 Q400 1040 360 950 Q470 950 512 1030 Z" fill="#4caf50"/>
       <path d="M528 1040 Q640 1030 690 940 Q580 935 528 1010 Z" fill="#4caf50"/>
     </g>
-    <g id="part-pink" data-color-word="pink">
-      <circle cx="525" cy="610" r="85" fill="#f48fb1"/>
-      <circle cx="640" cy="690" r="85" fill="#f48fb1"/>
-      <circle cx="595" cy="820" r="85" fill="#f48fb1"/>
-      <circle cx="455" cy="820" r="85" fill="#f48fb1"/>
-      <circle cx="410" cy="690" r="85" fill="#f48fb1"/>
+    <g id="part-red" data-color-word="red">
+      <circle cx="525" cy="610" r="85" fill="#e8352e"/>
+      <circle cx="640" cy="690" r="85" fill="#e8352e"/>
+      <circle cx="595" cy="820" r="85" fill="#e8352e"/>
+      <circle cx="455" cy="820" r="85" fill="#e8352e"/>
+      <circle cx="410" cy="690" r="85" fill="#e8352e"/>
     </g>
-    <g id="part-purple" data-color-word="purple">
-      <path d="M305 330 Q210 170 120 260 Q60 380 210 420 Q290 430 305 370 Z" fill="#9b59d0"/>
-      <path d="M325 330 Q420 170 510 260 Q570 380 420 420 Q340 430 325 370 Z" fill="#9b59d0"/>
+    <g id="part-orange" data-color-word="orange">
+      <path d="M305 330 Q210 170 120 260 Q60 380 210 420 Q290 430 305 370 Z" fill="#ff8a1f"/>
+      <path d="M325 330 Q420 170 510 260 Q570 380 420 420 Q340 430 325 370 Z" fill="#ff8a1f"/>
     </g>
     <g id="part-blue" data-color-word="blue">
       <path d="M305 380 Q170 410 175 510 Q205 580 300 485 Z" fill="#3a8ee8"/>

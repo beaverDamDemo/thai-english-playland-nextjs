@@ -21,12 +21,12 @@ import { QUESTIONS as pastTenseQuestions } from './pattaya/lesson-2/questions';
 import { VERBS } from './pattaya/lesson-5/verbs';
 import { BEACH, PLACES, SLOTS } from './pattaya/lesson-3/town';
 import { STAGES } from './starter/lesson-6/stages';
-import { ANIMAL_LEVELS } from './starter/lesson-4/animals';
-import { FOODS } from './chiang-mai/lesson-1/market';
-import { CLOTHING_COLORS, CLOTHING_KINDS, COLOR_INFO, KIND_THAI, SUITCASE_ITEMS } from './chiang-mai/lesson-2/clothes';
-import { PART_INFO } from './chiang-mai/lesson-3/body';
+import { ANIMAL_LEVELS } from './starter/lesson-3/animals';
+import { FOODS } from './chiang-mai/lesson-2/market';
+import { CLOTHING_COLORS, CLOTHING_KINDS, COLOR_INFO, KIND_THAI, SUITCASE_ITEMS } from './chiang-mai/lesson-3/clothes';
+import { PART_INFO } from './starter/lesson-5/body';
 import { COLORS } from './starter/lessonState';
-import { PHRASES, PHRASE_ORDER, WELCOME } from './starter/lesson-3/visits';
+import { PHRASES, PHRASE_ORDER, WELCOME } from './starter/lesson-2/visits';
 
 export type TopicType = 'grammar' | 'vocabulary';
 
@@ -92,16 +92,16 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   colors: {
     topicType: 'vocabulary',
     level: 1,
-    levelWhy: 'Single color words, no grammar.',
-    focus: 'color words',
+    levelWhy: 'Single color words, no grammar: only the seven beginner colors.',
+    focus: 'beginner colors: red, orange, yellow, green, blue, black, white',
     questions: fromQuiz(colorQuestions),
     sources: ['starter/lesson-1/colorQuestions.ts'],
   },
   'color-mixing': {
     topicType: 'vocabulary',
-    level: 1,
-    levelWhy: 'The same color words, matched to colors.',
-    focus: 'color words',
+    level: 2,
+    levelWhy: 'Starts with the beginner colors, then adds purple, pink, brown, gray and cyan.',
+    focus: 'beginner and more color words',
     words: COLORS.map((color) => ({ en: color })),
     sources: ['starter/lessonState.ts (COLORS)'],
   },
@@ -130,7 +130,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
       })),
       { en: WELCOME.en, th: WELCOME.th, emoji: '😊', note: 'friends reply to Thank you (heard, not chosen)' },
     ],
-    sources: ['starter/lesson-3/visits.ts'],
+    sources: ['starter/lesson-2/visits.ts'],
   },
   'i-and-you': { topicType: 'grammar', level: 2, levelWhy: 'First sentence pattern: I am / you are.', focus: 'I / you, I am / you are', sources: [] },
   animals: {
@@ -152,7 +152,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
         note: 'food',
       })),
     ],
-    sources: ['starter/lesson-4/animals.ts'],
+    sources: ['starter/lesson-3/animals.ts'],
   },
 
   // 🐘 Chiang Mai
@@ -167,7 +167,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
       emoji: food.emoji,
       note: `${food.article} ${food.name} · ${food.plural}`,
     })),
-    sources: ['chiang-mai/lesson-1/market.ts'],
+    sources: ['chiang-mai/lesson-2/market.ts'],
   },
   clothing: {
     topicType: 'vocabulary',
@@ -179,7 +179,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
       ...CLOTHING_COLORS.map((color) => ({ en: color, th: COLOR_INFO[color].thai, note: 'color' })),
       ...Object.values(SUITCASE_ITEMS).map((item) => ({ en: item.name, th: item.thai, emoji: item.emoji, note: 'suitcase' })),
     ],
-    sources: ['chiang-mai/lesson-2/clothes.ts'],
+    sources: ['chiang-mai/lesson-3/clothes.ts'],
   },
   'body-parts': {
     topicType: 'vocabulary',
@@ -187,7 +187,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'Body words with numbers and singular / plural (two eyes, one nose).',
     focus: 'body parts, singular / plural',
     words: Object.values(PART_INFO).map((part) => ({ en: part.singular, th: part.thai, note: `plural: ${part.plural}` })),
-    sources: ['chiang-mai/lesson-3/body.ts'],
+    sources: ['starter/lesson-5/body.ts'],
   },
   'family-members': {
     topicType: 'vocabulary',

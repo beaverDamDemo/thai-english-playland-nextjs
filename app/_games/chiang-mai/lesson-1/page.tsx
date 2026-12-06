@@ -1,5 +1,5 @@
-import FoodMarket from './FoodMarket';
+import ColorMergeGarden from './ColorMergeGarden';
 
 export default function Page() {
-  return <FoodMarket />;
+  return <ColorMergeGarden />;
 }

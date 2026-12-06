@@ -14,8 +14,8 @@
     <g id="part-yellow" data-color-word="yellow">
       <path d="M575 600 Q770 690 700 960 Q620 950 580 840 Q560 720 575 600 Z" fill="#ffd23f"/>
     </g>
-    <g id="part-brown" data-color-word="brown">
-      <path d="M90 990 Q500 930 950 1000 L950 1065 Q500 1000 90 1060 Z" fill="#8a5a33"/>
+    <g id="part-black" data-color-word="black">
+      <path d="M90 990 Q500 930 950 1000 L950 1065 Q500 1000 90 1060 Z" fill="#3a3a3a"/>
       <path d="M760 975 q60 -60 70 -140" fill="none"/>
     </g>
     <g id="part-green" data-color-word="green">

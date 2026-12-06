@@ -9,16 +9,15 @@
 // - Use 4–6 different colour words, each with at least two questions whose answer is
 //   exactly that word (see colorQuestions.ts), so every visit is about the same length.
 
+// Starter keeps to the seven beginner colours. Purple, pink, brown and gray are taught
+// later, in Chiang Mai's Color Mixing lesson.
 export const COLOR_WORDS = [
   'red',
   'orange',
   'yellow',
   'green',
   'blue',
-  'purple',
-  'pink',
-  'brown',
-  'gray',
+  'black',
   'white',
 ] as const;
 
@@ -31,10 +30,7 @@ export const COLOR_SWATCH: Record<ColorWord, string> = {
   yellow: '#ffd23f',
   green: '#4caf50',
   blue: '#3a8ee8',
-  purple: '#9b59d0',
-  pink: '#f48fb1',
-  brown: '#8a5a33',
-  gray: '#9aa3ad',
+  black: '#2a2a2a',
   white: '#ffffff',
 };
 

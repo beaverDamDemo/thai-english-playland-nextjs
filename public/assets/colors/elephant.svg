@@ -17,20 +17,20 @@
       <path d="M1000 960 q22 -40 0 -70 q-22 30 0 70 Z" fill="#3aa7e8"/>
       <path d="M925 800 q18 -32 0 -56 q-18 24 0 56 Z" fill="#3aa7e8"/>
     </g>
-    <g id="part-gray" data-color-word="gray">
+    <g id="part-white-body" data-color-word="white">
       <path d="M200 900 q-60 40 -40 110" fill="none"/>
-      <rect x="270" y="1030" width="100" height="230" rx="45" fill="#9aa3ad"/>
-      <rect x="390" y="1050" width="100" height="215" rx="45" fill="#9aa3ad"/>
-      <ellipse cx="470" cy="930" rx="280" ry="220" fill="#9aa3ad"/>
-      <rect x="540" y="1050" width="100" height="215" rx="45" fill="#9aa3ad"/>
-      <rect x="650" y="1030" width="100" height="230" rx="45" fill="#9aa3ad"/>
-      <circle cx="720" cy="720" r="200" fill="#9aa3ad"/>
-      <path d="M860 760 Q930 860 915 990 Q910 1060 960 1050 Q1010 1040 990 990 Q975 965 955 990 Q960 870 840 840 Z" fill="#9aa3ad"/>
-      <ellipse cx="575" cy="730" rx="140" ry="180" fill="#9aa3ad"/>
+      <rect x="270" y="1030" width="100" height="230" rx="45" fill="#f4f1ea"/>
+      <rect x="390" y="1050" width="100" height="215" rx="45" fill="#f4f1ea"/>
+      <ellipse cx="470" cy="930" rx="280" ry="220" fill="#f4f1ea"/>
+      <rect x="540" y="1050" width="100" height="215" rx="45" fill="#f4f1ea"/>
+      <rect x="650" y="1030" width="100" height="230" rx="45" fill="#f4f1ea"/>
+      <circle cx="720" cy="720" r="200" fill="#f4f1ea"/>
+      <path d="M860 760 Q930 860 915 990 Q910 1060 960 1050 Q1010 1040 990 990 Q975 965 955 990 Q960 870 840 840 Z" fill="#f4f1ea"/>
+      <ellipse cx="575" cy="730" rx="140" ry="180" fill="#f4f1ea"/>
     </g>
-    <g id="part-pink" data-color-word="pink">
-      <ellipse cx="580" cy="735" rx="90" ry="125" fill="#f6a5c0"/>
-      <circle cx="800" cy="790" r="32" fill="#f6a5c0"/>
+    <g id="part-red" data-color-word="red">
+      <ellipse cx="580" cy="735" rx="90" ry="125" fill="#f05a4f"/>
+      <circle cx="800" cy="790" r="32" fill="#f05a4f"/>
     </g>
     <g id="part-white" data-color-word="white">
       <path d="M150 400 a60 60 0 0 1 100 -50 a75 75 0 0 1 140 20 a55 55 0 0 1 20 105 h-240 a55 55 0 0 1 -20 -75 Z" fill="#ffffff"/>

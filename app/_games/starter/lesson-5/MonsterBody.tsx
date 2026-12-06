@@ -178,7 +178,7 @@ function MonsterBodyContent() {
   return (
     <main className={styles.page}>
       <header className={lessonHeaderStyles.header} data-game="starter">
-        <Link href="/zones/chiang-mai" className={lessonHeaderStyles.back}>
+        <Link href="/zones/starter" className={lessonHeaderStyles.back}>
           <Image
             src="/assets/tinified/back.png"
             alt="Back"
@@ -317,7 +317,7 @@ function MonsterBodyContent() {
               </button>
             ) : null}
             {lessonComplete ? (
-              <Link href="/zones/chiang-mai" className={styles.nextButton}>
+              <Link href="/zones/starter" className={styles.nextButton}>
                 All done! · กลับไปหน้าบทเรียน
               </Link>
             ) : null}

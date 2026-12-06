@@ -1,5 +1,5 @@
-import MonsterBody from './MonsterBody';
+import DressUpBuddy from './DressUpBuddy';
 
 export default function Page() {
-  return <MonsterBody />;
+  return <DressUpBuddy />;
 }

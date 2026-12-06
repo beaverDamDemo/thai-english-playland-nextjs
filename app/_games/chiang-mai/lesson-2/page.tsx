@@ -1,5 +1,5 @@
-import DressUpBuddy from './DressUpBuddy';
+import FoodMarket from './FoodMarket';
 
 export default function Page() {
-  return <DressUpBuddy />;
+  return <FoodMarket />;
 }

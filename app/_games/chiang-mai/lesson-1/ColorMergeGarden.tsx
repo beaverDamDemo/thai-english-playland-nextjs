@@ -215,7 +215,7 @@ function ColorMergeGardenContent() {
   return (
     <main className={styles.page} data-level={level}>
       <header className={lessonHeaderStyles.header} data-game="starter">
-        <Link href="/zones/starter" className={lessonHeaderStyles.back}>
+        <Link href="/zones/chiang-mai" className={lessonHeaderStyles.back}>
           <Image
             src="/assets/tinified/back.png"
             alt="Back"
@@ -337,7 +337,7 @@ function ColorMergeGardenContent() {
                   <br />
                   <span lang="th">จบบทเรียนแล้ว! คุณจับคู่ครบทุกสี</span>
                 </p>
-                <Link href="/zones/starter" className={styles.mergeButton}>
+                <Link href="/zones/chiang-mai" className={styles.mergeButton}>
                   Back to lessons / <span lang="th">กลับไปหน้าบทเรียน</span>
                 </Link>
               </>

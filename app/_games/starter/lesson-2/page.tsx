@@ -1,5 +1,5 @@
-import ColorMergeGarden from './ColorMergeGarden';
+import KnockKnock from './KnockKnock';
 
 export default function Page() {
-  return <ColorMergeGarden />;
+  return <KnockKnock />;
 }

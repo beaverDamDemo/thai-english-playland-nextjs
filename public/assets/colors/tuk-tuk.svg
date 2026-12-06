@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1536">
   <!-- Colors lesson picture. Each <g data-color-word> is greyed out and coloured in when
        that colour is answered; groups without it (outline details) always stay visible.
-       A colour may have more than one group (gray: road, then hubcaps over the tyres). -->
+       A colour may have more than one group (white: road lines and clouds, then hubcaps over the tyres). -->
   <g stroke="#1d1d1d" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
-    <g id="part-gray-road" data-color-word="gray">
-      <rect x="30" y="1150" width="964" height="90" rx="30" fill="#9aa3ad"/>
+    <g id="part-black-road" data-color-word="black">
+      <rect x="30" y="1150" width="964" height="90" rx="30" fill="#3a3a3a"/>
     </g>
     <g id="part-white" data-color-word="white">
       <rect x="110" y="1183" width="120" height="24" rx="12" fill="#ffffff"/>
@@ -33,9 +33,9 @@
       <circle cx="310" cy="1095" r="88" fill="#1d1d1d"/>
       <circle cx="760" cy="1095" r="88" fill="#1d1d1d"/>
     </g>
-    <g id="part-gray-wheels" data-color-word="gray">
-      <circle cx="310" cy="1095" r="40" fill="#c3c9d0"/>
-      <circle cx="760" cy="1095" r="40" fill="#c3c9d0"/>
+    <g id="part-white-hubcaps" data-color-word="white">
+      <circle cx="310" cy="1095" r="40" fill="#ffffff"/>
+      <circle cx="760" cy="1095" r="40" fill="#ffffff"/>
     </g>
   </g>
 </svg>
