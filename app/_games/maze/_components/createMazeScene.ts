@@ -1,19 +1,11 @@
-import { BaseMazeScene, MazeSceneConfig } from './BaseMazeScene';
-import { getLessonConfig } from '../lessonMapConfig';
+import { BaseMazeScene, type MazeSceneConfig } from './BaseMazeScene';
+import { MAZE_COLUMNS } from '../mazeThemes';
 
-export function createMazeScene(lessonNumber: number) {
-  const lessonConfig = getLessonConfig(lessonNumber);
-  if (!lessonConfig) {
-    throw new Error(`Lesson ${lessonNumber} config not found`);
-  }
-
+/** The one maze every maze lesson uses. Its look comes from the registry (see MazeLessonPage). */
+export function createMazeScene() {
   const config: MazeSceneConfig = {
     sceneKey: 'MazeScene',
-    backgroundColor: lessonConfig.color,
-    defaultThemeColor: lessonConfig.color,
-    tile: lessonConfig.tile,
-    columns: lessonConfig.columns,
-    theme: lessonConfig.theme,
+    columns: MAZE_COLUMNS,
   };
 
   return class MazeScene extends BaseMazeScene {

@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import type { ComponentType, FC } from 'react';
-import { getLessonConfig, getBackgroundGradient } from '../lessonMapConfig';
+import { getMazeTheme, MAZE_COLUMNS, randomMazeTheme, type MazeThemeId } from '../mazeThemes';
 
 const MazePageComponent = dynamic(() => import('./MazePageComponent'), {
   ssr: false,
@@ -16,64 +16,70 @@ type QuizComponent = ComponentType<{
 }>;
 
 type Props = {
+  /** Lesson number within its zone (used for the legacy unlock counter). */
   lessonNumber: number;
+  lessonTitle: string;
   Quiz: QuizComponent;
-  lessonTitleOverride?: string;
-  returnHref?: string;
-  returnLabel?: string;
+  returnHref: string;
+  returnLabel: string;
 };
 
-const MazeLessonPage: FC<Props> = ({
-  lessonNumber,
-  Quiz,
-  lessonTitleOverride,
-  returnHref = '/zones/chiang-mai',
-  returnLabel = 'Return to Map',
-}) => {
+/**
+ * A quiz lesson played on the shared maze. The maze opens in a random theme; the 🎲 button
+ * on the maze swaps it for another one without restarting.
+ */
+const MazeLessonPage: FC<Props> = ({ lessonNumber, lessonTitle, Quiz, returnHref, returnLabel }) => {
   const [Scene, setScene] = useState<unknown>(null);
+  const [themeId, setThemeId] = useState<MazeThemeId>(() => randomMazeTheme());
 
   useEffect(() => {
     let mounted = true;
     import('./createMazeScene').then((m) => {
-      if (mounted) setScene(() => m.createMazeScene(lessonNumber));
+      if (mounted) setScene(() => m.createMazeScene());
     });
     return () => {
       mounted = false;
     };
-  }, [lessonNumber]);
-
-  const lessonConfig = getLessonConfig(lessonNumber);
-  if (!lessonConfig) return <div>Loading...</div>;
-
-  const {
-    color: themeColor,
-    colorDark: themeColorDark,
-    title: configuredLessonTitle,
-    columns,
-    theme,
-  } = lessonConfig;
-  const lessonTitle = lessonTitleOverride ?? configuredLessonTitle;
-  const backgroundGradient = getBackgroundGradient(themeColor, themeColorDark, theme);
+  }, []);
 
   if (!Scene) return <div>Loading...</div>;
 
-  const QuizWrapper: ComponentType<Record<string, unknown>> = (props) => (
-    <Quiz onComplete={() => {}} primaryColor={themeColor} {...props} />
-  );
+  const theme = getMazeTheme(themeId);
 
   return (
     <MazePageComponent
       MazeScene={Scene}
-      Quiz={QuizWrapper}
+      Quiz={Quiz as unknown as ComponentType<Record<string, unknown>>}
       lessonNumber={lessonNumber}
       lessonTitle={lessonTitle}
-      themeColor={themeColor}
-      themeColorDark={themeColorDark}
-      backgroundGradient={backgroundGradient}
-      columns={columns}
+      themeColor={theme.color}
+      themeColorDark={theme.colorDark}
+      backgroundGradient={theme.pageGradient}
+      columns={MAZE_COLUMNS}
       backHref={returnHref}
       returnHref={returnHref}
       returnLabel={returnLabel}
+      mazeTheme={themeId}
+      mazeControl={
+        <button
+          type="button"
+          onClick={() => setThemeId((current) => randomMazeTheme(current))}
+          title="Change how the maze looks"
+          style={{
+            padding: '4px 10px',
+            borderRadius: '999px',
+            border: '2px solid rgba(255, 255, 255, 0.85)',
+            backgroundColor: theme.colorDark,
+            color: '#fff',
+            fontSize: '14px',
+            fontWeight: 700,
+            cursor: 'pointer',
+            boxShadow: '0 2px 6px rgba(0, 0, 0, 0.35)',
+          }}
+        >
+          🎲 {theme.emoji} {theme.name}
+        </button>
+      }
     />
   );
 };

@@ -1,0 +1,397 @@
+/* Pattaya lesson 4: Places and Directions — a town map you find your way around. */
+
+.page {
+  min-height: 100vh;
+  padding: 8px 8px 72px;
+  background: linear-gradient(180deg, #0b2235 0%, #0f3048 40%, #123a55 100%);
+  color: #e8f1f8;
+  display: flex;
+  flex-direction: column;
+}
+
+.container {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hud {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.chip {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #e3f0fa;
+}
+
+/* ── Question ── */
+
+.questionPanel {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #ffd166;
+}
+
+.questionText {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.35;
+}
+
+.questionThai {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #bcd8ec;
+}
+
+.hint {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: #9fc3dc;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.option {
+  text-align: left;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #fff;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
+}
+
+.option:hover:not(:disabled) {
+  background: rgba(255, 209, 102, 0.25);
+  transform: translateY(-1px);
+}
+
+.option:disabled {
+  cursor: default;
+}
+
+.optionRight {
+  background: #2e9e5b;
+  border-color: #7ee2a5;
+}
+
+.optionWrong {
+  background: #c0392b;
+  border-color: #ff9a8f;
+}
+
+.optionDim {
+  opacity: 0.45;
+}
+
+.feedbackRight,
+.feedbackWrong {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.feedbackRight {
+  background: rgba(46, 158, 91, 0.25);
+  border: 1px solid #7ee2a5;
+  color: #d8ffe6;
+}
+
+.feedbackWrong {
+  background: #fff4e5;
+  border: 1px solid #ffb74d;
+  color: #5d3a00;
+}
+
+.nextBtn {
+  align-self: flex-end;
+  padding: 8px 18px;
+}
+
+/* ── Map ── */
+
+.map {
+  position: relative;
+  /* As big as fits: never wider than the column, never taller than the screen allows. */
+  width: min(100%, calc((100vh - 230px) / 1.45));
+  min-width: 300px;
+  max-width: 100%;
+  aspect-ratio: 100 / 145;
+  margin: 0 auto;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.mapArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.building {
+  position: absolute;
+  width: 20%;
+  height: 10%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px 3px;
+  background: #fffdf6;
+  border: 2px solid #c9b98f;
+  border-top: 5px solid #e2725b;
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+  color: #2f3a45;
+  cursor: pointer;
+  font: inherit;
+  transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s;
+}
+
+.building:hover:not(:disabled) {
+  transform: translate(-50%, -50%) scale(1.06);
+  box-shadow: 0 0 0 3px #ffd166, 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+
+.building:disabled {
+  cursor: default;
+}
+
+.buildingEmoji {
+  font-size: clamp(14px, 4.2vw, 22px);
+  line-height: 1;
+}
+
+.buildingName {
+  font-size: clamp(9px, 2.5vw, 12px);
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+}
+
+/* The beach at the end of the road: a sign on the sand, not a building. */
+.beachSpot {
+  width: 24%;
+  height: 8%;
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid #f2b84b;
+  border-radius: 999px;
+}
+
+.fromBuilding {
+  border-color: #ffb300;
+  border-style: dashed;
+  box-shadow: 0 0 0 3px rgba(255, 179, 0, 0.45);
+}
+
+.askBuilding {
+  animation: ask 1s ease-in-out infinite;
+  border-color: #ffb300;
+}
+
+@keyframes ask {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px rgba(255, 209, 102, 0.9);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(255, 209, 102, 0.35);
+  }
+}
+
+.askBadge {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffb300;
+  color: #3b2a00;
+  font-weight: 900;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.rightBuilding {
+  border-color: #2e9e5b;
+  box-shadow: 0 0 0 4px rgba(46, 158, 91, 0.7);
+  background: #eafff1;
+}
+
+.wrongBuilding {
+  border-color: #c0392b;
+  background: #ffecea;
+  animation: shake 0.4s ease-in-out;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translate(-50%, -50%);
+  }
+  25% {
+    transform: translate(calc(-50% - 4px), -50%);
+  }
+  75% {
+    transform: translate(calc(-50% + 4px), -50%);
+  }
+}
+
+/* ── Walker ── */
+
+.walker {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ff7a1a;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.walkerArrow {
+  position: absolute;
+  left: 50%;
+  top: -11px;
+  transform: translateX(-50%);
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+  border-bottom: 9px solid #ff7a1a;
+}
+
+.side {
+  position: absolute;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 15px;
+  text-align: center;
+  color: #fff;
+}
+
+.sideLeft {
+  left: -19px;
+  background: #1e88e5;
+}
+
+.sideRight {
+  right: -19px;
+  background: #8e24aa;
+}
+
+/* ── End screen ── */
+
+.endPanel {
+  background: linear-gradient(180deg, rgba(20, 50, 75, 0.95), rgba(10, 30, 50, 0.95));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 18px;
+  padding: 28px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.endIcon {
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.endTitle {
+  margin: 0;
+  font-size: 1.7rem;
+  color: #ffd166;
+}
+
+.endText {
+  margin: 0;
+  font-size: 1.05rem;
+  color: #d4e8f8;
+  line-height: 1.4;
+}
+
+.btnRow {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.btn {
+  background: linear-gradient(135deg, #ffd166 0%, #ffb833 100%);
+  color: #1a2a3a;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 22px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+  box-shadow: 0 4px 12px rgba(255, 180, 80, 0.4);
+  transition: filter 0.2s, transform 0.2s;
+}
+
+.btn:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.btnSecondary {
+  background: rgba(255, 255, 255, 0.12);
+  color: #d4e8f8;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: none;
+}

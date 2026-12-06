@@ -1,14 +1,16 @@
 import * as Phaser from 'phaser';
+import { getMazeTheme, type MazeThemeId } from '../mazeThemes';
+import { drawThemeBoard, ensureThemeTextures, THEME_SCENE_STYLE } from './mazeThemeArt';
 
 export interface MazeSceneConfig {
   sceneKey: string;
-  backgroundColor: string;
-  defaultThemeColor: string;
-  tile?: string;
   columns?: number;
-  /** 'beach': sandbars across the sea, crabs and a beach umbrella, all drawn in code. */
-  theme?: 'beach';
 }
+
+/** Registry key the page sets to switch the maze's look; the scene redraws when it changes. */
+export const MAZE_THEME_REGISTRY_KEY = 'mazeTheme';
+
+const DEPTH = { board: 0, pieces: 3, player: 5, ui: 10 } as const;
 
 export class BaseMazeScene extends Phaser.Scene {
   // Common fields
@@ -50,6 +52,13 @@ export class BaseMazeScene extends Phaser.Scene {
 
   protected config: MazeSceneConfig;
 
+  /** Current look of the maze, and what was drawn for it (removed when the theme changes). */
+  theme!: MazeThemeId;
+  themeObjects: Phaser.GameObjects.GameObject[] = [];
+  goalPulse: Phaser.Tweens.Tween | null = null;
+  /** Repaints the arrow buttons in the current theme colour. */
+  paintButtons: Array<(pressed: boolean) => void> = [];
+
   constructor(config: MazeSceneConfig) {
     super(config.sceneKey);
     this.config = config;
@@ -64,11 +73,6 @@ export class BaseMazeScene extends Phaser.Scene {
         frameHeight: 48,
       },
     );
-    if (this.config.theme !== 'beach') {
-      this.load.image('goal', '/assets/maze/star.png');
-      this.load.image('wall', this.config.tile || '/assets/maze/block.png');
-      this.load.image('enemy', '/assets/tinified/little-menace.png');
-    }
     this.load.image(
       'bullet',
       '/assets/maze/bullet.png',
@@ -81,6 +85,9 @@ export class BaseMazeScene extends Phaser.Scene {
     const gameWidth = Number(this.sys.game.config.width);
     this.tileSize = gameWidth / cols;
     this.walkSpeed = 70;
+    this.themeObjects = [];
+    this.paintButtons = [];
+    this.goalPulse = null;
 
     // Get maxMoves from registry (set by React component)
     this.maxMoves = this.registry.get('maxMoves') ?? 5;
@@ -89,32 +96,13 @@ export class BaseMazeScene extends Phaser.Scene {
     this.onWin = this.registry.get('onWin') || (() => { });
     this.addMoreMoves =
       this.registry.get('addMoreMoves') || (() => { });
-    const themeColor = this.registry.get('themeColor') || this.config.defaultThemeColor;
+    this.theme = (this.registry.get(MAZE_THEME_REGISTRY_KEY) as MazeThemeId | undefined) ?? 'beach';
+    ensureThemeTextures(this, this.theme);
 
-    this.cameras.main.setBackgroundColor(this.config.backgroundColor);
     this.maze = this.generateMaze(rows, cols);
 
     // Allow subclasses to modify maze
     this.customizeMaze(this.maze, rows, cols);
-
-    const beach = this.config.theme === 'beach';
-    if (beach) {
-      this.cameras.main.setBackgroundColor('#f2d9a2');
-      this.drawBeach(rows, cols);
-      this.makeBeachTextures();
-    } else {
-      // Walls
-      for (let y = 0; y < rows; y++) {
-        for (let x = 0; x < cols; x++) {
-          if (this.maze[y][x] === 1) {
-            this.add
-              .image(x * this.tileSize, y * this.tileSize, 'wall')
-              .setOrigin(0)
-              .setDisplaySize(this.tileSize, this.tileSize);
-          }
-        }
-      }
-    }
 
     // Player
     this.gridX = 1;
@@ -129,52 +117,31 @@ export class BaseMazeScene extends Phaser.Scene {
         4,
       )
       .setOrigin(0)
-      .setDisplaySize(this.tileSize, this.tileSize);
+      .setDisplaySize(this.tileSize, this.tileSize)
+      .setDepth(DEPTH.player);
 
-    // Goal
+    // Goal, centred on its cell so it can pulse in place.
     this.goal = this.add
-      .sprite(this.goalX * this.tileSize, this.goalY * this.tileSize, 'goal')
-      .setOrigin(0)
-      .setDisplaySize(this.tileSize, this.tileSize);
-    if (beach) {
-      // Centre the umbrella so it can pulse in place.
-      this.goal
-        .setOrigin(0.5)
-        .setPosition((this.goalX + 0.5) * this.tileSize, (this.goalY + 0.5) * this.tileSize);
-      this.tweens.add({
-        targets: this.goal,
-        scaleX: this.goal.scaleX * 1.15,
-        scaleY: this.goal.scaleY * 1.15,
-        duration: 700,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.InOut',
-      });
-    }
+      .sprite((this.goalX + 0.5) * this.tileSize, (this.goalY + 0.5) * this.tileSize, `goal-${this.theme}`)
+      .setOrigin(0.5)
+      .setDepth(DEPTH.pieces);
 
     this.winText = this.add
       .text(100, 200, 'YOU WIN!', { fontSize: '32px', color: '#fff' })
-      .setVisible(false);
+      .setVisible(false)
+      .setDepth(DEPTH.ui);
 
     // Display moves remaining
     this.movesText = this.add
-      .text(
-        beach ? 6 : 10,
-        beach ? 5 : 10,
-        `Moves: ${this.movesRemaining}/${this.maxMoves}`,
-        beach
-          ? {
-            fontFamily: 'Arial, sans-serif',
-            fontSize: '16px',
-            fontStyle: 'bold',
-            color: '#ffffff',
-            backgroundColor: 'rgba(8, 72, 102, 0.85)',
-            padding: { x: 8, y: 3 },
-          }
-          : { fontSize: '18px', color: '#fff' },
-      )
+      .text(6, 5, `Moves: ${this.movesRemaining}/${this.maxMoves}`, {
+        fontFamily: 'Arial, sans-serif',
+        fontSize: '16px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+        padding: { x: 8, y: 3 },
+      })
       .setOrigin(0)
-      .setDepth(10);
+      .setDepth(DEPTH.ui);
 
     // Animations
     this.anims.create({
@@ -201,9 +168,10 @@ export class BaseMazeScene extends Phaser.Scene {
       const ey = Phaser.Math.Between(2, rows - 3);
       if (this.maze[ey][ex] === 0 && !(ex === 1 && ey === 1)) {
         const enemy = this.enemies
-          .create(ex * this.tileSize, ey * this.tileSize, 'enemy')
+          .create(ex * this.tileSize, ey * this.tileSize, `enemy-${this.theme}`)
           .setOrigin(0)
-          .setDisplaySize(this.tileSize, this.tileSize) as Phaser.GameObjects.Sprite & { gridX?: number; gridY?: number; };
+          .setDisplaySize(this.tileSize, this.tileSize)
+          .setDepth(DEPTH.pieces) as Phaser.GameObjects.Sprite & { gridX?: number; gridY?: number; };
         enemy.gridX = ex;
         enemy.gridY = ey;
       }
@@ -242,26 +210,85 @@ export class BaseMazeScene extends Phaser.Scene {
     );
 
     // Mobile controls
-    this.createMobileControls(themeColor);
+    this.createMobileControls();
 
     // Keyboard controls
     this.setupKeyboardControls();
+
+    // Board, pictures and colours for the current theme.
+    this.applyTheme(this.theme);
+    const onThemeChange = (_parent: unknown, value: MazeThemeId) => this.applyTheme(value);
+    this.registry.events.on(`changedata-${MAZE_THEME_REGISTRY_KEY}`, onThemeChange);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.registry.events.off(`changedata-${MAZE_THEME_REGISTRY_KEY}`, onThemeChange);
+    });
   }
 
-  protected createMobileControls(themeColor: string) {
+  /** Draws the maze in a theme. Keeps the maze, the player, the enemies and the moves. */
+  applyTheme(theme: MazeThemeId) {
+    this.theme = theme;
+    ensureThemeTextures(this, theme);
+
+    for (const obj of this.themeObjects) {
+      this.tweens.killTweensOf(obj);
+      obj.destroy();
+    }
+    this.themeObjects = drawThemeBoard(this, theme, {
+      maze: this.maze,
+      rows: this.maze.length,
+      cols: this.maze[0].length,
+      t: this.tileSize,
+      canvasHeight: Number(this.sys.game.config.height),
+    });
+    for (const obj of this.themeObjects) (obj as Phaser.GameObjects.Graphics).setDepth(DEPTH.board);
+
+    const style = THEME_SCENE_STYLE[theme];
+    this.cameras.main.setBackgroundColor(style.cameraBg);
+    this.movesText.setBackgroundColor(style.labelBg);
+
+    for (const child of this.enemies.getChildren()) {
+      (child as Phaser.GameObjects.Sprite)
+        .setTexture(`enemy-${theme}`)
+        .setDisplaySize(this.tileSize, this.tileSize);
+    }
+
+    this.goalPulse?.stop();
+    this.goal.setTexture(`goal-${theme}`).setDisplaySize(this.tileSize, this.tileSize);
+    this.goalPulse = this.tweens.add({
+      targets: this.goal,
+      scaleX: this.goal.scaleX * 1.15,
+      scaleY: this.goal.scaleY * 1.15,
+      duration: 700,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.InOut',
+    });
+
+    for (const paint of this.paintButtons) paint(false);
+  }
+
+  protected createMobileControls() {
     const centerX = Number(this.sys.game.config.width) / 2;
     const mazeHeight = 21 * this.tileSize;
     const baseY = mazeHeight + 80;
     const btnSize = 60;
+    const buttonColor = (pressed: boolean) => {
+      const color = Phaser.Display.Color.HexStringToColor(getMazeTheme(this.theme).color);
+      return pressed ? color.darken(30).color : color.color;
+    };
 
     // Helper to create styled button
     const createButton = (x: number, y: number, direction: 'up' | 'down' | 'left' | 'right') => {
-      const container = this.add.container(x, y);
+      const container = this.add.container(x, y).setDepth(DEPTH.ui);
       const bg = this.add.graphics();
-      bg.fillStyle(Phaser.Display.Color.HexStringToColor(themeColor).color, 1);
-      bg.fillRoundedRect(-btnSize / 2, -btnSize / 2, btnSize, btnSize, 12);
-      bg.lineStyle(3, 0xffffff, 0.3);
-      bg.strokeRoundedRect(-btnSize / 2, -btnSize / 2, btnSize, btnSize, 12);
+      const paint = (pressed: boolean) => {
+        bg.clear();
+        bg.fillStyle(buttonColor(pressed), 1);
+        bg.fillRoundedRect(-btnSize / 2, -btnSize / 2, btnSize, btnSize, 12);
+        bg.lineStyle(3, 0xffffff, 0.3);
+        bg.strokeRoundedRect(-btnSize / 2, -btnSize / 2, btnSize, btnSize, 12);
+      };
+      this.paintButtons.push(paint);
       container.add(bg);
 
       const arrow = this.add.graphics();
@@ -301,27 +328,9 @@ export class BaseMazeScene extends Phaser.Scene {
 
       container.setSize(btnSize, btnSize);
       container.setInteractive({ useHandCursor: true });
-      container.on('pointerdown', () => {
-        bg.clear();
-        bg.fillStyle(Phaser.Display.Color.ValueToColor(Phaser.Display.Color.HexStringToColor(themeColor).color).darken(30).color, 1);
-        bg.fillRoundedRect(-btnSize / 2, -btnSize / 2, btnSize, btnSize, 12);
-        bg.lineStyle(3, 0xffffff, 0.3);
-        bg.strokeRoundedRect(-btnSize / 2, -btnSize / 2, btnSize, btnSize, 12);
-      });
-      container.on('pointerup', () => {
-        bg.clear();
-        bg.fillStyle(Phaser.Display.Color.HexStringToColor(themeColor).color, 1);
-        bg.fillRoundedRect(-btnSize / 2, -btnSize / 2, btnSize, btnSize, 12);
-        bg.lineStyle(3, 0xffffff, 0.3);
-        bg.strokeRoundedRect(-btnSize / 2, -btnSize / 2, btnSize, btnSize, 12);
-      });
-      container.on('pointerout', () => {
-        bg.clear();
-        bg.fillStyle(Phaser.Display.Color.HexStringToColor(themeColor).color, 1);
-        bg.fillRoundedRect(-btnSize / 2, -btnSize / 2, btnSize, btnSize, 12);
-        bg.lineStyle(3, 0xffffff, 0.3);
-        bg.strokeRoundedRect(-btnSize / 2, -btnSize / 2, btnSize, btnSize, 12);
-      });
+      container.on('pointerdown', () => paint(true));
+      container.on('pointerup', () => paint(false));
+      container.on('pointerout', () => paint(false));
 
       return container;
     };
@@ -329,6 +338,7 @@ export class BaseMazeScene extends Phaser.Scene {
     this.fireBtn = this.add
       .text(centerX + 150, baseY, '🔥', { fontSize: '64px' })
       .setOrigin(0.5)
+      .setDepth(DEPTH.ui)
       .setInteractive();
     this.fireBtn.on('pointerdown', () => this.fireWeapon());
 
@@ -398,7 +408,8 @@ export class BaseMazeScene extends Phaser.Scene {
         'bullet',
       )
       .setOrigin(0)
-      .setDisplaySize(this.tileSize / 2, this.tileSize / 2);
+      .setDisplaySize(this.tileSize / 2, this.tileSize / 2)
+      .setDepth(DEPTH.pieces);
     (bullet.body as Phaser.Physics.Arcade.Body).setAllowGravity(false);
     (bullet.body as Phaser.Physics.Arcade.Body).setSize(
       this.tileSize / 2,
@@ -521,169 +532,6 @@ export class BaseMazeScene extends Phaser.Scene {
     this.movesRemaining += newMoves;
     this.maxMoves += newMoves;
     this.movesText.setText(`Moves: ${this.movesRemaining}/${this.maxMoves}`);
-  }
-
-  /** Beach theme: the maze walls are open sea and the paths are sandbars with a foamy edge. */
-  protected drawBeach(rows: number, cols: number) {
-    const t = this.tileSize;
-    const width = cols * t;
-    const height = rows * t;
-    const isWall = (x: number, y: number) => this.maze[y]?.[x] !== 0;
-    const sea = this.add.graphics();
-
-    // Sea, a little deeper toward the bottom.
-    const shallow = Phaser.Display.Color.ValueToColor(0x46c4e0);
-    const deep = Phaser.Display.Color.ValueToColor(0x1683b3);
-    const bands = 14;
-    for (let i = 0; i < bands; i++) {
-      const c = Phaser.Display.Color.Interpolate.ColorWithColor(shallow, deep, bands - 1, i);
-      sea.fillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b), 1);
-      sea.fillRect(0, (i * height) / bands, width, height / bands + 1);
-    }
-
-    // Rocks poking out of the water, away from the start and the goal.
-    for (let y = 1; y < rows - 1; y++) {
-      for (let x = 1; x < cols - 1; x++) {
-        if (!isWall(x, y) || Math.random() > 0.06) continue;
-        const cx = (x + 0.5) * t;
-        const cy = (y + 0.55) * t;
-        sea.fillStyle(0xffffff, 0.35);
-        sea.fillEllipse(cx, cy + t * 0.12, t * 0.78, t * 0.42);
-        sea.fillStyle(0x6d7b83, 1);
-        sea.fillEllipse(cx, cy, t * 0.58, t * 0.4);
-        sea.fillStyle(0x9aa8ae, 1);
-        sea.fillEllipse(cx - t * 0.08, cy - t * 0.06, t * 0.3, t * 0.18);
-      }
-    }
-
-    // Foam, then wet sand, then dry sand: the overlap gives each sandbar a soft shoreline.
-    const sand = this.add.graphics();
-    const forPaths = (draw: (x: number, y: number) => void) => {
-      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!isWall(x, y)) draw(x, y);
-    };
-    // Each layer: a rounded square per cell, plus a bridge to the next cell so the joins
-    // stay straight and only the outer corners are rounded.
-    const layer = (grow: number, radius: number, color: number, alpha: number) => {
-      sand.fillStyle(color, alpha);
-      forPaths((x, y) => {
-        sand.fillRoundedRect(x * t - grow, y * t - grow, t + grow * 2, t + grow * 2, radius);
-        if (!isWall(x + 1, y)) sand.fillRect(x * t + t / 2, y * t - grow, t, t + grow * 2);
-        if (!isWall(x, y + 1)) sand.fillRect(x * t - grow, y * t + t / 2, t + grow * 2, t);
-      });
-    };
-    layer(4, 9, 0xeefbff, 1);
-    layer(1.5, 6, 0xcfa965, 1);
-    layer(-1, 4, 0xf4dfaa, 1);
-
-    // Grains of sand and the odd shell.
-    forPaths((x, y) => {
-      for (let i = 0; i < 4; i++) {
-        sand.fillStyle(0xd9bd82, 0.9);
-        sand.fillCircle(x * t + 3 + Math.random() * (t - 6), y * t + 3 + Math.random() * (t - 6), 1);
-      }
-      const nearEnds = (x <= 2 && y <= 2) || (x >= cols - 3 && y >= rows - 3);
-      if (!nearEnds && Math.random() < 0.07) {
-        const sx = x * t + t * (0.3 + Math.random() * 0.4);
-        const sy = y * t + t * (0.3 + Math.random() * 0.4);
-        sand.fillStyle(0xf6a9a0, 1);
-        sand.slice(sx, sy, t * 0.16, Phaser.Math.DegToRad(200), Phaser.Math.DegToRad(340), false);
-        sand.fillPath();
-        sand.lineStyle(1, 0xd77b74, 1);
-        for (const a of [220, 250, 280, 310]) {
-          const r = Phaser.Math.DegToRad(a);
-          sand.lineBetween(sx, sy, sx + Math.cos(r) * t * 0.15, sy + Math.sin(r) * t * 0.15);
-        }
-      }
-    });
-
-    // Little waves on the open water; they shimmer slowly.
-    const ripples = this.add.graphics();
-    ripples.lineStyle(2, 0xffffff, 1);
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        if (!isWall(x, y) || Math.random() > 0.3) continue;
-        const wx = x * t + t * (0.25 + Math.random() * 0.3);
-        const wy = y * t + t * (0.35 + Math.random() * 0.4);
-        const r = t * 0.14;
-        ripples.beginPath();
-        ripples.arc(wx, wy, r, Math.PI * 1.15, Math.PI * 1.85);
-        ripples.strokePath();
-        ripples.beginPath();
-        ripples.arc(wx + r * 1.6, wy, r, Math.PI * 1.15, Math.PI * 1.85);
-        ripples.strokePath();
-      }
-    }
-    ripples.setAlpha(0.3);
-    this.tweens.add({ targets: ripples, alpha: 0.6, duration: 1800, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-
-    // The beach under the controls, with surf along the edge of the sea.
-    const shore = this.add.graphics();
-    shore.fillStyle(0xcfa965, 0.55);
-    shore.fillRect(0, height + 4, width, 9);
-    shore.fillStyle(0xeefbff, 1);
-    shore.fillRect(0, height - 2, width, 6);
-    for (let x = 0; x < width; x += 14) shore.fillCircle(x + 7, height + 4, 5 + (x % 3));
-    shore.fillStyle(0xd9bd82, 0.8);
-    const canvasHeight = Number(this.sys.game.config.height);
-    for (let i = 0; i < 260; i++) {
-      shore.fillCircle(Math.random() * width, height + 12 + Math.random() * (canvasHeight - height - 12), 1.2);
-    }
-  }
-
-  /** Beach theme: a crab for the enemy and a striped umbrella for the goal. */
-  protected makeBeachTextures() {
-    if (!this.textures.exists('enemy')) {
-      const c = this.make.graphics({ x: 0, y: 0 }, false);
-      c.fillStyle(0x000000, 0.18);
-      c.fillEllipse(33, 44, 44, 16);
-      c.lineStyle(4, 0xb71c1c, 1);
-      for (const dy of [0, 7, 14]) {
-        c.lineBetween(20, 36 + dy / 2, 6, 34 + dy);
-        c.lineBetween(44, 36 + dy / 2, 58, 34 + dy);
-      }
-      c.lineBetween(24, 30, 14, 20);
-      c.lineBetween(40, 30, 50, 20);
-      c.fillStyle(0xd32f2f, 1);
-      c.fillCircle(13, 16, 8);
-      c.fillCircle(51, 16, 8);
-      c.fillStyle(0xf4dfaa, 1);
-      c.fillTriangle(13, 16, 7, 6, 17, 7);
-      c.fillTriangle(51, 16, 57, 6, 47, 7);
-      c.fillStyle(0xe53935, 1);
-      c.fillEllipse(32, 37, 38, 26);
-      c.fillStyle(0xff8a80, 0.8);
-      c.fillEllipse(26, 32, 14, 7);
-      c.lineStyle(3, 0x8e0000, 1);
-      c.lineBetween(27, 27, 25, 18);
-      c.lineBetween(37, 27, 39, 18);
-      c.fillStyle(0xffffff, 1);
-      c.fillCircle(25, 17, 4.5);
-      c.fillCircle(39, 17, 4.5);
-      c.fillStyle(0x111111, 1);
-      c.fillCircle(25.5, 17.5, 2.2);
-      c.fillCircle(39.5, 17.5, 2.2);
-      c.generateTexture('enemy', 64, 64);
-      c.destroy();
-    }
-    if (!this.textures.exists('goal')) {
-      const u = this.make.graphics({ x: 0, y: 0 }, false);
-      u.fillStyle(0x000000, 0.2);
-      u.fillCircle(35, 36, 26);
-      const wedges = 8;
-      for (let i = 0; i < wedges; i++) {
-        u.fillStyle(i % 2 === 0 ? 0xe53935 : 0xffffff, 1);
-        u.slice(32, 32, 27, (i * Math.PI * 2) / wedges, ((i + 1) * Math.PI * 2) / wedges, false);
-        u.fillPath();
-      }
-      u.lineStyle(2, 0xb71c1c, 1);
-      u.strokeCircle(32, 32, 27);
-      u.fillStyle(0xffd54f, 1);
-      u.fillCircle(32, 32, 5);
-      u.lineStyle(1.5, 0x8d6e00, 1);
-      u.strokeCircle(32, 32, 5);
-      u.generateTexture('goal', 64, 64);
-      u.destroy();
-    }
   }
 
   // Override in subclasses for custom maze modifications

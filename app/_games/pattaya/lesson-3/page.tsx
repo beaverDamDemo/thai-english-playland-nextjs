@@ -1,13 +1,13 @@
 'use client';
 
-import MazeLessonPage from '../../maze/_components/MazeLessonPage';
+import MazeLessonPage from '@/app/_games/maze/_components/MazeLessonPage';
 import Quiz from './Quiz';
 
 export default function Page() {
   return (
     <MazeLessonPage
       lessonNumber={3}
-      lessonTitleOverride="Future Forms (will / going to)"
+      lessonTitle="Future Forms (will / going to)"
       Quiz={Quiz}
       returnHref="/zones/pattaya"
       returnLabel="Return to Pattaya"

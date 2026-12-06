@@ -19,6 +19,7 @@ import { ALL_QUESTIONS as colorQuestions } from './starter/lesson-1/colorQuestio
 import { QUESTIONS as descriptiveChallenges } from './chiang-mai/lesson-5/challenges';
 import { QUESTIONS as pastTenseQuestions } from './pattaya/lesson-1/questions';
 import { VERBS } from './pattaya/lesson-2/verbs';
+import { BEACH, PLACES, SLOTS } from './pattaya/lesson-4/town';
 import { STAGES } from './starter/lesson-3/stages';
 import { ANIMAL_LEVELS } from './starter/lesson-6/animals';
 import { FOODS } from './chiang-mai/lesson-1/market';
@@ -256,7 +257,16 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     questions: fromQuiz(futureForms),
     sources: ['pattaya/lesson-3/Quiz.tsx'],
   },
-  'places-directions': { topicType: 'vocabulary', focus: 'places in town, left / right / straight', sources: [] },
+  'places-directions': {
+    topicType: 'vocabulary',
+    focus: 'places in town, left / right / straight on, opposite',
+    words: [
+      ...[...PLACES, BEACH].map((place) => ({ en: place.en, th: place.th, emoji: place.emoji })),
+      ...SLOTS.map((slot) => ({ en: slot.directions, th: slot.directionsTh })),
+      { en: 'opposite', th: 'ตรงข้าม' },
+    ],
+    sources: ['pattaya/lesson-4/town.ts'],
+  },
   'days-months': { topicType: 'vocabulary', focus: 'days of the week, months', sources: [] },
   weather: { topicType: 'vocabulary', focus: 'sunny, rainy, hot, cold…', sources: [] },
 };

@@ -7,7 +7,7 @@ import MazeHeader from './MazeHeader';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import dynamic from 'next/dynamic';
-import type { CSSProperties, FC, MouseEvent } from 'react';
+import type { CSSProperties, FC, MouseEvent, ReactNode } from 'react';
 import {
   pingLessonOpen,
   saveProgressDelta,
@@ -34,6 +34,10 @@ interface MazePageProps {
   returnHref?: string;
   returnLabel?: string;
   gameModeOverride?: string;
+  /** Shared-maze lessons: the maze's look (see mazeThemes.ts), passed to the scene's registry. */
+  mazeTheme?: string;
+  /** Shown over the top-right corner of the maze, e.g. the theme 🎲 button. */
+  mazeControl?: ReactNode;
 }
 
 const MazePageComponent: FC<MazePageProps> = ({
@@ -52,6 +56,8 @@ const MazePageComponent: FC<MazePageProps> = ({
   returnHref = '/zones/chiang-mai',
   returnLabel = 'Return to Map',
   gameModeOverride,
+  mazeTheme,
+  mazeControl,
 }) => {
   const [score, setScore] = useState(0);
   const [maxMoves, setMaxMoves] = useState(0);
@@ -190,6 +196,7 @@ const MazePageComponent: FC<MazePageProps> = ({
     game.registry.set('onNoMoves', handleNoMoves);
     game.registry.set('onWin', handleWin);
     game.registry.set('themeColor', themeColor);
+    if (mazeTheme) game.registry.set('mazeTheme', mazeTheme);
 
     // When the scene has been created, show the quiz overlay after 0.5s
     // so the maze is visible briefly before the quiz fades in.
@@ -228,6 +235,11 @@ const MazePageComponent: FC<MazePageProps> = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A new theme from the 🎲 button: the scene redraws itself when this registry value changes.
+  useEffect(() => {
+    if (gameRef.current && mazeTheme) gameRef.current.registry.set('mazeTheme', mazeTheme);
+  }, [mazeTheme]);
 
   // Keep registry's maxMoves in sync when it changes (useful if scene reads it).
   useEffect(() => {
@@ -376,7 +388,14 @@ const MazePageComponent: FC<MazePageProps> = ({
               alignItems: 'flex-start',
             }}
           >
-            <div id="game"></div>
+            <div style={{ position: 'relative' }}>
+              <div id="game"></div>
+              {mazeControl && !gameWon && (
+                <div style={{ position: 'absolute', top: '4px', right: '4px', zIndex: 900 }}>
+                  {mazeControl}
+                </div>
+              )}
+            </div>
           </div>
 
           {gameWon && !showWinScreen && (

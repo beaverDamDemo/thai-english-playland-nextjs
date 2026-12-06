@@ -60,7 +60,8 @@ export const questions: Question[] = [
     answer: 2,
   },
 
-  // negative-focus items (correct answer is the negative in slot 1)
+  // negative-focus items. When the sentence already has "no" or "not", the verb stays
+  // positive: "There are no chairs", never "There isn't no chairs".
   {
     q: 'There _______ any sugar left.',
     options: ['are', 'do', 'is', "isn't"],
@@ -69,12 +70,12 @@ export const questions: Question[] = [
   {
     q: 'There _______ no chairs in the hall.',
     options: ['are', 'have', 'is', "isn't"],
-    answer: 3,
+    answer: 0,
   },
   {
     q: 'There _______ not many buses today.',
-    options: ['are', "aren't", 'is', 'was'],
-    answer: 1,
+    options: ['are', "aren't", 'is', 'have'],
+    answer: 0,
   },
 
   // mixed practice

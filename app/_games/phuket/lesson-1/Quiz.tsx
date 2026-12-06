@@ -1,148 +1,53 @@
+// Phuket lesson 1: Present Simple
 'use client';
 
 import MazeQuiz, { type QuizQuestion } from '@/app/_games/maze/_components/MazeQuiz';
+import QuizRules, { type QuizRule } from '@/app/_games/maze/_components/QuizRules';
+
+// Habits and facts ("every day", "on Sundays"), so the present simple is the only fit.
+// Wrong options are the usual mistakes: no -s after he / she / it, -s after I / you,
+// a bare -ing form, "is" + verb, and misspelt -s endings. The right answer is always
+// options[0]; MazeQuiz shuffles them.
+const HE_S = 'he / she / it → verb + s: she walks (เอกพจน์บุรุษที่ 3 เติม s)';
+const NO_S = 'I / you / we / they → the base verb, no -s: I eat';
+const ES = 'Verbs ending in -sh, -ch, -s, -x, -o → add -es: brushes, watches, goes';
+const IES = 'Consonant + y → change y to -ies: cry → cries, study → studies';
+const HAS = 'have → has for he / she / it: he has two cats';
+const NEG = "I / you / we / they → don't · he / she / it → doesn't (+ base verb)";
+const AFTER_DOES = "After doesn't, use the base verb, no -s: she doesn't drink";
 
 export const questions: QuizQuestion[] = [
-  {
-    q: 'Choose the correct sentence.',
-    options: [
-      'She likes tea.',
-      'She like tea.',
-      'She liking tea.',
-      'She liked tea now.',
-    ],
-    answer: 0,
-  },
-  {
-    q: 'Choose the correct sentence.',
-    options: ['He is tired.', 'He are tired.', 'He am tired.', 'He be tired.'],
-    answer: 0,
-  },
-  {
-    q: 'Choose the correct sentence.',
-    options: [
-      'I like music.',
-      'I likes music.',
-      'I liking music.',
-      'I am like music.',
-    ],
-    answer: 0,
-  },
-  {
-    q: 'Choose the correct negative sentence.',
-    options: [
-      'I do not like coffee.',
-      'I not like coffee.',
-      'I am not like coffee.',
-      'I does not like coffee.',
-    ],
-    answer: 0,
-  },
-  {
-    q: 'Complete: "She ___ pizza."',
-    options: ['like', 'likes', 'liked', 'liking'],
-    answer: 1,
-  },
-  {
-    q: 'Complete: "They ___ not like spicy food."',
-    options: ['do', 'does', 'is', 'are'],
-    answer: 0,
-  },
-  {
-    q: 'Choose the feeling word: "I need food."',
-    options: ['happy', 'tired', 'hungry', 'angry'],
-    answer: 2,
-  },
-  {
-    q: 'Choose the feeling word: "I need sleep."',
-    options: ['hungry', 'tired', 'happy', 'cold'],
-    answer: 1,
-  },
-  {
-    q: 'Choose the feeling word: "I smile a lot today."',
-    options: ['happy', 'tired', 'hungry', 'late'],
-    answer: 0,
-  },
-  {
-    q: 'Small talk: "How are you?" Choose a natural answer.',
-    options: [
-      'I am happy, thank you.',
-      'I are happy.',
-      'Happy is me.',
-      'I happy.',
-    ],
-    answer: 0,
-  },
-  {
-    q: 'Small talk: "Are you hungry?" Choose a natural answer.',
-    options: [
-      'Yes, I am hungry.',
-      'Yes, I hungry.',
-      'Yes, I is hungry.',
-      'Yes, hungry I am not.',
-    ],
-    answer: 0,
-  },
-  {
-    q: 'Small talk: "Do you like tea?" Choose a natural answer.',
-    options: ['Yes, I do.', 'Yes, I am.', 'Yes, I like do.', 'Yes, do I.'],
-    answer: 0,
-  },
-  {
-    q: 'Complete: "He ___ not like milk."',
-    options: ['do', 'does', 'is', 'are'],
-    answer: 1,
-  },
-  {
-    q: 'Choose the correct sentence.',
-    options: [
-      'She does not like coffee.',
-      'She do not like coffee.',
-      'She is not like coffee.',
-      'She not likes coffee.',
-    ],
-    answer: 0,
-  },
-  {
-    q: 'Choose the correct sentence.',
-    options: [
-      'He likes apples.',
-      'He like apples.',
-      'He liking apples.',
-      'He does likes apples.',
-    ],
-    answer: 0,
-  },
-  {
-    q: 'Choose the correct sentence.',
-    options: ['I am tired.', 'I is tired.', 'I are tired.', 'I be tired.'],
-    answer: 0,
-  },
-  {
-    q: 'Choose the correct sentence.',
-    options: ['We are happy.', 'We is happy.', 'We am happy.', 'We be happy.'],
-    answer: 0,
-  },
-  {
-    q: 'Pick the best response: "What do you like?"',
-    options: ['I like tea.', 'I am tea.', 'I do tea.', 'I tea.'],
-    answer: 0,
-  },
-  {
-    q: 'Pick the best response: "How is he today?"',
-    options: ['He is tired.', 'He tired is.', 'He are tired.', 'He do tired.'],
-    answer: 0,
-  },
-  {
-    q: 'Choose the incorrect sentence.',
-    options: [
-      'She likes music.',
-      'He is hungry.',
-      'I am happy.',
-      'They is tired.',
-    ],
-    answer: 3,
-  },
+  // he / she / it + s
+  { q: 'She _______ to school every day.', options: ['walks', 'walk', 'walking', 'is walk'], answer: 0, why: HE_S },
+  { q: 'My brother _______ football on Sundays.', options: ['plays', 'play', 'playing', 'is play'], answer: 0, why: HE_S },
+  { q: 'My father _______ the bus to work every morning.', options: ['takes', 'take', 'taking', 'is take'], answer: 0, why: HE_S },
+  { q: "The shop _______ at 9 o'clock every day.", options: ['opens', 'open', 'opening', 'are open'], answer: 0, why: HE_S },
+  { q: 'Water _______ at 100 degrees.', options: ['boils', 'boil', 'boiling', 'is boil'], answer: 0, why: HE_S },
+  // I / you / we / they: no s
+  { q: 'I _______ rice every morning.', options: ['eat', 'eats', 'eating', 'am eat'], answer: 0, why: NO_S },
+  { q: 'We _______ English on Mondays and Fridays.', options: ['study', 'studies', 'studying', 'are study'], answer: 0, why: NO_S },
+  { q: 'You _______ very good English!', options: ['speak', 'speaks', 'speaking', 'are speak'], answer: 0, why: NO_S },
+  // -es and -ies
+  { q: 'He _______ his teeth twice a day.', options: ['brushes', 'brushs', 'brush', 'brushing'], answer: 0, why: ES },
+  { q: 'She _______ TV after dinner every evening.', options: ['watches', 'watchs', 'watch', 'watching'], answer: 0, why: ES },
+  { q: 'My mother _______ to the market every Saturday.', options: ['goes', 'gos', 'go', 'going'], answer: 0, why: ES },
+  { q: 'The baby _______ every night.', options: ['cries', 'crys', 'cry', 'crying'], answer: 0, why: IES },
+  { q: 'My sister _______ English at university.', options: ['studies', 'studys', 'study', 'studying'], answer: 0, why: IES },
+  // has
+  { q: 'He _______ two cats and a dog.', options: ['has', 'have', 'haves', 'having'], answer: 0, why: HAS },
+  // negatives
+  { q: 'I _______ like spicy food.', options: ["don't", "doesn't", "isn't", 'not'], answer: 0, why: NEG },
+  { q: 'We _______ work on Sundays.', options: ["don't", "doesn't", "aren't", 'not'], answer: 0, why: NEG },
+  { q: 'He _______ eat meat.', options: ["doesn't", "don't", "isn't", 'not'], answer: 0, why: NEG },
+  { q: 'My cat _______ like water.', options: ["doesn't", "don't", "isn't", 'not'], answer: 0, why: NEG },
+  { q: "She doesn't _______ coffee.", options: ['drink', 'drinks', 'drinking', 'drank'], answer: 0, why: AFTER_DOES },
+  { q: "Tom doesn't _______ in Bangkok.", options: ['live', 'lives', 'living', 'lived'], answer: 0, why: AFTER_DOES },
+];
+
+const RULES: QuizRule[] = [
+  { form: 'I / you / we / they', uses: 'base verb: I eat · they play' },
+  { form: 'he / she / it', uses: 'verb + s / es / ies: she walks · he goes · it cries' },
+  { form: "don't / doesn't", uses: "I don't like · she doesn't like (no -s after doesn't)" },
 ];
 
 export default function Quiz({
@@ -153,11 +58,9 @@ export default function Quiz({
   primaryColor: string;
 }) {
   return (
-    <MazeQuiz
-      questions={questions}
-      onComplete={onComplete}
-      primaryColor={primaryColor}
-      shuffleOptions={true}
-    />
+    <>
+      <QuizRules rules={RULES} />
+      <MazeQuiz questions={questions} onComplete={onComplete} primaryColor={primaryColor} shuffleOptions />
+    </>
   );
 }

@@ -3,6 +3,7 @@
 import MazeQuiz, {
   type QuizQuestion,
 } from '@/app/_games/maze/_components/MazeQuiz';
+import QuizRules, { type QuizRule } from '@/app/_games/maze/_components/QuizRules';
 
 // Every question offers both "will" and the "be going to" form, so the learner has to read
 // the clue in the sentence. The other two options are common mistakes ("will to", missing
@@ -141,7 +142,7 @@ export const questions: QuizQuestion[] = [
   },
 ];
 
-const RULES: { form: string; uses: string; }[] = [
+const RULES: QuizRule[] = [
   { form: 'will', uses: 'decide now · offer · promise' },
   { form: 'be going to', uses: 'plan made before · we can see it coming' },
 ];
@@ -155,28 +156,7 @@ export default function Quiz({
 }) {
   return (
     <>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'auto 1fr',
-          gap: '4px 10px',
-          alignItems: 'baseline',
-          margin: '0 0 18px 0',
-          padding: '10px 14px',
-          borderRadius: '10px',
-          background: 'linear-gradient(90deg, #e3f5fb 0%, #fdf3dc 100%)',
-          border: '1px solid #b9e2ef',
-          fontSize: '13px',
-          color: '#2f4a55',
-        }}
-      >
-        {RULES.map((r) => (
-          <div key={r.form} style={{ display: 'contents' }}>
-            <strong style={{ color: '#0b6e8f', whiteSpace: 'nowrap' }}>{r.form}</strong>
-            <span>{r.uses}</span>
-          </div>
-        ))}
-      </div>
+      <QuizRules rules={RULES} />
       <MazeQuiz
         questions={questions}
         onComplete={onComplete}
