@@ -76,13 +76,13 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   // 🌱 Starter
   colors: {
     topicType: 'vocabulary',
-    focus: 'colour words',
+    focus: 'color words',
     questions: fromQuiz(colorQuestions),
     sources: ['starter/lesson-1/colorQuestions.ts'],
   },
   'color-mixing': {
     topicType: 'vocabulary',
-    focus: 'colour words',
+    focus: 'color words',
     words: COLORS.map((color) => ({ en: color })),
     sources: ['starter/lessonState.ts (COLORS)'],
   },
@@ -144,10 +144,10 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   },
   clothing: {
     topicType: 'vocabulary',
-    focus: 'clothes + colours',
+    focus: 'clothes + colors',
     words: [
       ...CLOTHING_KINDS.map((kind) => ({ en: kind, th: KIND_THAI[kind], note: 'clothes' })),
-      ...CLOTHING_COLORS.map((color) => ({ en: color, th: COLOR_INFO[color].thai, note: 'colour' })),
+      ...CLOTHING_COLORS.map((color) => ({ en: color, th: COLOR_INFO[color].thai, note: 'color' })),
       ...Object.values(SUITCASE_ITEMS).map((item) => ({ en: item.name, th: item.thai, emoji: item.emoji, note: 'suitcase' })),
     ],
     sources: ['chiang-mai/lesson-2/clothes.ts'],

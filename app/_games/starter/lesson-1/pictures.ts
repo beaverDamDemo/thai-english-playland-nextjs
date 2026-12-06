@@ -18,7 +18,7 @@ export const COLOR_WORDS = [
   'purple',
   'pink',
   'brown',
-  'grey',
+  'gray',
   'white',
 ] as const;
 
@@ -34,7 +34,7 @@ export const COLOR_SWATCH: Record<ColorWord, string> = {
   purple: '#9b59d0',
   pink: '#f48fb1',
   brown: '#8a5a33',
-  grey: '#9aa3ad',
+  gray: '#9aa3ad',
   white: '#ffffff',
 };
 

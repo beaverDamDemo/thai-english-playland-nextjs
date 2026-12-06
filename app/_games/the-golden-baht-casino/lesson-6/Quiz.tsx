@@ -66,7 +66,7 @@ export const questions: Question[] = [
     answer: 2,
   },
   {
-    q: 'We visited ___ museum on Saturday.',
+    q: 'Can you turn off ___ TV, please?',
     options: ['—', 'a', 'an', 'the'],
     answer: 3,
   },
@@ -91,7 +91,7 @@ export const questions: Question[] = [
     answer: 2,
   },
   {
-    q: 'They saw ___ movie last night.',
+    q: '___ Eiffel Tower is in Paris.',
     options: ['—', 'a', 'an', 'the'],
     answer: 3,
   },
@@ -115,7 +115,7 @@ export const questions: Question[] = [
   {
     q: 'He wants ___ orange juice, not water.',
     options: ['—', 'a', 'an', 'the'],
-    answer: 2,
+    answer: 0,
   },
   {
     q: 'I saw ___ old man sitting on the bench.',

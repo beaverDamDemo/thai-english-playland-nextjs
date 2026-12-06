@@ -1,157 +1,46 @@
 // Question bank for the two "Forms of be" lessons (Golden Baht Casino lessons 1 and 2).
+// Every sentence has a time clue (now, today, every day / yesterday, last…, ago), so only
+// one form fits even though both present and past forms are offered. The right answer is
+// always options[0]; MazeQuiz shuffles them. Lesson 1 gets the is / am / are questions,
+// lesson 2 the was / were ones (split by the right answer, below).
 import type { QuizQuestion } from '@/app/_games/maze/_components/MazeQuiz';
 
+const NOW = 'Now / today / every day → I am · he / she / it is · you / we / they are (ปัจจุบัน)';
+const PAST = 'Yesterday / last… / ago → I / he / she / it was · you / we / they were (อดีต)';
+
 const questions: QuizQuestion[] = [
-  {
-    q: 'The dog _______ hungry right now.',
-    options: ['is', 'are', 'was', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'They _______ at the park yesterday afternoon.',
-    options: ['were', 'is', 'are', 'was'],
-    answer: 0,
-  },
-  {
-    q: 'My friends _______ always very kind and helpful.',
-    options: ['are', 'is', 'was', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'She _______ a teacher before she retired.',
-    options: ['was', 'is', 'are', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'We _______ excited about the trip tomorrow.',
-    options: ['are', 'is', 'was', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'He _______ at home when I called.',
-    options: ['was', 'is', 'are', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'The books _______ on the shelf last week.',
-    options: ['were', 'is', 'are', 'was'],
-    answer: 0,
-  },
-  {
-    q: 'This sandwich _______ delicious at the moment.',
-    options: ['is', 'are', 'was', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'You _______ very tired after the long hike yesterday.',
-    options: ['were', 'is', 'are', 'was'],
-    answer: 0,
-  },
-  {
-    q: 'The children _______ playing outside right now.',
-    options: ['are', 'is', 'was', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'I _______ happy to see you yesterday.',
-    options: ['was', 'is', 'are', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'They _______ ready for the exam.',
-    options: ['are', 'is', 'was', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'She _______ in the kitchen earlier.',
-    options: ['was', 'is', 'are', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'The flowers _______ blooming beautifully.',
-    options: ['are', 'is', 'was', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'He _______ sick last week.',
-    options: ['was', 'is', 'are', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'We _______ at the concert last night.',
-    options: ['were', 'is', 'are', 'was'],
-    answer: 0,
-  },
-  {
-    q: 'The sky _______ clear today.',
-    options: ['is', 'are', 'was', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'You _______ amazing in your performance.',
-    options: ['were', 'is', 'are', 'was'],
-    answer: 0,
-  },
-  {
-    q: 'The students _______ studying in the library.',
-    options: ['are', 'is', 'was', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'I _______ nervous before the interview.',
-    options: ['was', 'is', 'are', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'The chairs _______ arranged neatly.',
-    options: ['are', 'is', 'was', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'She _______ late to the meeting.',
-    options: ['was', 'is', 'are', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'They _______ helpful during the event.',
-    options: ['were', 'is', 'are', 'was'],
-    answer: 0,
-  },
-  {
-    q: 'The cake _______ delicious.',
-    options: ['is', 'are', 'was', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'We _______ tired after the trip.',
-    options: ['were', 'is', 'are', 'was'],
-    answer: 0,
-  },
-  {
-    q: 'He _______ in the office now.',
-    options: ['is', 'are', 'was', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'The lights _______ off last night.',
-    options: ['were', 'is', 'are', 'was'],
-    answer: 0,
-  },
-  {
-    q: 'You _______ welcome to join us.',
-    options: ['are', 'is', 'was', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'She _______ my best friend in school.',
-    options: ['was', 'is', 'are', 'were'],
-    answer: 0,
-  },
-  {
-    q: 'The birds _______ singing this morning.',
-    options: ['are', 'is', 'was', 'were'],
-    answer: 0,
-  },
+  // present: is / am / are
+  { q: 'The dog _______ hungry right now.', options: ['is', 'are', 'was', 'were'], answer: 0, why: NOW },
+  { q: 'My friends _______ at the beach today.', options: ['are', 'is', 'was', 'were'], answer: 0, why: NOW },
+  { q: 'I _______ very happy today.', options: ['am', 'is', 'are', 'was'], answer: 0, why: NOW },
+  { q: 'I _______ ready now. Let\'s go!', options: ['am', 'is', 'are', 'was'], answer: 0, why: NOW },
+  { q: 'I _______ a student now.', options: ['am', 'is', 'are', 'was'], answer: 0, why: NOW },
+  { q: 'We _______ excited about our trip tomorrow.', options: ['are', 'is', 'was', 'were'], answer: 0, why: NOW },
+  { q: 'This soup _______ too hot right now.', options: ['is', 'are', 'was', 'were'], answer: 0, why: NOW },
+  { q: 'The children _______ in the garden at the moment.', options: ['are', 'is', 'was', 'were'], answer: 0, why: NOW },
+  { q: 'The sky _______ clear and blue today.', options: ['is', 'are', 'was', 'were'], answer: 0, why: NOW },
+  { q: 'He _______ in the office now.', options: ['is', 'are', 'was', 'were'], answer: 0, why: NOW },
+  { q: 'You _______ welcome to join us any time.', options: ['are', 'is', 'was', 'were'], answer: 0, why: NOW },
+  { q: 'My brother _______ ten years old now.', options: ['is', 'are', 'was', 'were'], answer: 0, why: NOW },
+  { q: 'The shops _______ open every day until 10 PM.', options: ['are', 'is', 'was', 'were'], answer: 0, why: NOW },
+  { q: 'Look! The birds _______ in the tree right now.', options: ['are', 'is', 'was', 'were'], answer: 0, why: NOW },
+  { q: 'It _______ very hot in Bangkok today.', options: ['is', 'are', 'was', 'were'], answer: 0, why: NOW },
+  // past: was / were
+  { q: 'They _______ at the park yesterday afternoon.', options: ['were', 'was', 'are', 'is'], answer: 0, why: PAST },
+  { q: 'She _______ a teacher before she retired.', options: ['was', 'were', 'is', 'are'], answer: 0, why: PAST },
+  { q: 'He _______ at home when I called last night.', options: ['was', 'were', 'is', 'are'], answer: 0, why: PAST },
+  { q: 'The books _______ on the shelf last week.', options: ['were', 'was', 'are', 'is'], answer: 0, why: PAST },
+  { q: 'You _______ very tired after the long walk yesterday.', options: ['were', 'was', 'are', 'is'], answer: 0, why: PAST },
+  { q: 'I _______ happy to see you yesterday.', options: ['was', 'were', 'am', 'is'], answer: 0, why: PAST },
+  { q: 'I _______ nervous before my exam yesterday.', options: ['was', 'were', 'am', 'is'], answer: 0, why: PAST },
+  { q: 'He _______ sick last week.', options: ['was', 'were', 'is', 'are'], answer: 0, why: PAST },
+  { q: 'We _______ at the concert last night.', options: ['were', 'was', 'are', 'is'], answer: 0, why: PAST },
+  { q: 'The lights _______ off last night.', options: ['were', 'was', 'are', 'is'], answer: 0, why: PAST },
+  { q: 'She _______ late for the meeting yesterday morning.', options: ['was', 'were', 'is', 'are'], answer: 0, why: PAST },
+  { q: 'The cake at the party last Saturday _______ delicious.', options: ['was', 'were', 'is', 'are'], answer: 0, why: PAST },
+  { q: 'We _______ tired after our trip last weekend.', options: ['were', 'was', 'are', 'is'], answer: 0, why: PAST },
+  { q: 'Ten years ago, she _______ my best friend at school.', options: ['was', 'were', 'is', 'are'], answer: 0, why: PAST },
+  { q: 'My parents _______ in Chiang Mai two years ago.', options: ['were', 'was', 'are', 'is'], answer: 0, why: PAST },
 ];
 
 export const presentBeQuestions = questions.filter((question) =>

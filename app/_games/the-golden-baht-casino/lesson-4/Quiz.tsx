@@ -11,18 +11,18 @@ import type { Question } from '../types';
 export const questions: Question[] = [
   {
     q: 'There _______ a cat on the sofa.',
-    options: ['are', 'have', 'is', "isn't"],
+    options: ['are', 'have', 'is', 'were'],
     answer: 2,
   },
   {
     q: 'There _______ two apples in the bowl.',
-    options: ['are', "aren't", 'is', 'was'],
+    options: ['are', 'has', 'is', 'was'],
     answer: 0,
   },
   {
     q: 'There _______ a book on the table.',
-    options: ['are', 'do', 'is', "isn't"],
-    answer: 2,
+    options: ['are', 'do', 'have', 'is'],
+    answer: 3,
   },
   {
     q: 'There _______ any milk in the fridge.',
@@ -36,8 +36,8 @@ export const questions: Question[] = [
   },
   {
     q: 'There _______ a dog in the garden.',
-    options: ['are', 'does', 'is', "isn't"],
-    answer: 2,
+    options: ['are', 'does', 'has', 'is'],
+    answer: 3,
   },
   {
     q: 'There _______ many students in class today.',
@@ -46,8 +46,8 @@ export const questions: Question[] = [
   },
   {
     q: 'There _______ a red car outside the house.',
-    options: ['are', 'is', "isn't", 'were'],
-    answer: 1,
+    options: ['are', 'have', 'is', 'were'],
+    answer: 2,
   },
   {
     q: 'There _______ two windows in my bedroom.',
@@ -56,8 +56,8 @@ export const questions: Question[] = [
   },
   {
     q: 'There _______ a problem with the computer.',
-    options: ['are', 'did', 'is', "isn't"],
-    answer: 2,
+    options: ['are', 'did', 'have', 'is'],
+    answer: 3,
   },
 
   // negative-focus items. When the sentence already has "no" or "not", the verb stays
@@ -81,18 +81,18 @@ export const questions: Question[] = [
   // mixed practice
   {
     q: 'There _______ a phone on the desk.',
-    options: ['are', 'have', 'is', "isn't"],
+    options: ['are', 'have', 'is', 'were'],
     answer: 2,
   },
   {
     q: 'There _______ five books in the bag.',
-    options: ['are', "aren't", 'is', 'was'],
+    options: ['are', 'has', 'is', 'was'],
     answer: 0,
   },
   {
     q: 'There _______ a letter for you.',
-    options: ['are', 'do', 'is', "isn't"],
-    answer: 2,
+    options: ['are', 'do', 'has', 'is'],
+    answer: 3,
   },
   {
     q: 'There _______ two eggs in the box.',
@@ -101,8 +101,8 @@ export const questions: Question[] = [
   },
   {
     q: 'There _______ a light in the kitchen.',
-    options: ['are', 'do', 'is', "isn't"],
-    answer: 2,
+    options: ['are', 'do', 'have', 'is'],
+    answer: 3,
   },
   {
     q: 'There _______ many trees in the park.',
@@ -112,7 +112,7 @@ export const questions: Question[] = [
 
   // comprehension / meaning items
   {
-    q: "If you see 'There are 0 cookies', that means there _______ any cookies.",
+    q: 'The cookie jar is empty. There _______ any cookies.',
     options: ['are', "aren't", 'is', 'was'],
     answer: 1,
   },

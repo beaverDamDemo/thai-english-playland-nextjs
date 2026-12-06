@@ -81,7 +81,7 @@ export const questions: Question[] = [
   },
   {
     q: 'The teacher _______ many books.',
-    options: ['has', 'have', 'is', 'reads'],
+    options: ['has', 'have', 'having', 'is'],
     answer: 0,
   },
   {
@@ -101,11 +101,11 @@ export const questions: Question[] = [
   },
   {
     q: 'I _______ a question about the homework.',
-    options: ['am', 'ask', 'has', 'have'],
-    answer: 3,
+    options: ['am', 'has', 'have', 'is'],
+    answer: 2,
   },
   {
-    q: 'He _______ a new job, he starts Monday.',
+    q: 'He _______ a new job. He starts on Monday.',
     options: ['has', 'have', 'is', 'works'],
     answer: 0,
   },
@@ -113,7 +113,7 @@ export const questions: Question[] = [
   // 20 additional examples (keeps the same option ordering logic)
   {
     q: 'The shop _______ many toys for children.',
-    options: ["doesn't have", 'has', 'is', 'sells'],
+    options: ['are', 'has', 'have', 'is'],
     answer: 1,
   },
   {
@@ -123,8 +123,8 @@ export const questions: Question[] = [
   },
   {
     q: 'She _______ three cats at home.',
-    options: ['has', 'have', 'is', 'likes'],
-    answer: 0,
+    options: ['are', 'has', 'have', 'is'],
+    answer: 1,
   },
   {
     q: 'This room _______ two windows.',
@@ -143,7 +143,7 @@ export const questions: Question[] = [
   },
   {
     q: 'They _______ a small apartment in the city.',
-    options: ['are', "don't have", 'have', 'live'],
+    options: ['are', 'has', 'have', 'is'],
     answer: 2,
   },
   {
@@ -162,24 +162,24 @@ export const questions: Question[] = [
     answer: 0,
   },
   {
-    q: 'We _______ a reservation at the restaurant.',
-    options: ['are', "don't have", 'have', 'made'],
+    q: 'We _______ a table for four at the restaurant tonight.',
+    options: ['are', 'has', 'have', 'is'],
     answer: 2,
   },
   {
     q: 'He _______ a lot of experience in this job.',
-    options: ["doesn't have", 'has', 'is', 'works'],
+    options: ['are', 'has', 'have', 'is'],
     answer: 1,
   },
   {
     q: 'I _______ a small garden behind my house.',
-    options: ['am', "don't have", 'have', 'plant'],
+    options: ['am', 'has', 'have', 'is'],
     answer: 2,
   },
   {
     q: 'They _______ a problem with the computer yesterday.',
-    options: ['are', "didn't have", 'had', 'have'],
-    answer: 2,
+    options: ['are', 'had', 'has', 'have'],
+    answer: 1,
   },
   {
     q: 'She _______ a passport, so she can travel.',
@@ -188,7 +188,7 @@ export const questions: Question[] = [
   },
   {
     q: 'I _______ a meeting every Monday morning.',
-    options: ['am', "don't have", 'go', 'have'],
+    options: ['am', 'go', 'has', 'have'],
     answer: 3,
   },
   {
@@ -204,11 +204,11 @@ export const questions: Question[] = [
   {
     q: 'He _______ no brothers; he is an only child.',
     options: ["doesn't have", 'has', 'is', 'lives'],
-    answer: 0,
+    answer: 1,
   },
   {
     q: 'We _______ enough chairs for everyone.',
-    options: ['are', "don't have", 'have', 'sit'],
+    options: ['are', 'has', 'have', 'is'],
     answer: 2,
   },
 ];

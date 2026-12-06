@@ -24,7 +24,7 @@ export const ALL_QUESTIONS: ColorQuestion[] = [
   },
   {
     q: 'What color is snow?',
-    options: ['black', 'grey', 'white', 'yellow'],
+    options: ['black', 'gray', 'white', 'yellow'],
     answer: 2,
   },
   {
@@ -44,7 +44,7 @@ export const ALL_QUESTIONS: ColorQuestion[] = [
   },
   {
     q: 'What color is a grape? 🍇',
-    options: ['green', 'orange', 'pink', 'purple'],
+    options: ['brown', 'orange', 'pink', 'purple'],
     answer: 3,
   },
   {
@@ -54,7 +54,7 @@ export const ALL_QUESTIONS: ColorQuestion[] = [
   },
   {
     q: 'What color is milk?',
-    options: ['grey', 'pink', 'white', 'yellow'],
+    options: ['gray', 'pink', 'white', 'yellow'],
     answer: 2,
   },
   {
@@ -154,7 +154,7 @@ export const ALL_QUESTIONS: ColorQuestion[] = [
   },
   {
     q: 'What color is a dolphin?',
-    options: ['green', 'grey', 'purple', 'yellow'],
+    options: ['green', 'gray', 'purple', 'yellow'],
     answer: 1,
   },
   {
@@ -225,7 +225,7 @@ export const ALL_QUESTIONS: ColorQuestion[] = [
   },
   {
     q: 'What color is a shark?',
-    options: ['grey', 'pink', 'purple', 'yellow'],
+    options: ['gray', 'pink', 'purple', 'yellow'],
     answer: 0,
   },
   {
@@ -235,12 +235,12 @@ export const ALL_QUESTIONS: ColorQuestion[] = [
   },
   {
     q: 'What color is an elephant? 🐘',
-    options: ['blue', 'grey', 'pink', 'yellow'],
+    options: ['blue', 'gray', 'pink', 'yellow'],
     answer: 1,
   },
   {
     q: 'What color is a rain cloud? 🌧️',
-    options: ['green', 'grey', 'orange', 'yellow'],
+    options: ['green', 'gray', 'orange', 'yellow'],
     answer: 1,
   },
   {

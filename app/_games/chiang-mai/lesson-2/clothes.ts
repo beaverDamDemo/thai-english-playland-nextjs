@@ -73,7 +73,7 @@ export const SUITCASE_ITEMS: Record<string, SuitcaseItem> = {
     emoji: '🕶️',
   },
   shorts: { id: 'shorts', name: 'shorts', thai: 'กางเกงขาสั้น', emoji: '🩳' },
-  tshirt: { id: 'tshirt', name: 't-shirt', thai: 'เสื้อยืด', emoji: '👕' },
+  tshirt: { id: 'tshirt', name: 'T-shirt', thai: 'เสื้อยืด', emoji: '👕' },
   umbrella: { id: 'umbrella', name: 'umbrella', thai: 'ร่ม', emoji: '☂️' },
   boots: { id: 'boots', name: 'boots', thai: 'รองเท้าบู๊ต', emoji: '🥾' },
 };
