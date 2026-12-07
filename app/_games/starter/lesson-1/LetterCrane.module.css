@@ -1,0 +1,294 @@
+.page {
+  /* Space for the header, building tabs and controls; the crane site gets the rest. */
+  --chrome-height: 250px;
+  box-sizing: border-box;
+  min-height: 100svh;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  overflow-x: hidden;
+  background:
+    radial-gradient(circle at 85% 6%, rgba(255, 236, 179, 0.9), transparent 26%),
+    linear-gradient(180deg, #bfe3f5 0%, #f3ead8 60%, #ecd9b8 100%);
+  color: #3b2a12;
+}
+
+.headerTitle {
+  min-width: 0;
+  margin: 0;
+  flex: 1;
+  overflow: hidden;
+  color: #fff;
+  font-size: clamp(1rem, 4.5vw, 1.35rem);
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stageTag {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.game {
+  display: flex;
+  width: min(100%, 1040px);
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0 auto;
+  padding: 12px 10px 0;
+  box-sizing: border-box;
+}
+
+.buildings {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  width: min(100%, 560px);
+  margin: 0 auto 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.building {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 2px solid rgba(146, 64, 14, 0.3);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.65);
+  color: #7c4a12;
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.buildingButton {
+  display: flex;
+  min-height: 36px;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.buildingCurrent {
+  border-color: #d97706;
+  background: #fff;
+  box-shadow: 0 3px 0 #92400e;
+  color: #92400e;
+}
+
+.buildingDone {
+  border-color: #1d704b;
+  background: #e3f7ec;
+  color: #1d704b;
+}
+
+.buildingIcon {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(146, 64, 14, 0.15);
+  font-size: 0.72rem;
+}
+
+.buildingCurrent .buildingIcon {
+  background: #d97706;
+  color: #fff;
+}
+
+.buildingDone .buildingIcon {
+  background: #32875e;
+  color: #fff;
+}
+
+.tip {
+  margin: 0 auto 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 0 rgba(146, 64, 14, 0.25);
+  color: #7c4a12;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.stage {
+  position: relative;
+  width: min(100%, calc((100svh - var(--chrome-height)) * var(--stage-ratio, 10 / 7)));
+  min-width: min(100%, 300px);
+  aspect-ratio: var(--stage-ratio, 10 / 7);
+  margin: 0 auto;
+  overflow: hidden;
+  border: 3px solid #fff;
+  border-radius: 20px;
+  background: #7cc6ee;
+  box-shadow:
+    0 0 0 3px #d97706,
+    0 14px 30px rgba(146, 64, 14, 0.25);
+  /* Dragging the hook must never scroll or zoom the page. */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stage:focus-visible {
+  outline: 3px solid #ffb703;
+  outline-offset: 4px;
+}
+
+.stage canvas {
+  display: block;
+}
+
+.controls {
+  display: flex;
+  width: min(100%, 560px);
+  align-items: center;
+  gap: 12px;
+  margin: 12px auto 0;
+}
+
+.listenButton {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  border: 2px solid #d97706;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(146, 64, 14, 0.4);
+  font-size: 1.4rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.listenButton:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(146, 64, 14, 0.4);
+}
+
+.progress {
+  flex: 1;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(146, 64, 14, 0.15);
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f6b619, #f08a24);
+  transition: width 300ms ease;
+}
+
+.completion {
+  width: min(100%, 620px);
+  margin: 12px auto 0;
+  /* Keep the panel clear of the sticky stats footer when it is scrolled into view. */
+  scroll-margin-bottom: 110px;
+  text-align: center;
+}
+
+.completionTitle {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  color: #1d704b;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.thai {
+  font-size: 0.95rem;
+}
+
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.word {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 0 rgba(146, 64, 14, 0.2);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.wordLetter {
+  color: #d97706;
+  font-weight: 900;
+}
+
+.wordThai {
+  color: #1d704b;
+  font-size: 0.8rem;
+}
+
+.nextButton {
+  display: flex;
+  width: min(100%, 360px);
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 14px auto 0;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f6a623, #d97706);
+  box-shadow: 0 4px 0 #92400e;
+  color: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.buildingButton:focus-visible,
+.listenButton:focus-visible,
+.nextButton:focus-visible {
+  outline: 3px solid #ffb703;
+  outline-offset: 2px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

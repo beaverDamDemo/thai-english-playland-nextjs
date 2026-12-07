@@ -115,7 +115,7 @@ export const curriculumZones: CurriculumZone[] = [
       ],
     },
     lessons: [
-      { id: 'alphabet', number: 1, title: 'Alphabet', activity: 'No game', icon: '🔤', description: 'Game coming soon.', status: 'blank' },
+      { id: 'alphabet', number: 1, title: 'Alphabet', activity: 'Letter crane', icon: '🏗️', description: 'Drive a crane: lift the right letter blocks and build a tower.', status: 'done', href: '/zones/starter/lesson-1' },
       { id: 'colors', number: 2, title: 'Colors', activity: 'Color quiz', icon: '🎨', description: 'Answer color questions to color in a picture. Each right color paints its part.', status: 'done', href: '/zones/starter/lesson-2' },
       { id: 'greetings', number: 3, title: 'Greetings', activity: 'Knock knock', icon: '🚪', description: 'Open the door and greet the animal friends who visit you all day.', status: 'done', href: '/zones/starter/lesson-3' },
       { id: 'animals', number: 4, title: 'Animals', activity: 'Animal pipes', icon: '🐾', description: 'Rotate pipe pieces to connect each animal to its name.', status: 'done', href: '/zones/starter/lesson-4' },

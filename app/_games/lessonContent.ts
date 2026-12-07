@@ -15,6 +15,7 @@ import { questions as demonstratives } from './the-golden-baht-casino/lesson-5/Q
 import { questions as articles } from './the-golden-baht-casino/lesson-6/Quiz';
 import { questions as futureForms } from './pattaya/lesson-6/Quiz';
 import { pastBeQuestions, presentBeQuestions } from './the-golden-baht-casino/beQuestions';
+import { LETTERS } from './starter/lesson-1/letters';
 import { ALL_QUESTIONS as colorQuestions } from './starter/lesson-2/colorQuestions';
 import { QUESTIONS as descriptiveChallenges } from './chiang-mai/lesson-4/challenges';
 import { QUESTIONS as pastTenseQuestions } from './pattaya/lesson-2/questions';
@@ -93,8 +94,14 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     topicType: 'vocabulary',
     level: 1,
     levelWhy: 'Letter names and shapes, upper and lower case, first sounds: no words needed yet.',
-    focus: 'A–Z, big and small letters, first sounds',
-    sources: [],
+    focus: 'A–Z, big and small letters, first sounds, alphabet order',
+    words: LETTERS.map((letter) => ({
+      en: `${letter.upper} ${letter.lower} · ${letter.word}`,
+      th: letter.th,
+      emoji: letter.emoji,
+      note: letter.thSound ? `${letter.upper} ≈ ${letter.thSound}` : undefined,
+    })),
+    sources: ['starter/lesson-1/letters.ts'],
   },
   colors: {
     topicType: 'vocabulary',
