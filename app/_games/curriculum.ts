@@ -115,10 +115,10 @@ export const curriculumZones: CurriculumZone[] = [
       ],
     },
     lessons: [
-      { id: 'colors', number: 1, title: 'Colors', activity: 'Color quiz', icon: '🎨', description: 'Answer color questions to color in a picture. Each right color paints its part.', status: 'done', href: '/zones/starter/lesson-1' },
-      { id: 'greetings', number: 2, title: 'Greetings', activity: 'Knock knock', icon: '🚪', description: 'Open the door and greet the animal friends who visit you all day.', status: 'done', href: '/zones/starter/lesson-2' },
-      { id: 'animals', number: 3, title: 'Animals', activity: 'Animal pipes', icon: '🐾', description: 'Rotate pipe pieces to connect each animal to its name.', status: 'done', href: '/zones/starter/lesson-3' },
-      { id: 'days-months', number: 4, title: 'Days and Months', activity: 'No game', icon: '📅', description: 'Game coming soon.', status: 'blank' },
+      { id: 'alphabet', number: 1, title: 'Alphabet', activity: 'No game', icon: '🔤', description: 'Game coming soon.', status: 'blank' },
+      { id: 'colors', number: 2, title: 'Colors', activity: 'Color quiz', icon: '🎨', description: 'Answer color questions to color in a picture. Each right color paints its part.', status: 'done', href: '/zones/starter/lesson-2' },
+      { id: 'greetings', number: 3, title: 'Greetings', activity: 'Knock knock', icon: '🚪', description: 'Open the door and greet the animal friends who visit you all day.', status: 'done', href: '/zones/starter/lesson-3' },
+      { id: 'animals', number: 4, title: 'Animals', activity: 'Animal pipes', icon: '🐾', description: 'Rotate pipe pieces to connect each animal to its name.', status: 'done', href: '/zones/starter/lesson-4' },
       { id: 'body-parts', number: 5, title: 'Body Parts', activity: 'Body builder', icon: '👾', description: 'Build a funny monster by adding the right body parts.', status: 'done', href: '/zones/starter/lesson-5' },
       { id: 'numbers', number: 6, title: 'Numbers', activity: 'Number game', icon: '🧲', description: 'Pick the right number to stack magnet pieces into a toy.', status: 'done', href: '/zones/starter/lesson-6' },
     ],
@@ -251,9 +251,10 @@ export const curriculumZones: CurriculumZone[] = [
       { left: 28, top: 38, color: '#5E60CE' },
       { left: 68, top: 23, color: '#F06595' },
       { left: 55, top: 5, color: '#2EC4B6' },
+      { left: 30, top: 2, color: '#E8A33D' },
     ],
-    // No path on this picture: lessons go up its bands from the bottom. Six of its eight
-    // signs are used; Beach Road and Soi 6 (drawn as a bar street) are left out on purpose.
+    // No path on this picture: lessons go up its bands from the bottom. Seven of its eight
+    // signs are used; Soi 6 (drawn as a bar street) is left out on purpose.
     landmarkMap: {
       image: '/assets/tinified/pattaya-city-map.jpg',
       width: 818,
@@ -265,6 +266,7 @@ export const curriculumZones: CurriculumZone[] = [
         { name: 'Myth Night', left: 0.6, top: 45.2, width: 39.7, height: 10.2, badgeLeft: 36.3, badgeTop: 48.2 },
         { name: 'Night Market', left: 45.2, top: 44.8, width: 52.6, height: 9.8, badgeLeft: 87.5, badgeTop: 48.2 },
         { name: 'Tree Town', left: 56.8, top: 28.4, width: 39.7, height: 14.7, badgeLeft: 91.7, badgeTop: 37.8 },
+        { name: 'Beach Road', left: 2, top: 13, width: 45, height: 14.2, badgeLeft: 36.5, badgeTop: 23.2 },
       ],
     },
     lessons: [
@@ -274,6 +276,7 @@ export const curriculumZones: CurriculumZone[] = [
       { id: 'questions', number: 4, title: 'Questions (do / does / did)', activity: 'Quiz', icon: '🧭', description: 'Pick do / does / did to earn moves through a maze.', status: 'done', href: '/zones/pattaya/lesson-4' },
       { id: 'irregular-verbs', number: 5, title: 'Irregular Verbs', activity: 'Tank game', icon: '🪖', description: 'Answer correctly to reload, then fire to destroy tanks.', status: 'done', href: '/zones/pattaya/lesson-5' },
       { id: 'future-forms', number: 6, title: 'Future Forms (will / going to)', activity: 'Quiz', icon: '🧭', description: 'Choose will / going to to earn moves through a maze.', status: 'done', href: '/zones/pattaya/lesson-6' },
+      { id: 'days-months', number: 7, title: 'Days and Months', activity: 'No game', icon: '📅', description: 'Game coming soon.', status: 'blank' },
     ],
   },
 ];

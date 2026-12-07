@@ -15,18 +15,18 @@ import { questions as demonstratives } from './the-golden-baht-casino/lesson-5/Q
 import { questions as articles } from './the-golden-baht-casino/lesson-6/Quiz';
 import { questions as futureForms } from './pattaya/lesson-6/Quiz';
 import { pastBeQuestions, presentBeQuestions } from './the-golden-baht-casino/beQuestions';
-import { ALL_QUESTIONS as colorQuestions } from './starter/lesson-1/colorQuestions';
+import { ALL_QUESTIONS as colorQuestions } from './starter/lesson-2/colorQuestions';
 import { QUESTIONS as descriptiveChallenges } from './chiang-mai/lesson-4/challenges';
 import { QUESTIONS as pastTenseQuestions } from './pattaya/lesson-2/questions';
 import { VERBS } from './pattaya/lesson-5/verbs';
 import { BEACH, PLACES, SLOTS } from './pattaya/lesson-3/town';
 import { STAGES } from './starter/lesson-6/stages';
-import { ANIMAL_LEVELS } from './starter/lesson-3/animals';
+import { ANIMAL_LEVELS } from './starter/lesson-4/animals';
 import { FOODS } from './chiang-mai/lesson-2/market';
 import { CLOTHING_COLORS, CLOTHING_KINDS, COLOR_INFO, KIND_THAI, SUITCASE_ITEMS } from './chiang-mai/lesson-3/clothes';
 import { PART_INFO } from './starter/lesson-5/body';
 import { COLORS } from './starter/lessonState';
-import { PHRASES, PHRASE_ORDER, WELCOME } from './starter/lesson-2/visits';
+import { PHRASES, PHRASE_ORDER, WELCOME } from './starter/lesson-3/visits';
 
 export type TopicType = 'grammar' | 'vocabulary';
 
@@ -89,13 +89,20 @@ const animalRounds = ANIMAL_LEVELS.flatMap((level) => level.rounds);
 
 export const LESSON_CONTENT: Record<string, LessonContent> = {
   // 🌱 Starter
+  alphabet: {
+    topicType: 'vocabulary',
+    level: 1,
+    levelWhy: 'Letter names and shapes, upper and lower case, first sounds: no words needed yet.',
+    focus: 'A–Z, big and small letters, first sounds',
+    sources: [],
+  },
   colors: {
     topicType: 'vocabulary',
     level: 1,
     levelWhy: 'Single color words, no grammar: only the seven beginner colors.',
     focus: 'beginner colors: red, orange, yellow, green, blue, black, white',
     questions: fromQuiz(colorQuestions),
-    sources: ['starter/lesson-1/colorQuestions.ts'],
+    sources: ['starter/lesson-2/colorQuestions.ts'],
   },
   'color-mixing': {
     topicType: 'vocabulary',
@@ -130,7 +137,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
       })),
       { en: WELCOME.en, th: WELCOME.th, emoji: '😊', note: 'friends reply to Thank you (heard, not chosen)' },
     ],
-    sources: ['starter/lesson-2/visits.ts'],
+    sources: ['starter/lesson-3/visits.ts'],
   },
   'i-and-you': { topicType: 'grammar', level: 2, levelWhy: 'First sentence pattern: I am / you are.', focus: 'I / you, I am / you are', sources: [] },
   animals: {
@@ -152,7 +159,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
         note: 'food',
       })),
     ],
-    sources: ['starter/lesson-3/animals.ts'],
+    sources: ['starter/lesson-4/animals.ts'],
   },
 
   // 🐘 Chiang Mai

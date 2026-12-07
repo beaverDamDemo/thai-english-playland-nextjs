@@ -5,7 +5,7 @@ import MusicToggle from '../../../_components/MusicToggle';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import lessonHeaderStyles from '@/app/_games/starter/lesson-1/ColorsSvgViewer.module.css';
+import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.module.css';
 import { pingLessonOpen, recordAnswer } from '@/app/_lib/client/progress';
 import { speak } from '@/app/_lib/client/speech';
 import { useLessonState } from '@/app/_lib/client/useLessonState';

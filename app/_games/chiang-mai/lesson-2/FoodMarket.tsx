@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import MusicToggle from '../../../_components/MusicToggle';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
-import lessonHeaderStyles from '@/app/_games/starter/lesson-1/ColorsSvgViewer.module.css';
+import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.module.css';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import { speak } from '@/app/_lib/client/speech';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';

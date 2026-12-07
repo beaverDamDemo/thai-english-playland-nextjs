@@ -9,7 +9,7 @@ import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import { getMusicEnabled } from '@/app/_lib/client/music';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import { speak, stopSpeaking } from '@/app/_lib/client/speech';
-import lessonHeaderStyles from '@/app/_games/starter/lesson-1/ColorsSvgViewer.module.css';
+import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.module.css';
 import { PHASES, PHRASES, VISITS, type PhraseId } from './visits';
 import styles from './KnockKnock.module.css';
 

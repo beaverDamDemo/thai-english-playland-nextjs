@@ -1,5 +1,5 @@
-import EmptyGrid from './EmptyGrid';
+import KnockKnock from './KnockKnock';
 
 export default function Page() {
-  return <EmptyGrid />;
+  return <KnockKnock />;
 }

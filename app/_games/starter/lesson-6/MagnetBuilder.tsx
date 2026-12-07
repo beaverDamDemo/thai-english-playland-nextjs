@@ -8,7 +8,7 @@ import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import { speak } from '@/app/_lib/client/speech';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
-import lessonHeaderStyles from '@/app/_games/starter/lesson-1/ColorsSvgViewer.module.css';
+import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.module.css';
 import { STAGES, type NumberEntry } from './stages';
 import styles from './MagnetBuilder.module.css';
 

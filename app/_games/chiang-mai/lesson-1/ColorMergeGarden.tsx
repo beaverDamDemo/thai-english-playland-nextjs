@@ -7,7 +7,7 @@ import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import { getMusicEnabled } from '@/app/_lib/client/music';
 import { useEffect, useState } from 'react';
 import styles from './ColorMergeGarden.module.css';
-import lessonHeaderStyles from '@/app/_games/starter/lesson-1/ColorsSvgViewer.module.css';
+import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.module.css';
 import { pingLessonOpen, recordAnswer } from '@/app/_lib/client/progress';
 import { useLessonState } from '@/app/_lib/client/useLessonState';
 import { LessonStateLoading, LessonStateSaveError } from '@/app/_games/starter/_components/LessonStateNotice';
