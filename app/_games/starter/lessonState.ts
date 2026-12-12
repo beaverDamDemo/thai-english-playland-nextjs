@@ -1,6 +1,7 @@
 import { GROUPS } from './lesson-1/letters';
 import { isBuildId } from './lesson-1/builds';
 import { ANIMAL_LEVELS } from './lesson-4/animals';
+import { LEVELS as BODY_LEVELS } from './lesson-5/body';
 
 export const COLORS = [
   'red', 'blue', 'yellow', 'green', 'orange', 'purple',
@@ -17,6 +18,8 @@ const LATER_LEVEL_COLORS: ColorName[] = [
 export type LessonStates = {
   'color-mixing': { level: number; matchedColors: ColorName[] };
   animals: { finishedLevels: boolean[] };
+  /** Body Builder: one flag per level (Touch, Build, Match). */
+  'body-parts': { finishedLevels: boolean[] };
   /**
    * Letter Crane: one flag and one best time per letter group (A–C ... V–Z), plus the
    * builds collected so far. The old five-building shape is still accepted on load.
@@ -37,7 +40,8 @@ export function activeColorsForLevel(level: number): ColorName[] {
 }
 
 export function isStatefulLessonId(value: unknown): value is StatefulLessonId {
-  return value === 'color-mixing' || value === 'animals' || value === 'alphabet';
+  return value === 'color-mixing' || value === 'animals' || value === 'alphabet' ||
+    value === 'body-parts';
 }
 
 export function isValidLessonState<K extends StatefulLessonId>(
@@ -64,9 +68,10 @@ export function isValidLessonState<K extends StatefulLessonId>(
       bestMs.every((ms: unknown) => ms === null ||
         (typeof ms === 'number' && Number.isFinite(ms) && ms > 0 && ms < 86_400_000));
   }
-  if (lessonId === 'animals') {
+  if (lessonId === 'animals' || lessonId === 'body-parts') {
+    const levelCount = lessonId === 'animals' ? ANIMAL_LEVELS.length : BODY_LEVELS.length;
     return Array.isArray(state.finishedLevels) &&
-      state.finishedLevels.length === ANIMAL_LEVELS.length &&
+      state.finishedLevels.length === levelCount &&
       state.finishedLevels.every((flag: unknown) => typeof flag === 'boolean');
   }
   const { level, matchedColors } = state;
@@ -79,7 +84,9 @@ export function isValidLessonState<K extends StatefulLessonId>(
 }
 
 export function isLessonStateComplete(lessonId: StatefulLessonId, state: LessonStates[StatefulLessonId]): boolean {
-  if (lessonId === 'animals' && 'finishedLevels' in state) return state.finishedLevels.every(Boolean);
+  if ((lessonId === 'animals' || lessonId === 'body-parts') && 'finishedLevels' in state) {
+    return state.finishedLevels.every(Boolean);
+  }
   if (lessonId === 'alphabet' && 'finishedBuildings' in state) return state.finishedBuildings.every(Boolean);
   if (lessonId === 'alphabet' && 'finishedGroups' in state) return state.finishedGroups.every(Boolean);
   if (lessonId === 'color-mixing' && 'matchedColors' in state) {

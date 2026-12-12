@@ -4,7 +4,10 @@
   min-height: 100svh;
   flex-direction: column;
   overflow-x: hidden;
-  background: linear-gradient(180deg, #fff1e0, #e8eef6);
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255, 210, 150, 0.45), transparent 40%),
+    radial-gradient(circle at 85% 70%, rgba(180, 200, 255, 0.4), transparent 45%),
+    linear-gradient(180deg, #fff1e0, #e8eef6);
   color: #202d31;
 }
 
@@ -36,25 +39,29 @@
   box-sizing: border-box;
   display: flex;
   flex: 1;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   width: 100%;
-  padding: 20px 16px max(28px, env(safe-area-inset-bottom));
+  /* Room at the bottom for the fixed stats footer. */
+  padding: 14px 12px max(76px, env(safe-area-inset-bottom));
 }
 
 .gameLayout {
+  /* The monster's size comes from the screen height, so everything fits without scrolling. */
+  --monster: clamp(180px, calc((100svh - 400px) * 200 / 240), 380px);
   display: grid;
-  width: min(100%, 980px);
-  grid-template-columns: minmax(0, 1fr) 300px;
+  width: min(100%, 940px);
+  grid-template-columns: minmax(0, 1fr) 280px;
   align-items: center;
-  gap: 22px;
+  gap: 24px;
 }
 
 .stageArea {
   display: grid;
   min-width: 0;
   justify-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .levels {
@@ -73,12 +80,42 @@
   align-items: center;
   gap: 3px;
   padding: 6px 2px;
-  border: 2px solid rgba(200, 110, 30, 0.35);
+  border: 2px solid #e07a1f;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.7);
+  background: #fff4e6;
   color: #8a4b12;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 800;
+}
+
+.levelButton {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.level:has(.levelButton) {
+  background: #fff;
+  box-shadow: 0 3px 0 #e07a1f;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.level:has(.levelButton):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 #e07a1f;
+}
+
+.levelButton:focus-visible {
+  outline: 2px solid #a24a24;
+  outline-offset: 2px;
 }
 
 .levelNumber {
@@ -86,47 +123,59 @@
   width: 24px;
   height: 24px;
   place-items: center;
+  border: 1px solid #e07a1f;
   border-radius: 50%;
-  background: rgba(200, 110, 30, 0.2);
+  background: #fff4e6;
   font-size: 0.8rem;
+  font-weight: 900;
 }
 
 .levelCurrent {
-  border-color: #e07a1f;
-  background: #fff;
+  box-shadow: 0 3px 0 #a3530d;
 }
 
-.levelDone {
+.levelCurrent .levelNumber {
+  background: #e07a1f;
+  color: #fff;
+}
+
+.level.levelDone,
+.level.levelDone:has(.levelButton) {
   border-color: #1d704b;
   background: #e4f3ea;
+  box-shadow: 0 3px 0 #1d704b;
   color: #1d704b;
 }
 
 .levelDone .levelNumber {
+  border-color: #1d704b;
   background: #1d704b;
   color: #fff;
 }
 
 .heading {
+  /* Fixed height so the monster doesn't jump when the lines change. */
+  min-height: 5.6rem;
   text-align: center;
 }
 
 .instruction {
   margin: 0 0 4px;
-  font-size: 1.15rem;
+  font-size: clamp(1.05rem, 2.6vw, 1.35rem);
   font-weight: 850;
+  line-height: 1.25;
 }
 
 .instructionThai {
   margin: 0;
   color: #8a4b12;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 700;
 }
 
 .status {
   min-height: 1.4rem;
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   color: #1d704b;
   font-size: 0.95rem;
   font-weight: 800;
@@ -136,34 +185,98 @@
   color: #b4451f;
 }
 
+.stage {
+  position: relative;
+  width: var(--monster);
+}
+
 .monster {
   display: block;
-  width: min(100%, calc(46svh * 200 / 240), 300px);
+  width: 100%;
   height: auto;
+}
+
+/* What the monster says ("Achoo!"): pops in, then floats away. */
+.bubble {
+  position: absolute;
+  top: 0;
+  left: 70%;
+  z-index: 2;
+  padding: 6px 12px;
+  border: 3px solid #3f4448;
+  border-radius: 18px;
+  background: #fff;
+  color: #3f4448;
+  font-size: clamp(1rem, calc(var(--monster) * 0.075), 1.6rem);
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
+  transform-origin: 0 100%;
+  animation: bubbleLife 1.6s ease-out forwards;
+}
+
+.bubble::after {
+  position: absolute;
+  bottom: -10px;
+  left: 14px;
+  width: 12px;
+  height: 12px;
+  border-right: 3px solid #3f4448;
+  border-bottom: 3px solid #3f4448;
+  background: #fff;
+  content: '';
+  transform: rotate(45deg);
+}
+
+@keyframes bubbleLife {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  20% {
+    transform: scale(1);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
 }
 
 .options {
   display: grid;
-  width: min(100%, 560px);
+  width: min(100%, calc(var(--monster) * 1.75));
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .option {
-  padding: 8px;
-  border: 2px solid #c7d3da;
-  border-radius: 12px;
+  padding: 10px 8px 6px;
+  border: 3px solid #d5dde3;
+  border-radius: 18px;
   background: #fff;
+  box-shadow: 0 4px 0 #c3ccd3;
   cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
 }
 
 .option:hover {
   border-color: #e07a1f;
+  transform: translateY(-2px);
 }
 
-.optionRight {
+.optionRight,
+.optionRight:hover {
   border-color: #1d704b;
   background: #e4f3ea;
+  box-shadow: 0 4px 0 #1d704b;
 }
 
 .optionMonster {
@@ -177,18 +290,19 @@
   display: grid;
   align-content: center;
   gap: 12px;
-  padding: 16px;
-  border: 1px solid rgba(67, 91, 89, 0.28);
-  border-radius: 12px;
-  background: rgba(255, 254, 250, 0.8);
+  padding: 18px 16px;
+  border: 2px solid rgba(138, 75, 18, 0.18);
+  border-radius: 20px;
+  background: rgba(255, 254, 250, 0.92);
+  box-shadow: 0 8px 22px rgba(90, 60, 30, 0.12);
 }
 
 .panelTitle {
   margin: 0;
   color: #8a4b12;
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   font-weight: 900;
-  text-transform: uppercase;
+  text-align: center;
 }
 
 .steppers {
@@ -203,61 +317,125 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: #fff4e6;
 }
 
 .stepperName {
+  display: grid;
   flex: 1;
-  font-size: 0.9rem;
-  font-weight: 800;
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.stepperThai {
+  color: #8a4b12;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.stepControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .stepButton {
-  width: 38px;
-  height: 38px;
-  border: 1px solid #c7a27c;
-  border-radius: 8px;
-  background: #fffaf3;
-  color: #8a4b12;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: #e07a1f;
+  box-shadow: 0 3px 0 #a3530d;
+  color: #fff;
   font: inherit;
-  font-size: 1.3rem;
+  font-size: 1.4rem;
   font-weight: 900;
+  line-height: 1;
   cursor: pointer;
+}
+
+.stepButton:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #a3530d;
 }
 
 .stepCount {
-  width: 22px;
+  width: 26px;
   text-align: center;
-  font-size: 1.1rem;
+  font-size: 1.35rem;
   font-weight: 900;
 }
 
-.secondaryButton,
-.nextButton {
+.hearButton {
   display: flex;
-  min-height: 42px;
+  min-height: 48px;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  border: 1px solid #9bada5;
-  border-radius: 8px;
-  background: transparent;
-  color: #315c5b;
+  gap: 1px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #1c6671;
+  box-shadow: 0 3px 0 #0f434b;
+  color: #fff;
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   font-weight: 800;
-  text-decoration: none;
   cursor: pointer;
 }
 
+.hearButton:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #0f434b;
+}
+
+.thLine {
+  font-size: 0.78em;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
 .nextButton {
-  border-color: #c2641a;
-  background: #c2641a;
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f39a3d, #c2641a);
+  box-shadow: 0 4px 0 #8a4512;
   color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 900;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  animation: nudge 1.6s ease-in-out infinite;
+}
+
+@keyframes nudge {
+  0%,
+  70%,
+  100% {
+    transform: translateY(0);
+  }
+  80% {
+    transform: translateY(-4px);
+  }
+  90% {
+    transform: translateY(0);
+  }
 }
 
 .option:focus-visible,
 .stepButton:focus-visible,
-.secondaryButton:focus-visible,
+.hearButton:focus-visible,
 .nextButton:focus-visible {
   outline: 3px solid #a24a24;
   outline-offset: 2px;
@@ -265,28 +443,90 @@
 
 @media (max-width: 760px) {
   .gameLayout {
+    --monster: clamp(150px, calc((100svh - 470px) * 200 / 240), 300px);
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
+    justify-items: center;
+    gap: 12px;
   }
 
-  .toolPanel {
-    width: min(100%, 560px);
-    box-sizing: border-box;
-    justify-self: center;
-  }
-
-  .monster {
-    width: min(100%, calc(38svh * 200 / 240), 260px);
-  }
-}
-
-@media (max-width: 480px) {
-  .workspace {
-    padding-right: 10px;
-    padding-left: 10px;
+  .heading {
+    min-height: 4.8rem;
   }
 
   .options {
+    width: 100%;
+    gap: 8px;
+  }
+
+  /* Phones: a compact panel under the monster. */
+  .toolPanel {
+    width: min(100%, 520px);
+    box-sizing: border-box;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .panelTitle {
+    display: none;
+  }
+
+  .steppers,
+  .toolPanel .nextButton {
+    grid-column: 1 / -1;
+  }
+
+  .toolPanel:not(:has(.steppers)) .hearButton {
+    grid-column: 1 / -1;
+  }
+
+  .steppers {
+    grid-template-columns: 1fr 1fr;
     gap: 6px;
+  }
+
+  /* Build on a phone: smaller monster and one-line controls, so it all fits. */
+  .gameLayout:has(.steppers) {
+    --monster: clamp(130px, calc((100svh - 600px) * 200 / 240), 230px);
+  }
+
+  .stepper {
+    gap: 4px;
+    padding: 4px 6px;
+  }
+
+  .stepperName {
+    display: grid;
+    font-size: 0.85rem;
+  }
+
+  .stepperThai {
+    font-size: 0.72rem;
+  }
+
+  .stepControls {
+    gap: 3px;
+  }
+
+  .stepButton {
+    width: 34px;
+    height: 34px;
+    font-size: 1.2rem;
+  }
+
+  .stepCount {
+    width: 18px;
+    font-size: 1.1rem;
+  }
+
+  .hearButton {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble,
+  .nextButton {
+    animation: none;
   }
 }

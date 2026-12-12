@@ -81,7 +81,7 @@ function MagnetBuilderContent() {
   useEffect(() => {
     if (!(stageDone && isLastStage) || savedRef.current) return;
     savedRef.current = true;
-    void saveProgressDelta('starter', { unlocked_lessons: 4, completed: true });
+    void saveProgressDelta('starter', { unlocked_lessons: 7, completed: true });
   }, [stageDone, isLastStage]);
 
   function chooseNumber(value: number): void {

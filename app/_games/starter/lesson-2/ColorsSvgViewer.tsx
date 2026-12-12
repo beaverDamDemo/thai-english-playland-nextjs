@@ -206,7 +206,7 @@ export default function ColorsSvgViewer() {
   useEffect(() => {
     if (!allRevealed || hasSavedCompletionRef.current) return;
     hasSavedCompletionRef.current = true;
-    void saveProgressDelta('starter', { unlocked_lessons: 2, completed: true });
+    void saveProgressDelta('starter', { unlocked_lessons: 3, completed: true });
   }, [allRevealed]);
 
   return (

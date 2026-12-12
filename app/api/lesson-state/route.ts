@@ -4,6 +4,13 @@ import { db } from '@/app/_lib/server/db';
 import { getCurrentSessionUser } from '@/app/_lib/server/auth';
 import { evaluateProgressAchievements } from '@/app/_lib/server/achievements';
 import { isLessonStateComplete, isStatefulLessonId, isValidLessonState } from '@/app/_games/starter/lessonState';
+import { getCurriculumZone } from '@/app/_games/curriculum';
+
+/** Starter lessons unlock the next one (lesson N unlocks N + 1). Color Mixing keeps its old value. */
+function unlockedAfter(lessonId: string): number {
+  const lesson = getCurriculumZone('starter')?.lessons.find((item) => item.id === lessonId);
+  return lesson ? lesson.number + 1 : 3;
+}
 
 export async function GET(request: Request) {
   const user = await getCurrentSessionUser();
@@ -63,7 +70,7 @@ export async function PUT(request: Request) {
           ON CONFLICT (user_id, game_mode) DO UPDATE SET
             unlocked_lessons = GREATEST(p.unlocked_lessons, EXCLUDED.unlocked_lessons),
             updated_at = NOW();
-        `, [user.id, lessonId === 'color-mixing' ? 3 : 5]);
+        `, [user.id, unlockedAfter(lessonId)]);
         await sql.unsafe(`
           INSERT INTO public.thai_english_playland_lesson_progress AS p (user_id, lesson_id, completed_at)
           VALUES ($1, $2, NOW())

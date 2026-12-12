@@ -3,6 +3,7 @@ import { db } from "@/app/_lib/server/db";
 import { getCurrentSessionUser } from "@/app/_lib/server/auth";
 import { evaluateProgressAchievements } from "@/app/_lib/server/achievements";
 import { curriculumZones } from "@/app/_games/curriculum";
+import { isStatefulLessonId } from "@/app/_games/starter/lessonState";
 
 export type GameMode = "maze" | "casino" | "pattaya" | "starter";
 
@@ -139,7 +140,8 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-  if (body.completed === true && (body.lesson_id === "color-mixing" || body.lesson_id === "animals")) {
+  // Lessons with saved state are completed through /api/lesson-state.
+  if (body.completed === true && isStatefulLessonId(body.lesson_id)) {
     return NextResponse.json(
       { ok: false, error: "Reload the lesson to save completion with account progress." },
       { status: 409 },

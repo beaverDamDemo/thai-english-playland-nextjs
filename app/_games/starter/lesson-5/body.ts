@@ -1,3 +1,6 @@
+// Body Builder: words, sentences and random rounds. Plain data (no React), so the
+// server can import LEVELS to check saved progress.
+
 export type PartId = 'eye' | 'ear' | 'nose' | 'mouth' | 'arm' | 'leg';
 
 export type MonsterConfig = {
@@ -7,6 +10,18 @@ export type MonsterConfig = {
   legs: number;
   nose: boolean;
 };
+
+/** Colours of one monster. `shade` is used for the nose, feet and cheeks. */
+export type MonsterLook = { skin: string; shade: string };
+
+export const LOOKS: MonsterLook[] = [
+  { skin: '#8fd3a1', shade: '#5fae78' },
+  { skin: '#9cc7f2', shade: '#5f97cf' },
+  { skin: '#f5b5c8', shade: '#d9829d' },
+  { skin: '#c9b2f0', shade: '#9a7ad6' },
+  { skin: '#ffd27a', shade: '#e0a43a' },
+  { skin: '#ffab85', shade: '#e07a52' },
+];
 
 export const PART_INFO: Record<
   PartId,
@@ -20,13 +35,7 @@ export const PART_INFO: Record<
   leg: { singular: 'leg', plural: 'legs', thai: 'ขา' },
 };
 
-export const FULL_MONSTER: MonsterConfig = {
-  eyes: 2,
-  ears: 2,
-  arms: 2,
-  legs: 2,
-  nose: true,
-};
+export const ALL_PARTS: PartId[] = ['eye', 'ear', 'nose', 'mouth', 'arm', 'leg'];
 
 export const COUNT_PARTS = ['eye', 'ear', 'arm', 'leg'] as const;
 export type CountPart = (typeof COUNT_PARTS)[number];
@@ -36,6 +45,14 @@ export const MAX_COUNT: Record<CountPart, number> = {
   ear: 2,
   arm: 4,
   leg: 4,
+};
+
+/** Counts a random monster can have (also the range a child can build). */
+const COUNT_RANGE: Record<CountPart, [number, number]> = {
+  eye: [1, 3],
+  ear: [0, 2],
+  arm: [1, 4],
+  leg: [1, 4],
 };
 
 export const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four'];
@@ -69,59 +86,116 @@ export function configDescription(
   return { en: `This monster has ${joined}.`, th: `มอนสเตอร์มี ${thai}` };
 }
 
-export type TouchRound = PartId[];
-export const TOUCH_ROUNDS: TouchRound[] = [
-  ['nose', 'eye', 'mouth'],
-  ['ear', 'arm', 'leg'],
-  ['leg', 'nose', 'ear', 'eye'],
-];
+export const ROUNDS_PER_LEVEL = 3;
 
-export const BUILD_ROUNDS: MonsterConfig[] = [
-  { eyes: 1, ears: 2, arms: 2, legs: 2, nose: true },
-  { eyes: 2, ears: 1, arms: 3, legs: 2, nose: true },
-  { eyes: 3, ears: 2, arms: 4, legs: 4, nose: true },
-];
+export const LEVELS = [
+  { title: 'Touch', titleTh: 'แตะ' },
+  { title: 'Build', titleTh: 'สร้าง' },
+  { title: 'Match', titleTh: 'จับคู่' },
+] as const;
 
+/** Touch: tap the parts in this order on one monster. */
+export type TouchRound = { parts: PartId[]; config: MonsterConfig; look: MonsterLook };
+/** Build: make a monster with these counts. */
+export type BuildRound = { target: MonsterConfig; look: MonsterLook };
+/** Match: pick the one monster that has the counts that are said. */
 export type PickRound = {
   mentioned: CountPart[];
   options: MonsterConfig[];
   answer: number;
+  look: MonsterLook;
 };
+export type Rounds = { touch: TouchRound[]; build: BuildRound[]; pick: PickRound[] };
 
-const BASE = { ears: 2, nose: true };
+const randomInt = (min: number, max: number): number =>
+  min + Math.floor(Math.random() * (max - min + 1));
 
-export const PICK_ROUNDS: PickRound[] = [
-  {
-    mentioned: ['eye', 'arm'],
-    options: [
-      { ...BASE, eyes: 1, arms: 2, legs: 2 },
-      { ...BASE, eyes: 3, arms: 2, legs: 2 },
-      { ...BASE, eyes: 1, arms: 4, legs: 2 },
-    ],
-    answer: 2,
-  },
-  {
-    mentioned: ['eye', 'arm', 'leg'],
-    options: [
-      { ...BASE, eyes: 2, arms: 3, legs: 4 },
-      { ...BASE, eyes: 2, arms: 3, legs: 2 },
-      { ...BASE, eyes: 3, arms: 3, legs: 4 },
-    ],
-    answer: 1,
-  },
-  {
-    mentioned: ['eye', 'arm', 'leg'],
-    options: [
-      { ...BASE, eyes: 3, arms: 1, legs: 3 },
-      { ...BASE, eyes: 3, arms: 2, legs: 3 },
-      { ...BASE, eyes: 1, arms: 2, legs: 3 },
-    ],
-    answer: 1,
-  },
-];
+function shuffle<T>(items: readonly T[]): T[] {
+  const list = [...items];
+  for (let index = list.length - 1; index > 0; index--) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [list[index], list[swap]] = [list[swap], list[index]];
+  }
+  return list;
+}
 
-export const LEVELS = [
-  { title: 'Touch', rounds: TOUCH_ROUNDS.length },
-  { title: 'Build', rounds: BUILD_ROUNDS.length },
-  { title: 'Match', rounds: PICK_ROUNDS.length },
-] as const;
+function randomConfig(): MonsterConfig {
+  const config: MonsterConfig = { eyes: 0, ears: 0, arms: 0, legs: 0, nose: true };
+  for (const part of COUNT_PARTS) {
+    const [min, max] = COUNT_RANGE[part];
+    (config[countToConfigKey(part)] as number) = randomInt(min, max);
+  }
+  return config;
+}
+
+const sameCounts = (a: MonsterConfig, b: MonsterConfig, parts: readonly CountPart[] = COUNT_PARTS) =>
+  parts.every((part) => a[countToConfigKey(part)] === b[countToConfigKey(part)]);
+
+/** A different colour for each round in a row. */
+function looks(count: number): MonsterLook[] {
+  const order = shuffle(LOOKS);
+  return Array.from({ length: count }, (_, index) => order[index % order.length]);
+}
+
+function touchRounds(): TouchRound[] {
+  const colours = looks(ROUNDS_PER_LEVEL);
+  let previousFirst: PartId | null = null;
+  return [3, 3, 4].map((length, index) => {
+    let parts = shuffle(ALL_PARTS).slice(0, length);
+    if (parts[0] === previousFirst) parts = [...parts.slice(1), parts[0]];
+    previousFirst = parts[0];
+    // Every part is there to touch: at least one eye, two ears, two arms and two legs.
+    const config: MonsterConfig = {
+      eyes: randomInt(1, 3),
+      ears: 2,
+      arms: randomInt(1, 2) * 2,
+      legs: randomInt(2, 4),
+      nose: true,
+    };
+    return { parts, config, look: colours[index] };
+  });
+}
+
+function buildRounds(): BuildRound[] {
+  const colours = looks(ROUNDS_PER_LEVEL);
+  const targets: MonsterConfig[] = [];
+  while (targets.length < ROUNDS_PER_LEVEL) {
+    const target = randomConfig();
+    if (!targets.some((other) => sameCounts(other, target))) targets.push(target);
+  }
+  return targets.map((target, index) => ({ target, look: colours[index] }));
+}
+
+function pickRound(mentionCount: number, look: MonsterLook): PickRound {
+  const answer = randomConfig();
+  const mentioned = shuffle(COUNT_PARTS).slice(0, mentionCount);
+  // Each wrong monster differs from the answer in one part that is said, so exactly
+  // one monster matches the sentence.
+  const options: MonsterConfig[] = [answer];
+  for (let attempt = 0; options.length < 3 && attempt < 50; attempt++) {
+    const part = mentioned[Math.floor(Math.random() * mentioned.length)];
+    const key = countToConfigKey(part);
+    const [min, max] = COUNT_RANGE[part];
+    const value = randomInt(min, max);
+    if (value === answer[key]) continue;
+    const option = { ...answer, [key]: value };
+    if (!options.some((other) => sameCounts(other, option))) options.push(option);
+  }
+  const order = shuffle(options.map((_, index) => index));
+  return {
+    mentioned: COUNT_PARTS.filter((part) => mentioned.includes(part)),
+    options: order.map((index) => options[index]),
+    answer: order.indexOf(0),
+    look,
+  };
+}
+
+/** Fresh rounds for one play-through (call in the browser only: uses Math.random). */
+export function makeRounds(): Rounds {
+  const colours = looks(ROUNDS_PER_LEVEL);
+  return {
+    touch: touchRounds(),
+    build: buildRounds(),
+    pick: [2, 3, 3].map((count, index) => pickRound(count, colours[index])),
+  };
+}

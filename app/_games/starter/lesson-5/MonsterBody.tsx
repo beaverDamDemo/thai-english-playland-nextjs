@@ -5,26 +5,27 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import MusicToggle from '../../../_components/MusicToggle';
 import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.module.css';
-import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
+import { pingLessonOpen, recordAnswer } from '@/app/_lib/client/progress';
 import { speak } from '@/app/_lib/client/speech';
+import { useLessonState } from '@/app/_lib/client/useLessonState';
+import { LessonStateLoading, LessonStateSaveError } from '@/app/_games/starter/_components/LessonStateNotice';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
-import Monster from './Monster';
+import Monster, { type MonsterAction } from './Monster';
 import styles from './MonsterBody.module.css';
 import {
-  BUILD_ROUNDS,
   COUNT_PARTS,
-  FULL_MONSTER,
   LEVELS,
   MAX_COUNT,
   PART_INFO,
-  PICK_ROUNDS,
-  TOUCH_ROUNDS,
+  ROUNDS_PER_LEVEL,
   configDescription,
   countToConfigKey,
+  makeRounds,
   type CountPart,
   type MonsterConfig,
   type PartId,
+  type Rounds,
 } from './body';
 
 type Message = { text: string; ok: boolean };
@@ -37,70 +38,112 @@ const EMPTY_BUILD: MonsterConfig = {
   nose: true,
 };
 
+/** What the monster says when that part moves. */
+const REACTION: Record<MonsterAction['kind'], string> = {
+  eye: 'Blink!',
+  ear: 'Wiggle!',
+  nose: 'Achoo!',
+  mouth: 'Yum yum!',
+  arm: 'Hello!',
+  leg: 'Jump!',
+  wrong: 'Hee hee!',
+  dance: 'Yay!',
+};
+
+/** Time for a part's own move before the monster dances. */
+const DANCE_DELAY_MS = 750;
 
 function MonsterBodyContent() {
-  const hasSavedCompletionRef = useRef(false);
+  const { loaded, initialState, loadError, saveError, save, retry } = useLessonState('body-parts');
+  const [progressLoaded, setProgressLoaded] = useState(false);
+  const [rounds, setRounds] = useState<Rounds | null>(null);
+  const [finishedLevels, setFinishedLevels] = useState<boolean[]>(() => LEVELS.map(() => false));
+  const finishedLevelsRef = useRef<boolean[]>(LEVELS.map(() => false));
   const [levelIndex, setLevelIndex] = useState(0);
   const [roundIndex, setRoundIndex] = useState(0);
   const [step, setStep] = useState(0);
   const [built, setBuilt] = useState<MonsterConfig>(EMPTY_BUILD);
   const [picked, setPicked] = useState<number | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
+  // What the big monster is doing, and what a Match card's monster is doing.
+  const [action, setAction] = useState<MonsterAction | null>(null);
+  const [cardAction, setCardAction] = useState<{ index: number; action: MonsterAction } | null>(null);
+  const [bubble, setBubble] = useState<{ text: string; id: number } | null>(null);
+  const actionIdRef = useRef(0);
+  const danceTimerRef = useRef<number | undefined>(undefined);
+  // Said before the next instruction, e.g. "Nose!" after a right tap.
+  const praiseRef = useRef<string | null>(null);
 
-  const touchRound = TOUCH_ROUNDS[roundIndex];
-  const buildTarget = BUILD_ROUNDS[roundIndex];
-  const pickRound = PICK_ROUNDS[roundIndex];
+  useEffect(() => {
+    pingLessonOpen('starter');
+    return () => window.clearTimeout(danceTimerRef.current);
+  }, []);
+
+  // Rounds are random, so they are made in the browser once progress has loaded.
+  useEffect(() => {
+    if (!loaded) return;
+    const timeoutId = window.setTimeout(() => {
+      const saved = initialState?.finishedLevels ?? LEVELS.map(() => false);
+      finishedLevelsRef.current = saved;
+      setFinishedLevels(saved);
+      const firstOpen = saved.findIndex((done) => !done);
+      setLevelIndex(firstOpen === -1 ? 0 : firstOpen);
+      setRounds(makeRounds());
+      setProgressLoaded(true);
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, [loaded, initialState]);
+
+  const touchRound = rounds?.touch[roundIndex];
+  const buildRound = rounds?.build[roundIndex];
+  const pickRound = rounds?.pick[roundIndex];
 
   let english = '';
   let thai = '';
   let roundComplete = false;
-  if (levelIndex === 0) {
-    const part = touchRound[Math.min(step, touchRound.length - 1)];
-    english = `Touch the monster's ${PART_INFO[part].singular}.`;
-    thai = `แตะ${PART_INFO[part].thai}ของมอนสเตอร์`;
-    roundComplete = step >= touchRound.length;
-  } else if (levelIndex === 1) {
-    const description = configDescription(buildTarget, COUNT_PARTS);
-    english = `${description.en} Build it!`;
-    thai = description.th;
-    roundComplete = COUNT_PARTS.every(
-      (part) =>
-        built[countToConfigKey(part)] === buildTarget[countToConfigKey(part)],
-    );
-  } else {
-    const description = configDescription(
-      pickRound.options[pickRound.answer],
-      pickRound.mentioned,
-    );
-    english = `Which monster? ${description.en.replace('This monster has', 'It has')}`;
-    thai = description.th;
-    roundComplete = picked === pickRound.answer;
+  if (touchRound && buildRound && pickRound) {
+    if (levelIndex === 0) {
+      const part = touchRound.parts[Math.min(step, touchRound.parts.length - 1)];
+      english = `Touch the monster's ${PART_INFO[part].singular}.`;
+      thai = `แตะ${PART_INFO[part].thai}ของมอนสเตอร์`;
+      roundComplete = step >= touchRound.parts.length;
+    } else if (levelIndex === 1) {
+      const description = configDescription(buildRound.target, COUNT_PARTS);
+      english = `${description.en} Build it!`;
+      thai = description.th;
+      roundComplete = COUNT_PARTS.every(
+        (part) => built[countToConfigKey(part)] === buildRound.target[countToConfigKey(part)],
+      );
+    } else {
+      const description = configDescription(pickRound.options[pickRound.answer], pickRound.mentioned);
+      english = `Which monster? ${description.en.replace('This monster has', 'It has')}`;
+      thai = description.th;
+      roundComplete = picked === pickRound.answer;
+    }
   }
 
-  const level = LEVELS[levelIndex];
-  const isLastRound = roundIndex === level.rounds - 1;
-  const isLastLevel = levelIndex === LEVELS.length - 1;
-  const lessonComplete = roundComplete && isLastRound && isLastLevel;
-  const completedLevels = levelIndex + (roundComplete && isLastRound ? 1 : 0);
+  const isLastRound = roundIndex === ROUNDS_PER_LEVEL - 1;
+  const lessonComplete = roundComplete && isLastRound && finishedLevels.every(Boolean);
 
   useEffect(() => {
-    pingLessonOpen('starter');
-  }, []);
-
-  useEffect(() => {
-    speak(english);
-    // Re-read when the round changes, and for each new touch command.
+    if (!english) return;
+    speak(praiseRef.current ? [praiseRef.current, english] : english);
+    praiseRef.current = null;
   }, [english]);
 
   useEffect(() => {
     if (levelIndex === 1 && roundComplete) recordAnswer('starter', true);
   }, [levelIndex, roundComplete]);
 
+  // A level is saved as finished when its last round is done.
   useEffect(() => {
-    if (!lessonComplete || hasSavedCompletionRef.current) return;
-    hasSavedCompletionRef.current = true;
-    void saveProgressDelta('starter', { unlocked_lessons: 7, completed: true });
-  }, [lessonComplete]);
+    if (!roundComplete || !isLastRound) return;
+    if (finishedLevelsRef.current[levelIndex]) return;
+    const next = finishedLevelsRef.current.map((done, index) => done || index === levelIndex);
+    finishedLevelsRef.current = next;
+    setFinishedLevels(next);
+    save({ finishedLevels: next });
+  }, [roundComplete, isLastRound, levelIndex, save]);
 
   useEffect(() => {
     if (!message || message.ok) return;
@@ -108,78 +151,121 @@ function MonsterBodyContent() {
     return () => window.clearTimeout(timeoutId);
   }, [message]);
 
-  function handleTouch(part: PartId): void {
-    if (roundComplete) return;
-    if (part !== touchRound[step]) {
-      recordAnswer('starter', false);
-      setMessage({ text: 'Try again. · ลองอีกครั้ง', ok: false });
-      return;
-    }
-    recordAnswer('starter', true);
-    setMessage(null);
-    if (step + 1 === touchRound.length) {
-      setStep(step + 1);
-      speak('Great job!');
-    } else {
-      setStep(step + 1);
-    }
+  function nextAction(kind: MonsterAction['kind']): MonsterAction {
+    actionIdRef.current += 1;
+    return { kind, id: actionIdRef.current };
   }
 
-  function changeCount(part: CountPart, delta: number): void {
-    if (roundComplete) return;
-    const key = countToConfigKey(part);
-    const next = Math.min(
-      MAX_COUNT[part],
-      Math.max(0, (built[key] as number) + delta),
-    );
-    setBuilt({ ...built, [key]: next });
-    setMessage(null);
+  function react(kind: MonsterAction['kind']): void {
+    const next = nextAction(kind);
+    setAction(next);
+    setBubble({ text: REACTION[kind], id: next.id });
   }
 
-  function handlePick(index: number): void {
-    if (roundComplete) return;
-    if (index === pickRound.answer) {
-      recordAnswer('starter', true);
-      setPicked(index);
-      setMessage(null);
-      speak('Great job!');
-    } else {
-      recordAnswer('starter', false);
-      setMessage({ text: 'Count again. · นับอีกครั้ง', ok: false });
-    }
+  function celebrate(): void {
+    window.clearTimeout(danceTimerRef.current);
+    danceTimerRef.current = window.setTimeout(() => react('dance'), DANCE_DELAY_MS);
   }
 
-  function nextRound(): void {
-    if (isLastRound) {
-      setLevelIndex((value) => value + 1);
-      setRoundIndex(0);
-    } else {
-      setRoundIndex((value) => value + 1);
-    }
+  function resetRound(): void {
+    window.clearTimeout(danceTimerRef.current);
     setStep(0);
     setBuilt(EMPTY_BUILD);
     setPicked(null);
     setMessage(null);
+    setAction(null);
+    setCardAction(null);
+    setBubble(null);
   }
 
-  const status = message
-    ? message.text
-    : roundComplete
-      ? 'Great job! · เก่งมาก!'
-      : '';
+  function handleTouch(part: PartId): void {
+    if (!touchRound || roundComplete) return;
+    if (part !== touchRound.parts[step]) {
+      recordAnswer('starter', false);
+      react('wrong');
+      setMessage({ text: 'Try again. · ลองอีกครั้ง', ok: false });
+      return;
+    }
+    recordAnswer('starter', true);
+    react(part);
+    setMessage(null);
+    const word = `${PART_INFO[part].singular}!`;
+    if (step + 1 === touchRound.parts.length) {
+      speak([word, 'Great job!']);
+      celebrate();
+    } else {
+      praiseRef.current = word;
+    }
+    setStep(step + 1);
+  }
+
+  function changeCount(part: CountPart, delta: number): void {
+    if (!buildRound || roundComplete) return;
+    const key = countToConfigKey(part);
+    const count = Math.min(MAX_COUNT[part], Math.max(0, (built[key] as number) + delta));
+    if (count === built[key]) return;
+    const next = { ...built, [key]: count };
+    setBuilt(next);
+    setMessage(null);
+    if (delta > 0) react(part);
+    const done = COUNT_PARTS.every(
+      (item) => next[countToConfigKey(item)] === buildRound.target[countToConfigKey(item)],
+    );
+    if (done) {
+      speak('Great job!');
+      celebrate();
+    }
+  }
+
+  function handlePick(index: number): void {
+    if (!pickRound || roundComplete) return;
+    if (index === pickRound.answer) {
+      recordAnswer('starter', true);
+      setPicked(index);
+      setMessage(null);
+      setCardAction({ index, action: nextAction('dance') });
+      speak('Great job!');
+    } else {
+      recordAnswer('starter', false);
+      setCardAction({ index, action: nextAction('wrong') });
+      setMessage({ text: 'Count again. · นับอีกครั้ง', ok: false });
+    }
+  }
+
+  function startLevel(index: number): void {
+    resetRound();
+    setLevelIndex(index);
+    setRoundIndex(0);
+    setRounds(makeRounds());
+  }
+
+  function nextRound(): void {
+    if (isLastRound) {
+      // On to the next level that isn't finished yet (or simply the next one).
+      const order = LEVELS.map((_, offset) => (levelIndex + 1 + offset) % LEVELS.length);
+      const open = order.find((index) => !finishedLevelsRef.current[index]);
+      startLevel(open ?? (levelIndex + 1) % LEVELS.length);
+      return;
+    }
+    resetRound();
+    setRoundIndex((value) => value + 1);
+  }
+
+  if (!progressLoaded || !touchRound || !buildRound || !pickRound) {
+    return <LessonStateLoading error={loadError} />;
+  }
+
+  const status = message ? message.text : roundComplete ? 'Great job! · เก่งมาก!' : '';
+  const completedLevels = finishedLevels.filter(Boolean).length;
+  const look = levelIndex === 0 ? touchRound.look : buildRound.look;
 
   return (
     <main className={styles.page}>
       <header className={lessonHeaderStyles.header} data-game="starter">
         <Link href="/zones/starter" className={lessonHeaderStyles.back}>
-          <Image
-            src="/assets/tinified/back.png"
-            alt="Back"
-            width={34}
-            height={34}
-          />
+          <Image src="/assets/tinified/back.png" alt="Back" width={34} height={34} />
         </Link>
-        <h1 className={styles.headerTitle}>Monster Body</h1>
+        <h1 className={styles.headerTitle}>Body Builder</h1>
         <span className={styles.lessonTag}>
           LEVEL {levelIndex + 1}/{LEVELS.length}
         </span>
@@ -187,7 +273,8 @@ function MonsterBodyContent() {
       </header>
       {lessonComplete && <UnlockToast />}
 
-      <section className={styles.workspace} aria-label="Monster body game">
+      <section className={styles.workspace} aria-label="Body builder game">
+        {saveError && <LessonStateSaveError retry={retry} />}
         <div className={styles.gameLayout}>
           <div className={styles.stageArea}>
             <ol
@@ -195,18 +282,29 @@ function MonsterBodyContent() {
               aria-label={`Levels completed: ${completedLevels} of ${LEVELS.length}`}
             >
               {LEVELS.map((item, index) => {
-                const done = index < completedLevels;
-                const active = index === levelIndex && !done;
+                const done = finishedLevels[index];
+                const active = index === levelIndex;
+                const label = (
+                  <>
+                    <span className={styles.levelNumber}>{done ? '✓' : index + 1}</span>
+                    <span>
+                      {item.title} · <span lang="th">{item.titleTh}</span>
+                    </span>
+                  </>
+                );
                 return (
                   <li
                     key={item.title}
-                    className={`${styles.level} ${done ? styles.levelDone : ''} ${active ? styles.levelCurrent : ''}`}
+                    className={`${styles.level} ${active ? styles.levelCurrent : done ? styles.levelDone : ''}`}
                     aria-current={active ? 'step' : undefined}
                   >
-                    <span className={styles.levelNumber}>
-                      {done ? '✓' : index + 1}
-                    </span>
-                    <span>{item.title}</span>
+                    {active ? (
+                      label
+                    ) : (
+                      <button className={styles.levelButton} type="button" onClick={() => startLevel(index)}>
+                        {label}
+                      </button>
+                    )}
                   </li>
                 );
               })}
@@ -225,27 +323,38 @@ function MonsterBodyContent() {
               </p>
             </div>
 
-            {levelIndex === 0 && (
-              <Monster
-                className={styles.monster}
-                config={FULL_MONSTER}
-                onPartClick={handleTouch}
-              />
-            )}
-            {levelIndex === 1 && (
-              <Monster className={styles.monster} config={built} />
-            )}
-            {levelIndex === 2 && (
+            {levelIndex < 2 ? (
+              <div className={styles.stage}>
+                <Monster
+                  key={`${levelIndex}-${roundIndex}`}
+                  className={styles.monster}
+                  config={levelIndex === 0 ? touchRound.config : built}
+                  look={look}
+                  action={action}
+                  onPartClick={levelIndex === 0 ? handleTouch : undefined}
+                />
+                {bubble ? (
+                  <span key={bubble.id} className={styles.bubble} aria-hidden="true">
+                    {bubble.text}
+                  </span>
+                ) : null}
+              </div>
+            ) : (
               <div className={styles.options}>
                 {pickRound.options.map((option, index) => (
                   <button
                     className={`${styles.option} ${picked === index ? styles.optionRight : ''}`}
-                    key={index}
+                    key={`${roundIndex}-${index}`}
                     type="button"
                     aria-label={`Monster ${index + 1}`}
                     onClick={() => handlePick(index)}
                   >
-                    <Monster className={styles.optionMonster} config={option} />
+                    <Monster
+                      className={styles.optionMonster}
+                      config={option}
+                      look={pickRound.look}
+                      action={cardAction?.index === index ? cardAction.action : null}
+                    />
                   </button>
                 ))}
               </div>
@@ -255,57 +364,62 @@ function MonsterBodyContent() {
           <aside className={styles.toolPanel} aria-label="Controls">
             {levelIndex === 1 ? (
               <>
-                <h2 className={styles.panelTitle}>Parts · ส่วนต่างๆ</h2>
+                <h2 className={styles.panelTitle}>
+                  Parts · <span lang="th">ส่วนต่างๆ</span>
+                </h2>
                 <ul className={styles.steppers}>
                   {COUNT_PARTS.map((part) => (
                     <li className={styles.stepper} key={part}>
                       <span className={styles.stepperName}>
                         {PART_INFO[part].plural}
-                        <span lang="th"> {PART_INFO[part].thai}</span>
+                        <span lang="th" className={styles.stepperThai}>
+                          {PART_INFO[part].thai}
+                        </span>
                       </span>
-                      <button
-                        className={styles.stepButton}
-                        type="button"
-                        aria-label={`Fewer ${PART_INFO[part].plural}`}
-                        onClick={() => changeCount(part, -1)}
-                      >
-                        −
-                      </button>
-                      <span className={styles.stepCount}>
-                        {built[countToConfigKey(part)] as number}
+                      <span className={styles.stepControls}>
+                        <button
+                          className={styles.stepButton}
+                          type="button"
+                          aria-label={`Fewer ${PART_INFO[part].plural}`}
+                          onClick={() => changeCount(part, -1)}
+                        >
+                          −
+                        </button>
+                        <span className={styles.stepCount}>{built[countToConfigKey(part)] as number}</span>
+                        <button
+                          className={styles.stepButton}
+                          type="button"
+                          aria-label={`More ${PART_INFO[part].plural}`}
+                          onClick={() => changeCount(part, 1)}
+                        >
+                          +
+                        </button>
                       </span>
-                      <button
-                        className={styles.stepButton}
-                        type="button"
-                        aria-label={`More ${PART_INFO[part].plural}`}
-                        onClick={() => changeCount(part, 1)}
-                      >
-                        +
-                      </button>
                     </li>
                   ))}
                 </ul>
               </>
             ) : (
               <h2 className={styles.panelTitle}>
-                {levelIndex === 0
-                  ? 'Touch the body part · แตะส่วนของร่างกาย'
-                  : 'Pick the monster · เลือกมอนสเตอร์'}
+                {levelIndex === 0 ? (
+                  <>
+                    Touch the body part · <span lang="th">แตะส่วนของร่างกาย</span>
+                  </>
+                ) : (
+                  <>
+                    Pick the monster · <span lang="th">เลือกมอนสเตอร์</span>
+                  </>
+                )}
               </h2>
             )}
-            <button
-              className={styles.secondaryButton}
-              type="button"
-              onClick={() => speak(english)}
-            >
-              🔊 Hear it again · ฟังอีกครั้ง
+            <button className={styles.hearButton} type="button" onClick={() => speak(english)}>
+              <span>🔊 Hear it again</span>
+              <span lang="th" className={styles.thLine}>
+                ฟังอีกครั้ง
+              </span>
             </button>
             {roundComplete && !lessonComplete ? (
-              <button
-                className={styles.nextButton}
-                type="button"
-                onClick={nextRound}
-              >
+              <button className={styles.nextButton} type="button" onClick={nextRound}>
                 {isLastRound ? 'Next level · ด่านต่อไป' : 'Next · ต่อไป'} →
               </button>
             ) : null}
