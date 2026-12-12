@@ -1,6 +1,6 @@
-// Letter Crane: the 26 letters, the five buildings, and the rounds the crane game plays.
-// Everything here is plain data and pure functions so the scene and the Lesson Content
-// page can share it.
+// Letter Crane: the 26 letters, the eight letter groups, and the rounds the crane game plays.
+// Everything here is plain data and pure functions so the scene, the page and the Lesson
+// Content page can share it.
 
 export type LetterInfo = {
   upper: string;
@@ -51,37 +51,36 @@ export function letterInfo(upper: string): LetterInfo {
   return info;
 }
 
-/** Roof on top of each finished building, so the five buildings look different. */
-export type RoofStyle = 'thai' | 'spire' | 'dome' | 'garden' | 'helipad';
-
-export type BuildingInfo = {
-  /** Letters this building teaches, in alphabet order. */
-  letters: string[];
-  roof: RoofStyle;
-  /** Body color of the finished building. */
-  color: number;
-};
-
-export const BUILDINGS: BuildingInfo[] = [
-  { letters: ['A', 'B', 'C', 'D', 'E'], roof: 'thai', color: 0xe8794a },
-  { letters: ['F', 'G', 'H', 'I', 'J'], roof: 'spire', color: 0x4a8fd9 },
-  { letters: ['K', 'L', 'M', 'N', 'O'], roof: 'dome', color: 0x8f6ad1 },
-  { letters: ['P', 'Q', 'R', 'S', 'T'], roof: 'garden', color: 0x2fa37a },
-  { letters: ['U', 'V', 'W', 'X', 'Y', 'Z'], roof: 'helipad', color: 0xd9a21b },
+/** Eight short visits: three new letters each, the last one five. */
+export const GROUPS: string[][] = [
+  ['A', 'B', 'C'],
+  ['D', 'E', 'F'],
+  ['G', 'H', 'I'],
+  ['J', 'K', 'L'],
+  ['M', 'N', 'O'],
+  ['P', 'Q', 'R'],
+  ['S', 'T', 'U'],
+  ['V', 'W', 'X', 'Y', 'Z'],
 ];
 
-/** "A–E" for the building tabs. */
-export function buildingRange(index: number): string {
-  const { letters } = BUILDINGS[index];
+/** "A–C" for the group tabs. */
+export function groupRange(index: number): string {
+  const letters = GROUPS[index];
   return `${letters[0]}–${letters[letters.length - 1]}`;
 }
 
-/** Every building has the same number of blocks: six rows of three. */
-export const BLOCKS_PER_BUILDING = 18;
-export const BUILDING_COLUMNS = 3;
+/** Every build has five pieces: one round per piece, about 90 seconds a build. */
+export const PIECES_PER_BUILD = 5;
+
+/** Stopwatch stars: at or under these times (ms) a build earns 3 or 2 stars, else 1. */
+export const STAR_TIMES = [60_000, 90_000] as const;
+
+export function starsFor(ms: number): 1 | 2 | 3 {
+  return ms <= STAR_TIMES[0] ? 3 : ms <= STAR_TIMES[1] ? 2 : 1;
+}
 
 /**
- * The four stages, bottom of the building to the top:
+ * The four kinds of round:
  * 0 find the letter (B → B), 1 big and small (G → g),
  * 2 first sound (🐘 _lephant → e), 3 alphabet order (A B _ D → C).
  */
@@ -95,14 +94,14 @@ export type Card =
 
 export type Round = {
   stage: Stage;
-  /** Letter as written on the right block (upper or lower case). */
+  /** Letter as written on the right piece (upper or lower case). */
   answer: string;
   card: Card;
-  /** Letters on the blocks in the pile, the answer included, already shuffled. */
+  /** Letters on the pieces in the pile, the answer included, already shuffled. */
   blocks: string[];
   /** Spoken when the round starts and on the 🔊 button. */
   say: string[];
-  /** Spoken after the right block lands on the building. */
+  /** Spoken after the right piece lands on the build. */
   praise: string[];
   /** Short text for screen readers: what the sign shows. */
   describe: string;
@@ -111,7 +110,7 @@ export type Round = {
 const PILE_SIZE = 4;
 
 // Letters that look alike, the classic mix-ups for learners whose own script has no
-// Latin letters. Used as the wrong blocks so a round is never won by luck alone.
+// Latin letters. Used as the wrong pieces so a round is never won by luck alone.
 const LOOKALIKE_UPPER: Record<string, string[]> = {
   A: ['V', 'H'], B: ['P', 'R', 'D'], C: ['G', 'O'], D: ['B', 'O'], E: ['F'],
   F: ['E', 'P'], G: ['C', 'Q'], H: ['N', 'A'], I: ['L', 'J'], J: ['I', 'L'],
@@ -139,9 +138,9 @@ const SOUNDALIKE_LOWER: Record<string, string[]> = {
 
 const ALPHABET = LETTERS.map((letter) => letter.upper);
 
-type Random = () => number;
+export type Random = () => number;
 
-function shuffle<T>(items: T[], random: Random): T[] {
+export function shuffle<T>(items: T[], random: Random = Math.random): T[] {
   const copy = [...items];
   for (let index = copy.length - 1; index > 0; index -= 1) {
     const swap = Math.floor(random() * (index + 1));
@@ -155,8 +154,8 @@ function pick<T>(items: T[], count: number, random: Random): T[] {
 }
 
 /**
- * The answer plus wrong blocks: first one or two look-alikes (or sound-alikes), then
- * other letters from the same building, then anything else, never repeating a letter.
+ * The answer plus wrong pieces: first one or two look-alikes (or sound-alikes), then
+ * other letters from the same group, then anything else, never repeating a letter.
  */
 function pileFor(
   answer: string,
@@ -173,19 +172,11 @@ function pileFor(
   };
   const sameCase = (letter: string) =>
     answer === answer.toLowerCase() ? letter.toLowerCase() : letter.toUpperCase();
-  // At most two "tricky" blocks, so the pile is challenging but not mean.
+  // At most two "tricky" pieces, so the pile is challenging but not mean.
   pick(tricky, 2, random).forEach(add);
   shuffle(group.map(sameCase), random).forEach(add);
   shuffle(ALPHABET.map(sameCase), random).forEach(add);
   return shuffle(blocks, random);
-}
-
-function stageCounts(buildingIndex: number): Record<Stage, number> {
-  const letterCount = BUILDINGS[buildingIndex].letters.length;
-  // Find-the-letter visits every letter once; order fills up to 18 blocks.
-  const counts: Record<Stage, number> = { 0: letterCount, 1: 4, 2: 4, 3: 0 };
-  counts[3] = BLOCKS_PER_BUILDING - counts[0] - counts[1] - counts[2];
-  return counts;
 }
 
 function findRound(upper: string, group: string[], random: Random): Round {
@@ -256,16 +247,26 @@ function orderRound(upper: string, group: string[], random: Random): Round {
   };
 }
 
-/** All 18 rounds of one building, stage by stage, in a fresh random order. */
-export function buildRounds(buildingIndex: number, random: Random = Math.random): Round[] {
-  const group = BUILDINGS[buildingIndex].letters;
-  const counts = stageCounts(buildingIndex);
-  // Stage 2 has no round for X: no common word starts with the X sound.
-  const soundLetters = group.filter((letter) => letter !== 'X');
+/**
+ * The five rounds of one visit. Three-letter groups: find each letter, then big and
+ * small, then first sound (even groups) or alphabet order (odd groups). The five-letter
+ * group: find three, big and small for the fourth, sound or order for the fifth, so every
+ * letter of the group comes up at least once.
+ */
+export function buildRounds(groupIndex: number, random: Random = Math.random): Round[] {
+  const group = GROUPS[groupIndex];
+  const letters = shuffle(group, random);
+  const finds = letters.slice(0, 3);
+  const rest = letters.slice(3);
+  const caseLetter = rest[0] ?? pick(group, 1, random)[0];
+  let lastLetter = rest[1] ?? pick(group.filter((letter) => letter !== caseLetter), 1, random)[0];
+  let useSound = groupIndex % 2 === 0;
+  // No common word starts with the X sound.
+  if (lastLetter === 'X') useSound = false;
+  if (useSound && lastLetter === 'X') lastLetter = group.find((letter) => letter !== 'X') ?? lastLetter;
   return [
-    ...shuffle(group, random).slice(0, counts[0]).map((letter) => findRound(letter, group, random)),
-    ...pick(group, counts[1], random).map((letter) => caseRound(letter, group, random)),
-    ...pick(soundLetters, counts[2], random).map((letter) => soundRound(letter, group, random)),
-    ...pick(group, counts[3], random).map((letter) => orderRound(letter, group, random)),
+    ...finds.map((letter) => findRound(letter, group, random)),
+    caseRound(caseLetter, group, random),
+    useSound ? soundRound(lastLetter, group, random) : orderRound(lastLetter, group, random),
   ];
 }

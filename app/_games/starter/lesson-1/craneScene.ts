@@ -1,17 +1,14 @@
-// Letter Crane: a tower crane on a Bangkok building site, drawn entirely in code.
-// The player drags the hook over a letter block, lets go to grab it, drags it over the
-// building and lets go to drop it. The rope swings like a pendulum, so moving fast makes
-// the load sway. All game rules live here; React only shows the page around it.
+// Letter Crane: a tower crane drawn entirely in code. Every visit builds a surprise
+// (a tuk-tuk, a dragon, a rocket, ...) out of five shaped pieces, each with a letter on it.
+// The player drags the hook over a piece, lets go to grab it, carries it to the blueprint
+// and lets go to drop it. The rope swings like a pendulum, so moving fast makes the load
+// sway. When the last piece is in, the build comes alive. All game rules live here; React
+// only shows the page around it.
 import * as Phaser from 'phaser';
-import {
-  BLOCKS_PER_BUILDING,
-  BUILDING_COLUMNS,
-  BUILDINGS,
-  letterInfo,
-  type Card,
-  type RoofStyle,
-  type Round,
-} from './letters';
+import { BUILD_ART, Pen, shade, type BuildArt, type EndingKind, type FxKind } from './buildArt';
+import { buildInfo, type BuildId } from './builds';
+import { GROUPS, letterInfo, type Card, type Round } from './letters';
+import { THEMES, paintTheme, type Theme, type ThemeId } from './themes';
 
 export type CraneMode = 'landscape' | 'portrait';
 
@@ -20,18 +17,21 @@ export type CraneBridge = {
   fontFamily: string;
   onReady: () => void;
   onRoundStart: (round: Round, index: number, total: number) => void;
-  /** A block landed on the building: right or wrong letter. */
+  /** A piece landed on the blueprint: right or wrong letter. */
   onAttempt: (correct: boolean) => void;
+  /** A right piece went into the build; placed of total are in. */
+  onPiecePlaced: (placed: number, total: number) => void;
   /** First time the player touches the crane in this visit. */
   onFirstTouch: () => void;
-  onBuildingDone: () => void;
+  /** The build's show is over. */
+  onBuildDone: () => void;
   speak: (texts: string[]) => void;
 };
 
 type Layout = {
   W: number;
   H: number;
-  /** Block size. */
+  /** Size of a piece's box in the pile and on the hook. */
   S: number;
   groundY: number;
   /** Bottom chord of the jib, where the trolley runs. */
@@ -45,52 +45,59 @@ type Layout = {
   signH: number;
   pileMinX: number;
   pileMaxX: number;
-  buildingLeft: number;
-  /** Where finished buildings stand in the background skyline, one spot per building. */
-  skylineXs: number[];
-  skylineScale: number;
+  /** Where the build stands (bottom centre) and how big build space is drawn. */
+  buildCX: number;
+  buildScale: number;
+  boardLeft: number;
+  boardRight: number;
 };
 
 const LAYOUTS: Record<CraneMode, Layout> = {
   landscape: {
     W: 1000,
     H: 700,
-    S: 56,
+    S: 100,
     groundY: 650,
-    jibY: 200,
+    jibY: 186,
     mastX: 72,
     trolleyMinX: 128,
     trolleyMaxX: 966,
     signCX: 440,
-    signTop: 20,
+    signTop: 16,
     signW: 400,
-    signH: 142,
-    pileMinX: 132,
-    pileMaxX: 566,
-    buildingLeft: 690,
-    skylineXs: [205, 330, 455, 580, 935],
-    skylineScale: 0.42,
+    signH: 136,
+    pileMinX: 124,
+    pileMaxX: 584,
+    buildCX: 795,
+    buildScale: 1,
+    boardLeft: 625,
+    boardRight: 965,
   },
   portrait: {
-    W: 640,
-    H: 860,
-    S: 62,
-    groundY: 808,
-    jibY: 232,
+    W: 700,
+    H: 900,
+    S: 80,
+    groundY: 850,
+    jibY: 240,
     mastX: 40,
     trolleyMinX: 84,
-    trolleyMaxX: 614,
-    signCX: 340,
-    signTop: 26,
-    signW: 380,
-    signH: 172,
-    pileMinX: 66,
-    pileMaxX: 414,
-    buildingLeft: 440,
-    skylineXs: [110, 215, 320, 425, 570],
-    skylineScale: 0.36,
+    trolleyMaxX: 676,
+    signCX: 370,
+    signTop: 22,
+    signW: 420,
+    signH: 178,
+    pileMinX: 60,
+    pileMaxX: 404,
+    buildCX: 556,
+    buildScale: 0.82,
+    boardLeft: 424,
+    boardRight: 688,
   },
 };
+
+/** Build space is 260 units tall; the blueprint board is a little taller. */
+const BUILD_HEIGHT = 260;
+const BOARD_MARGIN = 14;
 
 /** Hook drawing: block at the rope end, then the hook; a carried load hangs below it. */
 const HOOK_TIP = 30;
@@ -100,19 +107,25 @@ const GRAVITY = 2100;
 /** How strongly trolley acceleration swings the rope (1 = full pendulum physics). */
 const SWING_COUPLING = 0.4;
 
-const BLOCK_COLORS = [0xef476f, 0xf78c3b, 0xf2b705, 0x2bb594, 0x2a8fd8, 0x9467dc];
-const CRANE_YELLOW = 0xf6b619;
-const CRANE_DARK = 0x6b4700;
+const STICKER_COLORS = [0xef476f, 0xf78c3b, 0xe0a100, 0x1f9d7a, 0x2a8fd8, 0x9467dc];
 const BLANK = 0xff8a1f;
 
-type BlockState = 'pile' | 'held' | 'falling' | 'placed' | 'busy';
+type BlockState = 'pile' | 'held' | 'falling' | 'busy';
 
 type Block = {
   letter: string;
+  /** Which piece of the build this is shaped like. */
+  piece: number;
   color: number;
   container: Phaser.GameObjects.Container;
-  face: Phaser.GameObjects.Graphics;
-  label: Phaser.GameObjects.Text;
+  /** Scale of the piece drawing inside its box. */
+  fit: number;
+  /** Top of the drawing and half its width, in box coordinates (box centre = 0, 0). */
+  artTop: number;
+  artHalfW: number;
+  /** Centre of the drawing in box coordinates (only y moves). */
+  artCY: number;
+  stickerY: number;
   state: BlockState;
   x: number;
   y: number;
@@ -125,11 +138,15 @@ type Block = {
   grabFromX: number;
   grabFromY: number;
   grabFromRotation: number;
-  /** Building slot once placed. */
-  slot: number;
 };
 
-/** lowering: empty hook going down to grab; placing: setting a carried block down. */
+type Placed = {
+  piece: number;
+  container: Phaser.GameObjects.Container;
+  sticker: Phaser.GameObjects.Container;
+};
+
+/** lowering: empty hook going down to grab; placing: setting a carried piece down. */
 type HookMode = 'free' | 'lowering' | 'placing' | 'lifting' | 'auto';
 
 /** Something on the sign, with its size (Phaser cannot measure Graphics). */
@@ -142,26 +159,26 @@ type Item = {
 type Content = { container: Phaser.GameObjects.Container; width: number; height: number };
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const easeIn = (t: number) => t * t;
+const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
+const hex = (color: number) => `#${color.toString(16).padStart(6, '0')}`;
 
-function shade(color: number, amount: number): number {
-  const c = Phaser.Display.Color.IntegerToColor(color);
-  const mix = amount < 0 ? 0 : 255;
-  const t = Math.abs(amount);
-  return Phaser.Display.Color.GetColor(
-    Math.round(c.red + (mix - c.red) * t),
-    Math.round(c.green + (mix - c.green) * t),
-    Math.round(c.blue + (mix - c.blue) * t),
-  );
-}
+type Pose = { x: number; y: number; rotation: number; alpha?: number };
 
-/** Small deterministic random numbers, so the background looks the same every visit. */
-function seeded(seed: number) {
-  let state = seed;
-  return () => {
-    state = (state * 16807) % 2147483647;
-    return state / 2147483647;
-  };
-}
+const ENDING_MS: Record<EndingKind, number> = {
+  drive: 2800,
+  walk: 3400,
+  stomp: 3600,
+  sail: 3200,
+  float: 3400,
+  launch: 3200,
+  takeoff: 3200,
+  fly: 3200,
+  rise: 3400,
+  dance: 2800,
+  glow: 3000,
+  dive: 3000,
+};
 
 export class CraneScene extends Phaser.Scene {
   private readonly L: Layout;
@@ -172,7 +189,6 @@ export class CraneScene extends Phaser.Scene {
   // Crane state. The angle is measured from straight down; positive swings right.
   private trolleyX = 0;
   private trolleyV = 0;
-  private trolleyA = 0;
   private targetX = 0;
   private rope = 120;
   private ropeTarget = 120;
@@ -190,26 +206,41 @@ export class CraneScene extends Phaser.Scene {
   private held: Block | null = null;
   private pile: Block[] = [];
   private falling: Block[] = [];
-  private placed: Block[] = [];
   private touched = false;
   private hintVisible = false;
 
-  private buildingIndex = 0;
+  private groupIndex = 0;
+  private buildId: BuildId = 'tuktuk';
+  private art: BuildArt = BUILD_ART.tuktuk;
+  private theme: Theme = THEMES.city;
   private rounds: Round[] = [];
   private roundIndex = 0;
+  /** Pieces of the build not placed yet, and the one this round's right letter carries. */
+  private remaining: number[] = [];
+  private answerPiece = 0;
+  private placed: Placed[] = [];
   private locked = true;
-  /** Bumped on every new building, so callbacks from an older one do nothing. */
+  /** Bumped on every new build, so callbacks from an older one do nothing. */
   private generation = 0;
 
+  private backdrop!: Phaser.GameObjects.Container;
+  private nightShade!: Phaser.GameObjects.Rectangle;
+  private mastGfx!: Phaser.GameObjects.Graphics;
+  private jibGfx!: Phaser.GameObjects.Graphics;
   private hookGfx!: Phaser.GameObjects.Graphics;
   private hintGfx!: Phaser.GameObjects.Graphics;
   private ghostGfx!: Phaser.GameObjects.Graphics;
-  private skylineGfx!: Phaser.GameObjects.Graphics;
-  private buildingLayer!: Phaser.GameObjects.Container;
-  private roof: Phaser.GameObjects.Container | null = null;
+  private board!: Phaser.GameObjects.Container;
+  private buildLayer!: Phaser.GameObjects.Container;
+  private mover: Phaser.GameObjects.Container | null = null;
+  private order = new Map<Phaser.GameObjects.GameObject, number>();
   private sign!: Phaser.GameObjects.Container;
+  private signBoard!: Phaser.GameObjects.Graphics;
   private signContent: Phaser.GameObjects.Container | null = null;
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private fxTimer: Phaser.Time.TimerEvent | null = null;
+  private endingTween: Phaser.Tweens.Tween | null = null;
+  private fxObjects: Phaser.GameObjects.GameObject[] = [];
 
   constructor(mode: CraneMode, bridge: CraneBridge, zoomFactor: number) {
     super({ key: 'CraneScene' });
@@ -221,6 +252,10 @@ export class CraneScene extends Phaser.Scene {
 
   static size(mode: CraneMode) {
     return { width: LAYOUTS[mode].W, height: LAYOUTS[mode].H };
+  }
+
+  private get boardTop(): number {
+    return this.L.groundY - BUILD_HEIGHT * this.L.buildScale - BOARD_MARGIN;
   }
 
   // ---------------------------------------------------------------- setup
@@ -237,23 +272,24 @@ export class CraneScene extends Phaser.Scene {
     spark.generateTexture('crane-spark', 16, 16);
     spark.destroy();
 
-    this.drawSky();
-    this.skylineGfx = this.add.graphics().setDepth(5);
-    this.drawGround();
-    this.buildingLayer = this.add.container(0, 0).setDepth(40);
+    this.backdrop = this.add.container(0, 0).setDepth(0);
+    this.nightShade = this.add.rectangle(0, 0, L.W, L.H, 0x0b1033, 1).setOrigin(0).setDepth(30).setAlpha(0);
+    this.board = this.add.container(L.buildCX, L.groundY).setDepth(38);
+    this.buildLayer = this.add.container(L.buildCX, L.groundY).setDepth(40).setScale(L.buildScale);
     this.ghostGfx = this.add.graphics().setDepth(41);
-    this.drawMast();
+    this.mastGfx = this.add.graphics().setDepth(45);
     this.hookGfx = this.add.graphics().setDepth(75);
     this.hintGfx = this.add.graphics().setDepth(76);
-    this.drawJib();
-    this.createSign();
+    this.jibGfx = this.add.graphics().setDepth(80);
+    this.sign = this.add.container(L.signCX, L.signTop + L.signH / 2).setDepth(90);
+    this.signBoard = this.add.graphics();
+    this.sign.add(this.signBoard);
 
     // Saturated colours with normal blending: additive sparks vanish against a bright sky.
     this.sparks = this.add.particles(0, 0, 'crane-spark', {
       speed: { min: 110, max: 320 },
       lifespan: { min: 900, max: 1400 },
       scale: { start: 1.3, end: 0.2 },
-      // Stay bright most of their life, then fade: reads as fireworks, not dust.
       alpha: { start: 1, end: 0, ease: 'Cubic.easeIn' },
       gravityY: 260,
       tint: [0xff3d6e, 0xffb703, 0x3a86ff, 0x2ec4b6, 0x8338ec, 0xfb5607],
@@ -293,237 +329,124 @@ export class CraneScene extends Phaser.Scene {
       .setOrigin(0.5);
   }
 
-  // ---------------------------------------------------------------- drawing: scenery
+  // ---------------------------------------------------------------- drawing: scenery and crane
 
-  private drawSky(): void {
-    const { W, H, groundY } = this.L;
-    const g = this.add.graphics().setDepth(0);
-    const top = Phaser.Display.Color.ValueToColor(0x7cc6ee);
-    const bottom = Phaser.Display.Color.ValueToColor(0xffe6bf);
-    const bands = 32;
-    for (let index = 0; index < bands; index += 1) {
-      const c = Phaser.Display.Color.Interpolate.ColorWithColor(top, bottom, bands - 1, index);
-      g.fillStyle(Phaser.Display.Color.GetColor(c.r, c.g, c.b), 1);
-      g.fillRect(0, (groundY / bands) * index, W, groundY / bands + 1);
-    }
-    g.fillStyle(0xffe6bf, 1);
-    g.fillRect(0, groundY - 2, W, H - groundY + 2);
-
-    // Afternoon sun with a soft glow.
-    const sunX = W * 0.86;
-    const sunY = groundY * 0.2;
-    [70, 52, 38].forEach((radius, index) => {
-      g.fillStyle(0xfff4c2, [0.18, 0.3, 1][index]);
-      g.fillCircle(sunX, sunY, radius);
-    });
-    g.fillStyle(0xffd75e, 1);
-    g.fillCircle(sunX, sunY, 30);
-
-    // Clouds drift slowly across the sky.
-    const random = seeded(11);
-    for (let index = 0; index < 4; index += 1) {
-      const cloud = this.add.graphics().setDepth(1);
-      const width = 70 + random() * 60;
-      cloud.fillStyle(0xffffff, 0.85);
-      cloud.fillEllipse(0, 0, width, 26);
-      cloud.fillCircle(-width * 0.18, -10, 18);
-      cloud.fillCircle(width * 0.12, -14, 22);
-      cloud.x = random() * W;
-      cloud.y = 50 + random() * groundY * 0.32;
-      const speed = 6 + random() * 6;
-      const drift = () => {
-        this.tweens.add({
-          targets: cloud,
-          x: W + 150,
-          duration: ((W + 150 - cloud.x) / speed) * 1000,
-          onComplete: () => {
-            cloud.x = -150;
-            drift();
-          },
-        });
-      };
-      drift();
-    }
-
-    // Faraway city: pale towers and a temple spire on the horizon.
-    const far = this.add.graphics().setDepth(2);
-    const horizon = groundY - 30;
-    far.fillStyle(0xcadde9, 1);
-    let x = -10;
-    while (x < W + 10) {
-      const width = 24 + random() * 40;
-      const height = 30 + random() * (groundY * 0.2);
-      far.fillRect(x, horizon - height, width, height + 30);
-      if (random() < 0.2) far.fillRect(x + width / 2 - 1.5, horizon - height - 14, 3, 14);
-      x += width + 6 + random() * 22;
-    }
-    // A temple prang, rounded and tiered like Wat Arun, on the horizon.
-    const prangX = W * 0.6;
-    far.fillStyle(0xb8d0df, 1);
-    far.fillRect(prangX - 54, horizon - 12, 108, 12);
-    far.fillRect(prangX - 42, horizon - 24, 84, 12);
-    for (let tier = 0; tier < 7; tier += 1) {
-      const width = 56 - tier * 7;
-      const y = horizon - 24 - tier * 15;
-      far.fillRoundedRect(prangX - width / 2, y - 16, width, 17, 6);
-    }
-    far.fillTriangle(prangX - 9, horizon - 128, prangX + 9, horizon - 128, prangX, horizon - 160);
-    far.fillRect(prangX - 1.5, horizon - 182, 3, 26);
-    // Two small side prangs.
-    [-1, 1].forEach((side) => {
-      const sx = prangX + side * 62;
-      for (let tier = 0; tier < 4; tier += 1) {
-        const width = 24 - tier * 4;
-        far.fillRoundedRect(sx - width / 2, horizon - 12 - (tier + 1) * 11, width, 12, 4);
-      }
-      far.fillTriangle(sx - 4, horizon - 56, sx + 4, horizon - 56, sx, horizon - 74);
-    });
+  private paintBackdrop(themeId: ThemeId): void {
+    this.tweens.killTweensOf(this.backdrop.list);
+    this.backdrop.removeAll(true);
+    paintTheme(this, this.backdrop, themeId, this.L);
+    this.drawCrane();
   }
 
-  private drawGround(): void {
-    const { W, H, groundY } = this.L;
-    // Site hoarding behind the work area.
-    const fence = this.add.graphics().setDepth(8);
-    const fenceTop = groundY - 34;
-    for (let x = 0, index = 0; x < W; x += 64, index += 1) {
-      fence.fillStyle(index % 2 ? 0x2d6fb3 : 0x3a80c4, 1);
-      fence.fillRect(x, fenceTop, 64, 34);
-      fence.fillStyle(0xffffff, 0.85);
-      fence.fillRect(x, fenceTop + 12, 64, 5);
-    }
-    fence.fillStyle(0x1f4f82, 1);
-    fence.fillRect(0, fenceTop - 3, W, 4);
-
-    const ground = this.add.graphics().setDepth(9);
-    ground.fillStyle(0xc98f58, 1);
-    ground.fillRect(0, groundY, W, H - groundY);
-    ground.fillStyle(0xb67c47, 1);
-    ground.fillRect(0, groundY, W, 6);
-    const random = seeded(5);
-    for (let index = 0; index < 60; index += 1) {
-      ground.fillStyle(random() < 0.5 ? 0xb07440 : 0xd9a671, 0.8);
-      ground.fillEllipse(random() * W, groundY + 12 + random() * (H - groundY - 16), 4 + random() * 10, 3);
-    }
-
-    // Traffic cones next to the building.
-    const cone = (x: number) => {
-      ground.fillStyle(0xff7a1a, 1);
-      ground.fillTriangle(x - 10, groundY + 2, x + 10, groundY + 2, x, groundY - 26);
-      ground.fillStyle(0xffffff, 1);
-      ground.fillRect(x - 6, groundY - 13, 12, 4);
-      ground.fillStyle(0x3b3b3b, 1);
-      ground.fillRect(x - 13, groundY, 26, 4);
-    };
-    const buildingRight = this.L.buildingLeft + BUILDING_COLUMNS * this.L.S;
-    if (buildingRight + 34 < W) cone(buildingRight + 22);
-    cone(this.L.buildingLeft - 26);
-
-    // Foundation slab of the building.
-    const slab = this.add.graphics().setDepth(39);
-    slab.fillStyle(0x8d939c, 1);
-    slab.fillRect(this.L.buildingLeft - 10, groundY - 4, BUILDING_COLUMNS * this.L.S + 20, 10);
-    slab.fillStyle(0x6c727a, 1);
-    slab.fillRect(this.L.buildingLeft - 10, groundY + 4, BUILDING_COLUMNS * this.L.S + 20, 3);
-  }
-
-  /** Finished buildings stand in the background, so the city grows visit by visit. */
-  private drawSkyline(finished: boolean[]): void {
-    const { L } = this;
-    const g = this.skylineGfx;
-    g.clear();
-    finished.forEach((done, index) => {
-      if (!done || index === this.buildingIndex) return;
-      const k = L.skylineScale;
-      const width = BUILDING_COLUMNS * L.S * k;
-      const height = (BLOCKS_PER_BUILDING / BUILDING_COLUMNS) * L.S * k;
-      const cx = L.skylineXs[index];
-      const baseY = L.groundY - 30;
-      const body = shade(BUILDINGS[index].color, -0.12);
-      g.fillStyle(body, 1);
-      g.fillRect(cx - width / 2, baseY - height, width, height);
-      g.fillStyle(shade(body, -0.25), 1);
-      g.fillRect(cx + width / 2 - 4, baseY - height, 4, height);
-      const cell = L.S * k;
-      for (let row = 0; row < 6; row += 1) {
-        for (let column = 0; column < BUILDING_COLUMNS; column += 1) {
-          g.fillStyle(0xffe49a, 1);
-          g.fillRect(cx - width / 2 + column * cell + cell * 0.22, baseY - (row + 1) * cell + cell * 0.22, cell * 0.56, cell * 0.56);
-        }
-      }
-      drawRoof(g, cx, baseY - height, width, BUILDINGS[index].roof, k);
-    });
-  }
-
-  // ---------------------------------------------------------------- drawing: crane
-
-  private drawMast(): void {
-    const { mastX, jibY, groundY } = this.L;
-    const g = this.add.graphics().setDepth(45);
+  private drawCrane(): void {
+    const { mastX, jibY, groundY, W, signW, signH, signTop } = this.L;
+    const { crane, craneDark } = this.theme;
     const half = 15;
-    // Concrete base.
+
+    const g = this.mastGfx;
+    g.clear();
     g.fillStyle(0x8d939c, 1);
     g.fillRect(mastX - 30, groundY - 12, 60, 18);
     g.fillStyle(0x767c85, 1);
     g.fillRect(mastX - 30, groundY - 12, 60, 4);
-    // Lattice mast.
-    g.lineStyle(5, CRANE_DARK, 1);
+    g.lineStyle(5, craneDark, 1);
     g.lineBetween(mastX - half, groundY - 12, mastX - half, jibY);
     g.lineBetween(mastX + half, groundY - 12, mastX + half, jibY);
-    g.lineStyle(4, CRANE_YELLOW, 1);
+    g.lineStyle(4, crane, 1);
     g.lineBetween(mastX - half, groundY - 12, mastX - half, jibY);
     g.lineBetween(mastX + half, groundY - 12, mastX + half, jibY);
-    g.lineStyle(2.5, CRANE_YELLOW, 1);
+    g.lineStyle(2.5, crane, 1);
     const step = 30;
     for (let y = groundY - 12; y > jibY + 4; y -= step) {
       const next = Math.max(jibY + 4, y - step);
       g.lineBetween(mastX - half, y, mastX + half, next);
       g.lineBetween(mastX - half, next, mastX + half, next);
     }
-    // Operator cab under the jib.
     g.fillStyle(0xf2f2f2, 1);
     g.fillRoundedRect(mastX + half - 2, jibY + 2, 36, 32, 5);
     g.fillStyle(0x7fc8ff, 1);
     g.fillRoundedRect(mastX + half + 4, jibY + 8, 24, 14, 3);
     g.lineStyle(2, 0x5a5a5a, 1);
     g.strokeRoundedRect(mastX + half - 2, jibY + 2, 36, 32, 5);
-  }
 
-  private drawJib(): void {
-    const { mastX, jibY, W } = this.L;
-    const g = this.add.graphics().setDepth(80);
+    const j = this.jibGfx;
+    j.clear();
     const top = jibY - 24;
     const left = Math.max(4, mastX - 70);
     const right = W - 10;
-    // Counterweight.
-    g.fillStyle(0x8d939c, 1);
-    g.fillRect(left, jibY - 2, Math.min(44, mastX - left - 18), 30);
-    g.fillStyle(0x6c727a, 1);
-    g.fillRect(left, jibY + 18, Math.min(44, mastX - left - 18), 10);
-    // Chords.
-    g.lineStyle(6, CRANE_DARK, 1);
-    g.lineBetween(left, top, right, top);
-    g.lineBetween(left, jibY, right, jibY);
-    g.lineStyle(4, CRANE_YELLOW, 1);
-    g.lineBetween(left, top, right, top);
-    g.lineBetween(left, jibY, right, jibY);
-    // Zig-zag lattice.
-    g.lineStyle(2.5, CRANE_YELLOW, 1);
-    const step = 26;
-    for (let x = left, up = true; x < right; x += step, up = !up) {
-      const next = Math.min(right, x + step);
-      g.lineBetween(x, up ? jibY : top, next, up ? top : jibY);
+    j.fillStyle(0x8d939c, 1);
+    j.fillRect(left, jibY - 2, Math.min(44, mastX - left - 18), 30);
+    j.fillStyle(0x6c727a, 1);
+    j.fillRect(left, jibY + 18, Math.min(44, mastX - left - 18), 10);
+    j.lineStyle(6, craneDark, 1);
+    j.lineBetween(left, top, right, top);
+    j.lineBetween(left, jibY, right, jibY);
+    j.lineStyle(4, crane, 1);
+    j.lineBetween(left, top, right, top);
+    j.lineBetween(left, jibY, right, jibY);
+    j.lineStyle(2.5, crane, 1);
+    for (let x = left, up = true; x < right; x += 26, up = !up) {
+      const next = Math.min(right, x + 26);
+      j.lineBetween(x, up ? jibY : top, next, up ? top : jibY);
     }
-    // Mast head above the jib and the end cap.
-    g.fillStyle(CRANE_YELLOW, 1);
-    g.fillRect(mastX - 17, top - 6, 34, jibY - top + 10);
-    g.lineStyle(2, CRANE_DARK, 1);
-    g.strokeRect(mastX - 17, top - 6, 34, jibY - top + 10);
-    g.fillStyle(0xff4d4d, 1);
-    g.fillCircle(right - 2, top - 2, 4);
+    j.fillStyle(crane, 1);
+    j.fillRect(mastX - 17, top - 6, 34, jibY - top + 10);
+    j.lineStyle(2, craneDark, 1);
+    j.strokeRect(mastX - 17, top - 6, 34, jibY - top + 10);
+    j.fillStyle(0xff4d4d, 1);
+    j.fillCircle(right - 2, top - 2, 4);
+
+    // The sign hangs above the jib on two posts.
+    const b = this.signBoard;
+    b.clear();
+    b.fillStyle(craneDark, 1);
+    const postHeight = jibY - 24 - (signTop + signH) + 6;
+    b.fillRect(-signW * 0.3 - 4, signH / 2 - 4, 8, postHeight);
+    b.fillRect(signW * 0.3 - 4, signH / 2 - 4, 8, postHeight);
+    b.fillStyle(0x222222, 1);
+    b.fillRoundedRect(-signW / 2, -signH / 2, signW, signH, 16);
+    b.fillStyle(crane, 1);
+    b.fillRoundedRect(-signW / 2 + 5, -signH / 2 + 5, signW - 10, signH - 10, 12);
+    b.fillStyle(0xfffdf5, 1);
+    b.fillRoundedRect(-signW / 2 + 13, -signH / 2 + 13, signW - 26, signH - 26, 9);
+  }
+
+  /** The blueprint: a blue sheet with the white outline of the mystery build. */
+  private drawBoard(): void {
+    const { L } = this;
+    this.tweens.killTweensOf(this.board.list);
+    this.board.removeAll(true);
+    this.board.setScale(1).setAlpha(1);
+    const width = L.boardRight - L.boardLeft;
+    const height = L.groundY - this.boardTop;
+    const g = this.add.graphics();
+    g.fillStyle(0x0f3d75, 0.35);
+    g.fillRoundedRect(-width / 2 + 4, -height + 6, width, height, 14);
+    g.fillStyle(0x1f5fa8, 0.92);
+    g.fillRoundedRect(-width / 2, -height, width, height, 14);
+    g.lineStyle(1, 0xffffff, 0.14);
+    for (let x = -width / 2 + 20; x < width / 2; x += 20) g.lineBetween(x, -height + 4, x, -4);
+    for (let y = -20; y > -height; y -= 20) g.lineBetween(-width / 2 + 4, y, width / 2 - 4, y);
+    g.lineStyle(3, 0xffffff, 0.55);
+    g.strokeRoundedRect(-width / 2 + 6, -height + 6, width - 12, height - 12, 10);
+    this.board.add(g);
+
+    const ghost = this.add.graphics();
+    const pen = new Pen(ghost, true);
+    this.art.pieces.forEach((piece) => piece.draw(pen));
+    ghost.setScale(L.buildScale);
+    this.board.add(ghost);
+
+    const question = this.text(0, -height / 2, '?', 120, '#ffffff', { stroke: '#0f3d75', strokeThickness: 8 });
+    question.setAlpha(0.55);
+    this.board.add(question);
+    this.tweens.add({ targets: question, scale: 1.12, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.board.setData('question', question);
   }
 
   private drawHook(time: number): void {
-    const { jibY, S } = this.L;
+    const { jibY } = this.L;
+    const { crane } = this.theme;
     const g = this.hookGfx;
     g.clear();
     const { x: hx, y: hy } = this.hookPos();
@@ -532,23 +455,20 @@ export class CraneScene extends Phaser.Scene {
     // Point in the hook's own frame (x right, y down the rope) to world space.
     const P = (px: number, py: number) => ({ x: hx + px * cos + py * sin, y: hy - px * sin + py * cos });
 
-    // Trolley riding on the bottom chord.
     g.fillStyle(0x4a4f57, 1);
     g.fillRoundedRect(this.trolleyX - 17, jibY - 5, 34, 13, 3);
     g.fillStyle(0x2c3036, 1);
     g.fillCircle(this.trolleyX - 10, jibY - 5, 4);
     g.fillCircle(this.trolleyX + 10, jibY - 5, 4);
 
-    // Two rope falls.
     g.lineStyle(2, 0x2c3036, 1);
     const a = P(-4, 0);
     const b = P(4, 0);
     g.lineBetween(this.trolleyX - 4, jibY + 8, a.x, a.y);
     g.lineBetween(this.trolleyX + 4, jibY + 8, b.x, b.y);
 
-    // Hook block with hazard stripes.
     const corners = [P(-13, 0), P(13, 0), P(13, 17), P(-13, 17)];
-    g.fillStyle(CRANE_YELLOW, 1);
+    g.fillStyle(crane, 1);
     g.fillPoints(corners, true);
     g.lineStyle(3, 0x222222, 1);
     g.lineBetween(P(-8, 2).x, P(-8, 2).y, P(-2, 15).x, P(-2, 15).y);
@@ -556,12 +476,10 @@ export class CraneScene extends Phaser.Scene {
     g.lineStyle(2, 0x222222, 1);
     g.strokePoints(corners, true);
 
-    // The hook itself.
     g.lineStyle(4, 0x3a3f47, 1);
     const shank = P(0, 17);
     const bend = P(0, 23);
     g.lineBetween(shank.x, shank.y, bend.x, bend.y);
-    // J-shaped hook: down the shank, round the bottom, tip pointing up.
     g.beginPath();
     for (let step = 0; step <= 12; step += 1) {
       const angle = Math.PI - (step / 12) * (Math.PI + 0.5);
@@ -571,12 +489,15 @@ export class CraneScene extends Phaser.Scene {
     }
     g.strokePath();
 
-    // Chains to a carried block.
-    if (this.held && this.held.grab > 0.5) {
+    // Chains to the top of a carried piece.
+    const held = this.held;
+    if (held && held.grab > 0.5) {
       g.lineStyle(2, 0x3a3f47, 1);
       const ring = P(0, HOOK_TIP - 2);
-      const leftCorner = P(-S / 2 + 6, LOAD_OFFSET);
-      const rightCorner = P(S / 2 - 6, LOAD_OFFSET);
+      const spread = Math.max(6, Math.min(held.artHalfW - 6, this.L.S / 2 - 6));
+      const depth = LOAD_OFFSET + this.L.S / 2 + held.artTop + 4;
+      const leftCorner = P(-spread, depth);
+      const rightCorner = P(spread, depth);
       g.lineBetween(ring.x, ring.y, leftCorner.x, leftCorner.y);
       g.lineBetween(ring.x, ring.y, rightCorner.x, rightCorner.y);
     }
@@ -593,29 +514,18 @@ export class CraneScene extends Phaser.Scene {
     }
   }
 
-  // ---------------------------------------------------------------- the sign
-
-  private createSign(): void {
-    const { signCX, signTop, signW, signH, jibY } = this.L;
-    this.sign = this.add.container(signCX, signTop + signH / 2).setDepth(90);
-    const board = this.add.graphics();
-    // Posts down to the jib.
-    board.fillStyle(CRANE_DARK, 1);
-    board.fillRect(-signW * 0.3 - 4, signH / 2 - 4, 8, jibY - 24 - (signTop + signH) + 6);
-    board.fillRect(signW * 0.3 - 4, signH / 2 - 4, 8, jibY - 24 - (signTop + signH) + 6);
-    // Board with a hazard-stripe frame.
-    board.fillStyle(0x222222, 1);
-    board.fillRoundedRect(-signW / 2, -signH / 2, signW, signH, 16);
-    board.fillStyle(CRANE_YELLOW, 1);
-    board.fillRoundedRect(-signW / 2 + 5, -signH / 2 + 5, signW - 10, signH - 10, 12);
-    board.fillStyle(0xfffdf5, 1);
-    board.fillRoundedRect(-signW / 2 + 13, -signH / 2 + 13, signW - 26, signH - 26, 9);
-    board.fillStyle(0x9a8f73, 1);
-    [-1, 1].forEach((sx) =>
-      [-1, 1].forEach((sy) => board.fillCircle(sx * (signW / 2 - 9), sy * (signH / 2 - 9), 2.5)),
-    );
-    this.sign.add(board);
+  /** The blueprint's edge glows while a piece is carried: "bring it here". */
+  private drawGhost(time: number): void {
+    const g = this.ghostGfx;
+    g.clear();
+    if (this.locked || !this.held) return;
+    const { L } = this;
+    const pulse = 0.5 + 0.5 * Math.sin(time / 220);
+    g.lineStyle(6, BLANK, 0.45 + 0.45 * pulse);
+    g.strokeRoundedRect(L.boardLeft - 4, this.boardTop - 4, L.boardRight - L.boardLeft + 8, L.groundY - this.boardTop + 8, 16);
   }
+
+  // ---------------------------------------------------------------- the sign
 
   private blankBox(width: number, height: number): Phaser.GameObjects.Graphics {
     const g = this.add.graphics();
@@ -654,6 +564,15 @@ export class CraneScene extends Phaser.Scene {
       x += item.width + gap;
     });
     return { container, width, height };
+  }
+
+  /** Two contents stacked, centred on (0, 0). */
+  private stack(top: Content, bottom: Content, gap: number): Content {
+    const height = top.height + gap + bottom.height;
+    top.container.y = -height / 2 + top.height / 2;
+    bottom.container.y = height / 2 - bottom.height / 2;
+    const container = this.add.container(0, 0, [top.container, bottom.container]);
+    return { container, width: Math.max(top.width, bottom.width), height };
   }
 
   private textItem(value: string, size: number, color: string, options: Partial<Phaser.Types.GameObjects.Text.TextStyle> = {}): Item {
@@ -703,26 +622,27 @@ export class CraneScene extends Phaser.Scene {
     }
     const info = letterInfo(round.answer);
     const top = this.row([this.textItem(`${info.upper}${info.lower}`, 84, '#1f9d55'), this.textItem(info.emoji, 66, '#1d2b4f')], 18);
-    const words = this.textItem(`${info.word} · ${info.th}`, 32, '#1d2b4f', { fontStyle: '600' });
-    const gap = 2;
-    const height = top.height + gap + words.height;
-    top.container.y = -height / 2 + top.height / 2;
-    words.object.y = height / 2 - words.height / 2;
-    const container = this.add.container(0, 0, [top.container, words.object]);
-    return { container, width: Math.max(top.width, words.width), height };
+    const words = this.row([this.textItem(`${info.word} · ${info.th}`, 32, '#1d2b4f', { fontStyle: '600' })], 0);
+    return this.stack(top, words, 2);
   }
 
-  private buildingDoneContent(): Content {
-    const letters = BUILDINGS[this.buildingIndex].letters;
+  private groupDoneContent(): Content {
     return this.row(
-      letters.map((letter, index) =>
-        this.textItem(letter, 84, `#${BLOCK_COLORS[index % BLOCK_COLORS.length].toString(16).padStart(6, '0')}`, {
+      GROUPS[this.groupIndex].map((letter, index) =>
+        this.textItem(letter, 84, hex(STICKER_COLORS[index % STICKER_COLORS.length]), {
           stroke: '#1d2b4f',
           strokeThickness: 6,
         }),
       ),
       12,
     );
+  }
+
+  private nameContent(): Content {
+    const info = buildInfo(this.buildId);
+    const top = this.row([this.textItem(info.emoji, 70, '#1d2b4f'), this.textItem(info.name, 58, '#1d2b4f')], 14);
+    const thai = this.row([this.textItem(info.th, 32, '#1f9d55', { fontStyle: '600' })], 0);
+    return this.stack(top, thai, 0);
   }
 
   /** Flip the sign to new content, scaled down if it is too wide or too tall. */
@@ -757,25 +677,52 @@ export class CraneScene extends Phaser.Scene {
     });
   }
 
-  // ---------------------------------------------------------------- blocks
+  // ---------------------------------------------------------------- pieces
 
-  private makeBlock(letter: string, color: number, x: number, y: number): Block {
-    const { S } = this.L;
-    const container = this.add.container(x, y).setDepth(50);
-    const face = this.add.graphics();
-    drawBlockFace(face, S, color);
+  /** White round sticker with the letter, in a coloured ring. */
+  private makeSticker(letter: string, color: number, radius: number): Phaser.GameObjects.Container {
+    const sticker = this.add.container(0, 0);
+    const g = this.add.graphics();
+    g.fillStyle(0x000000, 0.18);
+    g.fillCircle(2, 3, radius);
+    g.fillStyle(color, 1);
+    g.fillCircle(0, 0, radius);
+    g.fillStyle(0xffffff, 1);
+    g.fillCircle(0, 0, radius * 0.8);
     const descender = /[gjpqy]/.test(letter);
-    const label = this.text(0, descender ? -S * 0.08 : 0, letter, S * 0.68, '#ffffff', {
-      stroke: `#${shade(color, -0.5).toString(16).padStart(6, '0')}`,
-      strokeThickness: 7,
-    });
-    container.add([face, label]);
+    const label = this.text(0, descender ? -radius * 0.14 : 0, letter, radius * 1.25, hex(shade(color, -0.35)));
+    sticker.add([g, label]);
+    return sticker;
+  }
+
+  private makeBlock(letter: string, piece: number, color: number, x: number, y: number): Block {
+    const { S } = this.L;
+    const [x1, y1, x2, y2] = this.art.pieces[piece].box;
+    const bw = x2 - x1;
+    const bh = y2 - y1;
+    // Wide pieces may stick out of their box a little, so they don't end up tiny.
+    const fit = clamp(Math.min((S * 1.18) / bw, (S - 8) / bh), 0.2, 1.6);
+    const artCY = S / 2 - (bh * fit) / 2;
+    const container = this.add.container(x, y).setDepth(50);
+    const g = this.add.graphics();
+    this.art.pieces[piece].draw(new Pen(g));
+    g.setScale(fit);
+    g.setPosition(-((x1 + x2) / 2) * fit, artCY - ((y1 + y2) / 2) * fit);
+    const radius = S * 0.27;
+    const stickerY = clamp(artCY, -S / 2 + radius, S / 2 - radius);
+    const sticker = this.makeSticker(letter, color, radius);
+    sticker.y = stickerY;
+    container.add([g, sticker]);
     return {
       letter,
+      piece,
       color,
       container,
-      face,
-      label,
+      fit,
+      artTop: S / 2 - bh * fit,
+      artHalfW: (bw * fit) / 2,
+      artCY,
+      stickerY,
       state: 'busy',
       x,
       y,
@@ -787,7 +734,6 @@ export class CraneScene extends Phaser.Scene {
       grabFromX: x,
       grabFromY: y,
       grabFromRotation: 0,
-      slot: -1,
     };
   }
 
@@ -796,7 +742,7 @@ export class CraneScene extends Phaser.Scene {
     block.container.setRotation(block.rotation);
   }
 
-  /** Free spot on the ground near x, so dropped blocks never sit inside each other. */
+  /** Free spot on the ground near x, so dropped pieces never sit inside each other. */
   private freePileX(x: number, ignore: Block | null = null): number {
     const { S, pileMinX, pileMaxX } = this.L;
     const min = pileMinX + S / 2;
@@ -814,18 +760,21 @@ export class CraneScene extends Phaser.Scene {
   private spawnPile(round: Round, onLanded: () => void): void {
     const { S, pileMinX, pileMaxX, groundY } = this.L;
     const count = round.blocks.length;
-    // Centres evenly spread from the left edge of the pile area to the right edge.
     const gap = (pileMaxX - pileMinX - S) / Math.max(1, count - 1);
     const random = Math.random;
+    // Wrong pieces are shaped like parts that are still missing too, so the shape never
+    // gives the answer away: only the letter does.
+    const shapes = round.blocks.map((letter) =>
+      letter === round.answer ? this.answerPiece : this.remaining[Math.floor(random() * this.remaining.length)],
+    );
+    const colors = Phaser.Utils.Array.Shuffle([...STICKER_COLORS]);
     let landed = 0;
     round.blocks.forEach((letter, index) => {
-      // A little untidy, but blocks never touch: the jitter is capped by the free space.
       const jitter = Math.max(0, Math.min(gap * 0.15, (gap - S - 8) / 2));
       const x = pileMinX + S / 2 + gap * index + (random() * 2 - 1) * jitter;
-      const color = BLOCK_COLORS[Math.floor(random() * BLOCK_COLORS.length)];
-      const block = this.makeBlock(letter, color, x, -S);
+      const block = this.makeBlock(letter, shapes[index], colors[index % colors.length], x, -S);
       const rest = groundY - S / 2;
-      block.rotation = (random() - 0.5) * 0.12;
+      block.rotation = (random() - 0.5) * 0.1;
       this.syncBlock(block);
       this.tweens.add({
         targets: block,
@@ -863,46 +812,30 @@ export class CraneScene extends Phaser.Scene {
     });
   }
 
-  // ---------------------------------------------------------------- building geometry
+  // ---------------------------------------------------------------- geometry
 
-  private slotPos(slot: number) {
-    const { S, buildingLeft, groundY } = this.L;
-    const row = Math.floor(slot / BUILDING_COLUMNS);
-    const column = slot % BUILDING_COLUMNS;
-    return { x: buildingLeft + column * S + S / 2, y: groundY - row * S - S / 2 };
+  private overBoard(x: number): boolean {
+    const { L } = this;
+    return x > L.boardLeft - L.S * 0.3 && x < L.boardRight + L.S * 0.3;
   }
 
-  private columnHeight(column: number): number {
-    return this.placed.filter((block) => block.slot % BUILDING_COLUMNS === column).length;
-  }
-
-  /** Highest point (smallest y) of the pile, the building and the ground under [x1, x2]. */
+  /** Highest point (smallest y) of the pile, the blueprint and the ground under [x1, x2]. */
   private surfaceTop(x1: number, x2: number, ignore: Block | null = null): number {
-    const { S, groundY, buildingLeft } = this.L;
+    const { S, groundY, boardLeft, boardRight } = this.L;
     let top = groundY;
     for (const block of this.pile) {
       if (block === ignore || block.state !== 'pile') continue;
-      if (x2 > block.x - S / 2 && x1 < block.x + S / 2) top = Math.min(top, block.y - S / 2);
+      const half = Math.min(S / 2, block.artHalfW + 4);
+      if (x2 > block.x - half && x1 < block.x + half) top = Math.min(top, block.y + block.artTop);
     }
-    for (let column = 0; column < BUILDING_COLUMNS; column += 1) {
-      const left = buildingLeft + column * S;
-      if (x2 > left && x1 < left + S) top = Math.min(top, groundY - this.columnHeight(column) * S);
-    }
-    if (this.roof) top = Math.min(top, this.roof.y - 70);
+    if (x2 > boardLeft && x1 < boardRight) top = Math.min(top, this.boardTop - 4);
     return top;
   }
 
-  private buildingTop(): number {
-    const { groundY, S } = this.L;
-    let height = 0;
-    for (let column = 0; column < BUILDING_COLUMNS; column += 1) height = Math.max(height, this.columnHeight(column));
-    return groundY - height * S;
-  }
-
-  /** Rope length that lifts a carried block clear of the pile and the building. */
+  /** Rope length that lifts a carried piece clear of the pile and the blueprint. */
   private clearRope(): number {
-    const { S, jibY } = this.L;
-    const obstacles = Math.min(this.buildingTop(), this.L.groundY - S);
+    const { S, jibY, groundY } = this.L;
+    const obstacles = Math.min(this.boardTop, groundY - S);
     const hookY = obstacles - 26 - LOAD_OFFSET - S;
     return Math.max(ROPE_MIN, hookY - jibY - 8);
   }
@@ -943,7 +876,7 @@ export class CraneScene extends Phaser.Scene {
     this.pendingSince = this.time.now;
   }
 
-  /** The finger holds the hook (empty) or the carried block (loaded). */
+  /** The finger holds the hook (empty) or the carried piece (loaded). */
   private aimAt(x: number, y: number): void {
     const { L } = this;
     this.targetX = clamp(x, L.trolleyMinX, L.trolleyMaxX);
@@ -981,29 +914,46 @@ export class CraneScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- game flow
 
-  startBuilding(buildingIndex: number, rounds: Round[], finished: boolean[]): void {
+  startBuild(groupIndex: number, rounds: Round[], buildId: BuildId, themeId: ThemeId): void {
     this.generation += 1;
-    this.buildingIndex = buildingIndex;
+    this.groupIndex = groupIndex;
+    this.buildId = buildId;
+    this.art = BUILD_ART[buildId];
+    this.theme = THEMES[themeId];
     this.rounds = rounds;
     this.roundIndex = 0;
+    this.remaining = this.art.pieces.map((_, index) => index);
     this.locked = true;
     this.pending = null;
     this.dragging = false;
     this.autoDone = null;
     this.hookMode = 'free';
+    this.stopFx();
     this.clearPile();
-    this.placed.forEach((block) => block.container.destroy());
+
+    this.endingTween?.stop();
+    this.endingTween = null;
+    this.tweens.killTweensOf(this.buildLayer.list);
+    this.tweens.killTweensOf(this.placed.flatMap((placed) => [placed.container, placed.sticker]));
+    this.buildLayer.removeAll(true);
+    this.mover = null;
+    this.order.clear();
     this.placed = [];
-    this.roof?.destroy();
-    this.roof = null;
-    this.buildingLayer.setPosition(0, 0);
-    this.drawSkyline(finished);
+    this.tweens.killTweensOf(this.nightShade);
+    this.nightShade.setAlpha(0);
+    this.cameras.main.resetFX();
+
+    this.paintBackdrop(themeId);
+    this.drawBoard();
+    this.board.setScale(1, 0);
+    this.tweens.add({ targets: this.board, scaleY: 1, duration: 420, ease: 'Back.easeOut' });
+
     this.targetX = (this.L.pileMinX + this.L.pileMaxX) / 2;
     this.ropeTarget = this.clearRope();
-    this.later(350, () => this.startRound());
+    this.later(450, () => this.startRound());
   }
 
-  /** delayedCall that is ignored once a different building has started. */
+  /** delayedCall that is ignored once a different build has started. */
   private later(ms: number, callback: () => void): void {
     const generation = this.generation;
     this.time.delayedCall(ms, () => {
@@ -1011,8 +961,16 @@ export class CraneScene extends Phaser.Scene {
     });
   }
 
+  private wait(ms: number): Promise<boolean> {
+    const generation = this.generation;
+    return new Promise((resolve) => {
+      this.time.delayedCall(ms, () => resolve(generation === this.generation));
+    });
+  }
+
   private startRound(): void {
     const round = this.rounds[this.roundIndex];
+    this.answerPiece = this.remaining[Math.floor(Math.random() * this.remaining.length)];
     this.showOnSign(this.cardContent(round.card));
     this.spawnPile(round, () => {
       this.locked = false;
@@ -1021,9 +979,9 @@ export class CraneScene extends Phaser.Scene {
     });
   }
 
-  private landOnBuilding(block: Block): void {
+  private landOnBoard(block: Block): void {
     const round = this.rounds[this.roundIndex];
-    // While the last answer is being celebrated, a stray block just slides off.
+    // While the last answer is being celebrated, a stray piece just slides off.
     if (!this.locked) {
       const correct = block.letter === round.answer;
       this.bridge.onAttempt(correct);
@@ -1031,8 +989,8 @@ export class CraneScene extends Phaser.Scene {
         this.placeBlock(block, round);
         return;
       }
-      // Wrong letter: the building shakes the block off and it tumbles back to the pile.
-      this.shakeBuilding();
+      // Wrong letter: the blueprint shakes the piece off and it tumbles back to the pile.
+      this.shakeBoard();
       this.shakeSign();
     }
     block.state = 'busy';
@@ -1052,9 +1010,7 @@ export class CraneScene extends Phaser.Scene {
       onUpdate: () => {
         const t = state.t;
         block.x = fromX + (targetX - fromX) * t;
-        // Parabola through the peak.
-        const a = (1 - t) * (1 - t) * fromY + 2 * (1 - t) * t * peak + t * t * restY;
-        block.y = a;
+        block.y = (1 - t) * (1 - t) * fromY + 2 * (1 - t) * t * peak + t * t * restY;
         block.rotation = -t * Math.PI * 2;
         this.syncBlock(block);
       },
@@ -1067,90 +1023,101 @@ export class CraneScene extends Phaser.Scene {
     });
   }
 
+  /** Adds an object to the build in drawing order (back pieces first). */
+  private addToBuild(object: Phaser.GameObjects.GameObject, z: number): void {
+    this.order.set(object, z);
+    const index = this.buildLayer.list.filter((child) => (this.order.get(child) ?? 0) <= z).length;
+    this.buildLayer.addAt(object, index);
+  }
+
   private placeBlock(block: Block, round: Round): void {
-    const { S } = this.L;
+    const { L } = this;
+    const k = L.buildScale;
     this.locked = true;
     this.pending = null;
-    block.state = 'placed';
-    block.slot = this.placed.length;
-    const slot = this.slotPos(block.slot);
-    const offset = Math.abs(block.x - slot.x) / S;
-    const wobble = clamp(offset * 0.22 + Math.abs(block.vx) / 2600 + 0.04, 0.04, 0.24) * (block.x < slot.x ? -1 : 1);
-    this.placed.push(block);
-    this.buildingLayer.add(block.container);
-    block.container.setDepth(0);
+    block.state = 'busy';
+    this.remaining = this.remaining.filter((piece) => piece !== block.piece);
+
+    const art = this.art.pieces[block.piece];
+    const [x1, y1, x2, y2] = art.box;
+    const cx = (x1 + x2) / 2;
+    const cy = (y1 + y2) / 2;
+    const container = this.add.container(0, 0);
+    const g = this.add.graphics();
+    art.draw(new Pen(g));
+    g.setPosition(-cx, -cy);
+    const radius = (L.S * 0.27 * 0.7) / k;
+    const sticker = this.makeSticker(block.letter, block.color, radius);
+    container.add([g, sticker]);
+    this.addToBuild(container, block.piece);
+
+    // Start exactly where the piece hangs now, then fly into its slot.
+    const startScale = block.fit / k;
+    container.setPosition((block.x - L.buildCX) / k, (block.y + block.artCY - L.groundY) / k);
+    container.setScale(startScale).setRotation(block.rotation);
+    sticker.setScale(k / (0.7 * block.fit));
+    sticker.y = (block.stickerY - block.artCY) / block.fit;
+    this.tweens.add({ targets: sticker, scale: 1, y: 0, duration: 420, ease: 'Quad.easeOut' });
     this.tweens.add({
-      targets: block,
-      x: slot.x,
-      y: slot.y,
-      duration: 200,
-      ease: 'Quad.easeOut',
-      onUpdate: () => this.syncBlock(block),
+      targets: container,
+      x: cx,
+      y: cy,
+      scale: 1,
+      rotation: 0,
+      duration: 420,
+      ease: 'Back.easeOut',
       onComplete: () => {
-        this.sparks.explode(16, slot.x, slot.y - S / 2);
-        const state = { t: 0 };
-        this.tweens.add({
-          targets: state,
-          t: 1,
-          duration: 700,
-          onUpdate: () => {
-            block.rotation = wobble * Math.exp(-5 * state.t) * Math.cos(state.t * 22);
-            this.syncBlock(block);
-          },
-          onComplete: () => {
-            block.rotation = 0;
-            this.syncBlock(block);
-          },
-        });
+        const wx = L.buildCX + cx * k;
+        const wy = L.groundY + cy * k;
+        this.sparks.explode(18, wx, wy);
+        this.tweens.add({ targets: container, scale: 1.06, duration: 110, yoyo: true });
       },
     });
+    block.container.destroy();
+    this.placed.push({ piece: block.piece, container, sticker });
+
+    const question = this.board.getData('question') as Phaser.GameObjects.Text | undefined;
+    if (question?.active && this.placed.length >= 2) {
+      this.tweens.killTweensOf(question);
+      this.tweens.add({ targets: question, alpha: 0, scale: 0.3, duration: 300, onComplete: () => question.destroy() });
+    }
+
     this.ghostGfx.clear();
     this.showOnSign(this.successContent(round));
     this.bridge.speak(round.praise);
+    this.bridge.onPiecePlaced(this.placed.length, this.rounds.length);
     this.later(380, () => this.clearPile());
 
-    const next = this.rounds[this.roundIndex + 1];
-    const stageDone = !next || next.stage !== round.stage;
-    if (stageDone) this.later(520, () => this.glowStage(round.stage));
-    if (!next) {
-      this.later(1500, () => void this.finishBuilding());
+    if (this.roundIndex + 1 >= this.rounds.length) {
+      this.later(1300, () => void this.finishBuild());
       return;
     }
-    this.later(stageDone ? 2300 : 1750, () => {
+    this.later(1700, () => {
       this.roundIndex += 1;
       this.ropeTarget = Math.min(this.ropeTarget, this.clearRope());
       this.startRound();
     });
   }
 
-  /** Every finished floor flashes, bottom to top. */
-  private glowStage(stage: number): void {
-    const blocks = this.placed.filter((block) => this.rounds[block.slot]?.stage === stage);
-    blocks.forEach((block, index) => {
-      const flash = this.add.graphics();
-      flash.fillStyle(0xfff3b0, 1);
-      flash.fillRoundedRect(-this.L.S / 2, -this.L.S / 2, this.L.S, this.L.S, 9);
-      flash.setAlpha(0);
-      block.container.add(flash);
-      this.tweens.add({
-        targets: flash,
-        alpha: 0.8,
-        duration: 180,
-        delay: index * 70,
-        yoyo: true,
-        onComplete: () => flash.destroy(),
-      });
-      this.tweens.add({
-        targets: block.container,
-        scale: 1.08,
-        duration: 180,
-        delay: index * 70,
-        yoyo: true,
-      });
+  private shakeBoard(): void {
+    const { buildCX } = this.L;
+    this.tweens.killTweensOf(this.board);
+    this.board.x = buildCX;
+    this.buildLayer.x = buildCX;
+    this.tweens.add({
+      targets: [this.board, this.buildLayer],
+      x: { from: buildCX - 6, to: buildCX + 6 },
+      duration: 60,
+      yoyo: true,
+      repeat: 3,
+      onComplete: () => {
+        this.board.setX(buildCX);
+        this.buildLayer.setX(buildCX);
+      },
     });
   }
 
-  /** A rocket rises from the roof and bursts with a flash. */
+  /** A rocket rises and bursts with a flash. */
   private firework(x: number, y: number, fromY: number): void {
     const rocket = this.add.graphics().setDepth(99);
     rocket.fillStyle(0xfff3b0, 1);
@@ -1176,19 +1143,6 @@ export class CraneScene extends Phaser.Scene {
     });
   }
 
-  private shakeBuilding(): void {
-    this.tweens.killTweensOf(this.buildingLayer);
-    this.buildingLayer.x = 0;
-    this.tweens.add({
-      targets: this.buildingLayer,
-      x: { from: -6, to: 6 },
-      duration: 60,
-      yoyo: true,
-      repeat: 3,
-      onComplete: () => this.buildingLayer.setX(0),
-    });
-  }
-
   /** Moves the hook on its own (used for the celebration); resolves when it arrives. */
   private autoMove(x: number, rope: number): Promise<void> {
     this.hookMode = 'auto';
@@ -1200,59 +1154,296 @@ export class CraneScene extends Phaser.Scene {
     });
   }
 
-  private async finishBuilding(): Promise<void> {
-    const generation = this.generation;
-    const { S, buildingLeft } = this.L;
-    const width = BUILDING_COLUMNS * S;
-    const centerX = buildingLeft + width / 2;
+  // ---------------------------------------------------------------- the finale
+
+  private async finishBuild(): Promise<void> {
+    const { L } = this;
+    const k = L.buildScale;
     this.locked = true;
     this.ghostGfx.clear();
-    this.showOnSign(this.buildingDoneContent());
+    this.showOnSign(this.groupDoneContent());
+    void this.autoMove((L.pileMinX + L.pileMaxX) / 2, ROPE_MIN + 10);
 
-    // The crane moves aside to watch while the roof goes up.
-    void this.autoMove(centerX - width * 0.9, ROPE_MIN + 20);
-    await new Promise<void>((resolve) => this.later(250, resolve));
-    if (generation !== this.generation) return;
-
-    const top = this.buildingTop();
-    const roof = this.add.container(centerX, top);
-    const g = this.add.graphics();
-    drawRoof(g, 0, 0, width, BUILDINGS[this.buildingIndex].roof, 1);
-    roof.add(g);
-    roof.setScale(1, 0);
-    this.buildingLayer.add(roof);
-    this.roof = roof;
-    this.tweens.add({ targets: roof, scaleY: 1, duration: 520, ease: 'Back.easeOut' });
-    this.sparks.explode(24, centerX, top - 20);
-
-    // Every block turns into a lit window, floor by floor.
-    const body = BUILDINGS[this.buildingIndex].color;
-    this.placed.forEach((block) => {
-      const row = Math.floor(block.slot / BUILDING_COLUMNS);
-      this.tweens.add({
-        targets: block.container,
-        scaleX: 0,
-        duration: 140,
-        delay: 500 + row * 120 + (block.slot % BUILDING_COLUMNS) * 40,
-        yoyo: true,
-        onYoyo: () => {
-          drawWindowFace(block.face, S, body);
-          block.label.setVisible(false);
-        },
+    // The letter stickers pop off one by one.
+    this.placed.forEach((placed, index) => {
+      this.later(250 + index * 120, () => {
+        const wx = L.buildCX + placed.container.x * k;
+        const wy = L.groundY + placed.container.y * k;
+        this.sparks.explode(10, wx, wy);
+        this.tweens.add({
+          targets: placed.sticker,
+          scale: 1.5,
+          y: -60 / k,
+          alpha: 0,
+          duration: 420,
+          ease: 'Quad.easeOut',
+        });
       });
     });
+    if (!(await this.wait(1100))) return;
 
-    // Fireworks over the new building.
+    // The blueprint folds away and the build stands on its own.
+    this.tweens.add({ targets: this.board, scaleY: 0, alpha: 0, duration: 380, ease: 'Quad.easeIn' });
+    if (!(await this.wait(450))) return;
+
+    this.showOnSign(this.nameContent());
+    this.bridge.speak([buildInfo(this.buildId).name]);
+    this.tweens.add({ targets: this.buildLayer, scale: k * 1.06, duration: 160, yoyo: true, ease: 'Quad.easeOut' });
+    if (!(await this.wait(700))) return;
+
+    const duration = this.playEnding();
+    const top = this.boardTop;
     const bursts = [
-      { x: centerX - width * 0.7, y: top - 120 },
-      { x: centerX + width * 0.6, y: top - 160 },
-      { x: centerX, y: top - 210 },
-      { x: centerX - width * 0.2, y: top - 150 },
+      { x: L.buildCX - 120, y: top - 60 },
+      { x: L.buildCX + 110, y: top - 100 },
+      { x: L.buildCX, y: top - 150 },
+      { x: (L.pileMinX + L.pileMaxX) / 2, y: top - 90 },
+      { x: L.pileMinX + 60, y: top - 40 },
     ];
     bursts.forEach((burst, index) => {
-      this.later(900 + index * 420, () => this.firework(burst.x, Math.max(70, burst.y), top));
+      this.later(300 + index * Math.min(600, duration / bursts.length), () =>
+        this.firework(burst.x, Math.max(70, burst.y), L.groundY - 40),
+      );
     });
-    this.later(3200, () => this.bridge.onBuildingDone());
+    this.later(duration + 500, () => {
+      this.stopFx();
+      this.bridge.onBuildDone();
+    });
+  }
+
+  /** Point in build space → screen, following the moving part of the build. */
+  private moverPoint(x: number, y: number): { x: number; y: number } {
+    const { L } = this;
+    const k = L.buildScale;
+    const mover = this.mover;
+    if (!mover) return { x: L.buildCX + x * k, y: L.groundY + y * k };
+    const cos = Math.cos(mover.rotation);
+    const sin = Math.sin(mover.rotation);
+    return {
+      x: L.buildCX + (mover.x + x * cos - y * sin) * k,
+      y: L.groundY + (mover.y + x * sin + y * cos) * k,
+    };
+  }
+
+  /** Starts the build's ending and returns how long it lasts (ms). */
+  private playEnding(): number {
+    const { L } = this;
+    const k = L.buildScale;
+    const kind = this.art.ending;
+    const duration = ENDING_MS[kind];
+    const stay = new Set(this.art.stay ?? []);
+
+    // Everything that moves goes into one container, which the pose function drives.
+    const mover = this.add.container(0, 0);
+    this.mover = mover;
+    this.placed
+      .filter((placed) => !stay.has(placed.piece))
+      .sort((a, b) => a.piece - b.piece)
+      .forEach((placed) => {
+        this.buildLayer.remove(placed.container);
+        mover.add(placed.container);
+      });
+    this.addToBuild(mover, stay.size ? Math.min(...stay) - 0.5 : 0);
+
+    const offRight = (L.W - L.buildCX) / k + 220;
+    const up = L.groundY / k + 320;
+    const pose = (t: number): Pose => {
+      switch (kind) {
+        case 'drive': {
+          if (t < 0.15) return { x: Math.sin(t * 220) * 2, y: 0, rotation: 0 };
+          const u = (t - 0.15) / 0.85;
+          return { x: offRight * easeIn(u), y: -Math.abs(Math.sin(u * 40)) * 3, rotation: -0.02 };
+        }
+        case 'walk':
+        case 'stomp': {
+          const steps = kind === 'stomp' ? 16 : 22;
+          const u = Math.max(0, t - 0.1) / 0.9;
+          return {
+            x: offRight * (u * u * 0.4 + u * 0.6),
+            y: -Math.abs(Math.sin(u * steps)) * (kind === 'stomp' ? 12 : 8),
+            rotation: Math.sin(u * steps) * 0.04,
+          };
+        }
+        case 'sail':
+          return { x: offRight * easeIn(t), y: Math.sin(t * 22) * 4, rotation: Math.sin(t * 16) * 0.05 };
+        case 'float':
+          return { x: Math.sin(t * 9) * 24, y: -up * easeIn(t), rotation: Math.sin(t * 9) * 0.05 };
+        case 'launch': {
+          if (t < 0.3) return { x: Math.sin(t * 400) * 3, y: 0, rotation: 0 };
+          const u = (t - 0.3) / 0.7;
+          return { x: 0, y: -up * u * u * u, rotation: 0 };
+        }
+        case 'takeoff': {
+          const climb = clamp((t - 0.4) / 0.6, 0, 1);
+          return { x: offRight * easeIn(t), y: -up * 0.8 * easeIn(climb), rotation: -0.25 * clamp(climb * 4, 0, 1) };
+        }
+        case 'fly':
+          return {
+            x: offRight * Math.pow(t, 1.4),
+            y: -up * 0.45 * t + Math.sin(t * 14) * 26,
+            rotation: Math.sin(t * 14) * 0.08 - 0.08,
+          };
+        case 'rise': {
+          const lift = clamp((t - 0.25) / 0.75, 0, 1);
+          const away = clamp((t - 0.55) / 0.45, 0, 1);
+          return { x: offRight * easeIn(away), y: -up * 0.7 * easeIn(lift), rotation: away > 0 ? 0.12 : 0 };
+        }
+        case 'dance': {
+          const beat = Math.sin(t * Math.PI * 8);
+          return { x: 0, y: -Math.abs(beat) * 40 * (1 - t * 0.3), rotation: beat * 0.14 * (1 - t) };
+        }
+        case 'dive': {
+          if (t < 0.4) return { x: 0, y: Math.sin(t * 20) * 4, rotation: 0 };
+          const u = (t - 0.4) / 0.6;
+          return { x: offRight * 0.3 * u, y: 140 * easeIn(u), rotation: 0.35 * easeOut(u), alpha: 1 - u };
+        }
+        case 'glow':
+        default:
+          return { x: 0, y: 0, rotation: 0 };
+      }
+    };
+
+    const spinning = this.art.spin !== undefined ? this.placed.find((placed) => placed.piece === this.art.spin) : undefined;
+    const state = { t: 0 };
+    let lastStep = 0;
+    this.endingTween = this.tweens.add({
+      targets: state,
+      t: 1,
+      duration,
+      onUpdate: () => {
+        const p = pose(state.t);
+        mover.setPosition(p.x, p.y).setRotation(p.rotation).setAlpha(p.alpha ?? 1);
+        if (spinning) spinning.container.scaleX = Math.cos(state.t * 90);
+        if (kind === 'stomp') {
+          const step = Math.floor((Math.max(0, state.t - 0.1) / 0.9) * 16 / Math.PI);
+          if (step !== lastStep) {
+            lastStep = step;
+            this.cameras.main.shake(140, 0.006);
+          }
+        }
+      },
+    });
+
+    if (kind === 'glow' || this.theme.night) {
+      this.tweens.add({ targets: this.nightShade, alpha: kind === 'glow' ? 0.5 : 0.25, duration: 700 });
+    }
+    if (kind === 'glow') this.glowBuild();
+
+    const fx = this.art.fx;
+    if (fx) {
+      const every = fx.kind === 'lanterns' ? 260 : fx.kind === 'hearts' || fx.kind === 'notes' ? 300 : 90;
+      this.fxTimer = this.time.addEvent({
+        delay: every,
+        loop: true,
+        callback: () => {
+          const point = this.moverPoint(fx.x, fx.y);
+          if (point.x < -60 || point.x > L.W + 60 || point.y < -60) return;
+          this.spawnFx(fx.kind, point.x, point.y);
+        },
+      });
+    }
+    return duration;
+  }
+
+  /** Warm light behind a building that stays (temple, castle). */
+  private glowBuild(): void {
+    const glow = this.add.graphics();
+    [180, 140, 100].forEach((radius, index) => {
+      glow.fillStyle(0xffd166, [0.12, 0.18, 0.25][index]);
+      glow.fillCircle(0, -130, radius);
+    });
+    glow.setAlpha(0);
+    this.addToBuild(glow, -1);
+    this.tweens.add({ targets: glow, alpha: 1, duration: 700 });
+    this.tweens.add({ targets: glow, scale: 1.08, duration: 600, yoyo: true, repeat: -1, delay: 700 });
+    this.placed.forEach((placed, index) => {
+      this.tweens.add({ targets: placed.container, scale: 1.05, duration: 220, yoyo: true, delay: 300 + index * 140 });
+    });
+  }
+
+  private spawnFx(kind: FxKind, x: number, y: number): void {
+    const random = Math.random;
+    const track = <T extends Phaser.GameObjects.GameObject>(object: T): T => {
+      this.fxObjects.push(object);
+      return object;
+    };
+    const done = (object: Phaser.GameObjects.GameObject) => () => {
+      this.fxObjects = this.fxObjects.filter((item) => item !== object);
+      object.destroy();
+    };
+    if (kind === 'hearts' || kind === 'notes') {
+      const symbol = kind === 'hearts' ? '❤️' : random() < 0.5 ? '🎵' : '🎶';
+      const label = track(this.text(x + (random() - 0.5) * 40, y, symbol, 26 + random() * 10, '#ff4d6d').setDepth(95));
+      this.tweens.add({
+        targets: label,
+        y: y - 90 - random() * 40,
+        x: label.x + (random() - 0.5) * 50,
+        alpha: 0,
+        duration: 1100,
+        onComplete: done(label),
+      });
+      return;
+    }
+    const g = track(this.add.graphics().setDepth(95));
+    g.setPosition(x, y);
+    if (kind === 'smoke' || kind === 'steam') {
+      g.fillStyle(kind === 'smoke' ? 0x9aa0a8 : 0xffffff, kind === 'smoke' ? 0.7 : 0.85);
+      g.fillCircle(0, 0, kind === 'smoke' ? 8 : 11);
+      this.tweens.add({
+        targets: g,
+        x: x - 30 - random() * 30,
+        y: y - 40 - random() * (kind === 'steam' ? 60 : 20),
+        scale: 2.6,
+        alpha: 0,
+        duration: 800,
+        onComplete: done(g),
+      });
+    } else if (kind === 'fire') {
+      g.fillStyle(random() < 0.5 ? 0xffb703 : 0xff5a1f, 1);
+      g.fillCircle(0, 0, 9 + random() * 6);
+      this.tweens.add({
+        targets: g,
+        x: x + (random() - 0.5) * 30,
+        y: y + 30 + random() * 30,
+        scale: 0.2,
+        alpha: 0,
+        duration: 420,
+        onComplete: done(g),
+      });
+    } else if (kind === 'water') {
+      g.fillStyle(random() < 0.5 ? 0x7fc8ff : 0xbfe6ff, 1);
+      g.fillCircle(0, 0, 4 + random() * 3);
+      const dx = (random() - 0.5) * 110;
+      this.tweens.add({ targets: g, x: x + dx, duration: 700, onComplete: done(g) });
+      this.tweens.add({ targets: g, y: y - 50 - random() * 50, duration: 350, yoyo: true, ease: 'Quad.easeOut' });
+      this.tweens.add({ targets: g, alpha: 0, duration: 700, ease: 'Quad.easeIn' });
+    } else {
+      // Lanterns float up slowly, glowing.
+      g.fillStyle(0xffb703, 0.3);
+      g.fillCircle(0, 0, 22);
+      g.fillStyle(0xff8a1f, 1);
+      g.fillRoundedRect(-9, -12, 18, 24, 6);
+      g.fillStyle(0xffe08a, 1);
+      g.fillRect(-4, -6, 8, 12);
+      g.setPosition(x + (random() - 0.5) * 220, y + random() * 60);
+      this.tweens.add({
+        targets: g,
+        y: g.y - 260 - random() * 120,
+        x: g.x + (random() - 0.5) * 80,
+        alpha: 0,
+        duration: 2600,
+        ease: 'Sine.easeOut',
+        onComplete: done(g),
+      });
+    }
+  }
+
+  private stopFx(): void {
+    this.fxTimer?.remove();
+    this.fxTimer = null;
+    this.tweens.killTweensOf(this.fxObjects);
+    this.fxObjects.forEach((object) => object.destroy());
+    this.fxObjects = [];
   }
 
   // ---------------------------------------------------------------- physics
@@ -1287,7 +1478,6 @@ export class CraneScene extends Phaser.Scene {
     // fast move sways the load about 18° and a short one only a few degrees.
     const k = 45;
     const ax = clamp(k * (this.targetX - this.trolleyX) - 2 * Math.sqrt(k) * this.trolleyV, -2000, 2000);
-    this.trolleyA = ax;
     this.trolleyV = clamp(this.trolleyV + ax * dt, -900, 900);
     this.trolleyX += this.trolleyV * dt;
     if (this.trolleyX < L.trolleyMinX || this.trolleyX > L.trolleyMaxX) {
@@ -1315,19 +1505,20 @@ export class CraneScene extends Phaser.Scene {
     this.omega += alpha * dt;
     this.theta = clamp(this.theta + this.omega * dt, -0.6, 0.6);
 
-    // Nothing passes through the pile or the building: the rope shortens instead.
+    // Nothing passes through the pile or the blueprint: the rope shortens instead.
     const hook = this.hookPos();
     let maxHookY: number;
     if (this.held) {
       const cx = hook.x + Math.sin(this.theta) * (LOAD_OFFSET + L.S / 2);
-      maxHookY = this.surfaceTop(cx - L.S / 2 + 2, cx + L.S / 2 - 2) - 2 - LOAD_OFFSET - L.S;
+      const half = Math.min(L.S / 2, this.held.artHalfW + 2);
+      maxHookY = this.surfaceTop(cx - half, cx + half) - 2 - LOAD_OFFSET - L.S;
     } else {
       maxHookY = this.surfaceTop(hook.x - 8, hook.x + 8) - HOOK_TIP;
     }
     if (hook.y > maxHookY) {
       this.rope = Math.max(ROPE_MIN, (maxHookY - L.jibY - 8) / Math.cos(this.theta));
       if (this.hookMode === 'lowering') this.touchDown();
-      // The carried block is just above whatever is below it: unhook it there.
+      // The carried piece is just above whatever is below it: unhook it there.
       if (this.hookMode === 'placing') this.release();
     } else if (this.hookMode === 'lowering' && hook.y >= L.groundY - HOOK_TIP - 1) {
       this.touchDown();
@@ -1335,7 +1526,7 @@ export class CraneScene extends Phaser.Scene {
 
     // Waiting for the trolley to arrive, and for the swing to calm down, before lowering
     // (grabbing should never fail because of the swing) or dropping (a small sway is left,
-    // so a hurried drop still lands a little off and wobbles).
+    // so a hurried drop still lands a little off).
     const arrived = Math.abs(this.trolleyX - this.targetX) < 5 && Math.abs(this.trolleyV) < 90;
     const waited = this.time.now - this.pendingSince;
     const steady =
@@ -1362,15 +1553,15 @@ export class CraneScene extends Phaser.Scene {
     this.updateFalling(dt);
   }
 
-  /** The hook reached something while lowering: grab a block under it, or come back up. */
+  /** The hook reached something while lowering: grab a piece under it, or come back up. */
   private touchDown(): void {
     const { S } = this.L;
     const hook = this.hookPos();
-    // Generous: a block counts as "under the hook" up to a few pixels past its edge.
+    // Generous: a piece counts as "under the hook" up to a few pixels past its box edge.
     const target = this.pile
       .filter((block) => block.state === 'pile' && Math.abs(block.x - hook.x) < S / 2 + 10)
-      .sort((a, b) => a.y - b.y)[0];
-    if (target && hook.y + HOOK_TIP >= target.y - S / 2 - 6) {
+      .sort((a, b) => Math.abs(a.x - hook.x) - Math.abs(b.x - hook.x))[0];
+    if (target && hook.y + HOOK_TIP >= target.y + target.artTop - 8) {
       this.pile = this.pile.filter((block) => block !== target);
       target.state = 'held';
       target.grab = 0;
@@ -1416,8 +1607,7 @@ export class CraneScene extends Phaser.Scene {
   }
 
   private updateFalling(dt: number): void {
-    const { S, W, buildingLeft, groundY } = this.L;
-    const buildingRight = buildingLeft + BUILDING_COLUMNS * S;
+    const { S, W } = this.L;
     for (const block of [...this.falling]) {
       block.vy += GRAVITY * dt;
       block.vx *= 1 - 0.6 * dt;
@@ -1429,19 +1619,16 @@ export class CraneScene extends Phaser.Scene {
         block.vx = -block.vx * 0.3;
       }
       const bottom = block.y + S / 2;
-      const overBuilding = block.x > buildingLeft - S * 0.35 && block.x < buildingRight + S * 0.35;
-      if (overBuilding) {
-        const column = clamp(Math.floor((block.x - buildingLeft) / S), 0, BUILDING_COLUMNS - 1);
-        const landY = groundY - this.columnHeight(column) * S;
-        if (bottom >= landY) {
+      if (this.overBoard(block.x)) {
+        if (bottom >= this.boardTop - 4) {
           this.falling = this.falling.filter((item) => item !== block);
-          block.y = landY - S / 2;
           this.syncBlock(block);
-          this.landOnBuilding(block);
+          this.landOnBoard(block);
           continue;
         }
       } else {
-        const landY = this.surfaceTop(block.x - S / 2 + 4, block.x + S / 2 - 4);
+        const half = Math.min(S / 2, block.artHalfW + 2);
+        const landY = this.surfaceTop(block.x - half, block.x + half);
         if (bottom >= landY) {
           this.falling = this.falling.filter((item) => item !== block);
           this.settleOnGround(block);
@@ -1471,173 +1658,4 @@ export class CraneScene extends Phaser.Scene {
       },
     });
   }
-
-  /** Dashed outline where the next block goes; brighter while carrying one. */
-  private drawGhost(time: number): void {
-    const g = this.ghostGfx;
-    g.clear();
-    if (this.locked || this.placed.length >= BLOCKS_PER_BUILDING) return;
-    const { S } = this.L;
-    const slot = this.slotPos(this.placed.length);
-    const pulse = 0.5 + 0.5 * Math.sin(time / 260);
-    const alpha = this.held ? 0.65 + 0.35 * pulse : 0.4 + 0.25 * pulse;
-    g.fillStyle(0xfff1dc, alpha * 0.55);
-    g.fillRoundedRect(slot.x - S / 2 + 3, slot.y - S / 2 + 3, S - 6, S - 6, 8);
-    g.lineStyle(4, BLANK, alpha);
-    const x1 = slot.x - S / 2 + 3;
-    const y1 = slot.y - S / 2 + 3;
-    const size = S - 6;
-    const dash = 8;
-    for (let d = 0; d < size; d += dash * 2) {
-      const e = Math.min(size, d + dash);
-      g.lineBetween(x1 + d, y1, x1 + e, y1);
-      g.lineBetween(x1 + d, y1 + size, x1 + e, y1 + size);
-      g.lineBetween(x1, y1 + d, x1, y1 + e);
-      g.lineBetween(x1 + size, y1 + d, x1 + size, y1 + e);
-    }
-  }
-}
-
-// ---------------------------------------------------------------- shared drawing helpers
-
-function drawBlockFace(g: Phaser.GameObjects.Graphics, S: number, color: number): void {
-  g.clear();
-  const half = S / 2;
-  g.fillStyle(shade(color, -0.45), 1);
-  g.fillRoundedRect(-half, -half, S, S, 9);
-  g.fillStyle(color, 1);
-  g.fillRoundedRect(-half + 2, -half + 2, S - 4, S - 7, 8);
-  g.fillStyle(shade(color, 0.28), 1);
-  g.fillRoundedRect(-half + 6, -half + 5, S - 12, 6, 3);
-  g.fillStyle(shade(color, -0.18), 1);
-  g.fillRect(-half + 6, half - 12, S - 12, 3);
-}
-
-function drawWindowFace(g: Phaser.GameObjects.Graphics, S: number, body: number): void {
-  g.clear();
-  const half = S / 2;
-  g.fillStyle(body, 1);
-  g.fillRect(-half, -half, S, S);
-  g.fillStyle(shade(body, -0.25), 1);
-  g.fillRect(-half, half - 4, S, 4);
-  g.fillStyle(0xffe49a, 1);
-  g.fillRoundedRect(-half + 11, -half + 10, S - 22, S - 22, 3);
-  g.fillStyle(0xfff6cf, 1);
-  g.fillRect(-half + 13, -half + 12, (S - 26) / 2, 6);
-  g.lineStyle(3, shade(body, -0.35), 1);
-  g.lineBetween(0, -half + 10, 0, half - 12);
-  g.lineBetween(-half + 11, 0, half - 11, 0);
-}
-
-/** Roof drawn with its bottom centre at (cx, bottomY); k scales it for the skyline. */
-function drawRoof(
-  g: Phaser.GameObjects.Graphics,
-  cx: number,
-  bottomY: number,
-  width: number,
-  style: RoofStyle,
-  k: number,
-): void {
-  const w = width;
-  const y = (value: number) => bottomY - value * k;
-  if (style === 'thai') {
-    const red = 0xc8323c;
-    const gold = 0xf2c14e;
-    g.fillStyle(gold, 1);
-    g.fillRect(cx - w / 2 - 6 * k, y(7), w + 12 * k, 7 * k);
-    g.fillStyle(red, 1);
-    g.fillPoints(
-      [
-        { x: cx - w / 2 - 10 * k, y: y(7) },
-        { x: cx + w / 2 + 10 * k, y: y(7) },
-        { x: cx + w * 0.26, y: y(36) },
-        { x: cx - w * 0.26, y: y(36) },
-      ],
-      true,
-    );
-    g.fillStyle(0xa8222c, 1);
-    g.fillPoints(
-      [
-        { x: cx - w * 0.34, y: y(36) },
-        { x: cx + w * 0.34, y: y(36) },
-        { x: cx + w * 0.1, y: y(58) },
-        { x: cx - w * 0.1, y: y(58) },
-      ],
-      true,
-    );
-    g.fillStyle(gold, 1);
-    g.fillTriangle(cx - 6 * k, y(58), cx + 6 * k, y(58), cx, y(78));
-    // Gold horns (chofa) at the eaves.
-    [-1, 1].forEach((side) => {
-      g.fillTriangle(
-        cx + side * (w / 2 + 10 * k), y(7),
-        cx + side * (w / 2 + 2 * k), y(7),
-        cx + side * (w / 2 + 16 * k), y(20),
-      );
-      g.fillTriangle(
-        cx + side * w * 0.34, y(36),
-        cx + side * w * 0.28, y(36),
-        cx + side * w * 0.4, y(46),
-      );
-    });
-    g.lineStyle(2 * k, gold, 1);
-    g.lineBetween(cx - w * 0.26, y(36), cx + w * 0.26, y(36));
-    return;
-  }
-  if (style === 'spire') {
-    g.fillStyle(0x2d3e57, 1);
-    g.fillRect(cx - w / 2 - 4 * k, y(9), w + 8 * k, 9 * k);
-    g.fillStyle(0x3d5a80, 1);
-    g.fillRect(cx - w * 0.22, y(34), w * 0.44, 25 * k);
-    g.fillStyle(0xcfd8e3, 1);
-    g.fillTriangle(cx - w * 0.08, y(34), cx + w * 0.08, y(34), cx, y(76));
-    g.fillStyle(0xff4d4d, 1);
-    g.fillCircle(cx, y(78), 4 * k);
-    return;
-  }
-  if (style === 'dome') {
-    g.fillStyle(0x6b4fa0, 1);
-    g.fillRect(cx - w / 2 - 4 * k, y(8), w + 8 * k, 8 * k);
-    g.fillStyle(0xe7dcc8, 1);
-    g.fillRect(cx - w * 0.33, y(22), w * 0.66, 14 * k);
-    g.fillStyle(0xf2c14e, 1);
-    g.beginPath();
-    g.slice(cx, y(22), w * 0.3, Math.PI, 0, false);
-    g.fillPath();
-    g.fillStyle(0xffe08a, 1);
-    g.fillEllipse(cx - w * 0.1, y(22) - w * 0.17, w * 0.08, w * 0.12);
-    g.fillStyle(0xf2c14e, 1);
-    g.fillRect(cx - 1.5 * k, y(22) - w * 0.3 - 16 * k, 3 * k, 16 * k);
-    g.fillCircle(cx, y(22) - w * 0.3 - 18 * k, 4 * k);
-    return;
-  }
-  if (style === 'garden') {
-    g.fillStyle(0x56616e, 1);
-    g.fillRect(cx - w / 2 - 4 * k, y(10), w + 8 * k, 10 * k);
-    g.fillStyle(0x7a5230, 1);
-    [-0.3, 0.05, 0.32].forEach((offset) => g.fillRect(cx + w * offset - 2 * k, y(32), 4 * k, 22 * k));
-    g.fillStyle(0x2f9e5b, 1);
-    g.fillCircle(cx - w * 0.3, y(38), 15 * k);
-    g.fillCircle(cx + w * 0.05, y(44), 19 * k);
-    g.fillCircle(cx + w * 0.32, y(36), 13 * k);
-    g.fillStyle(0x3fbf6f, 1);
-    g.fillCircle(cx - w * 0.33, y(42), 7 * k);
-    g.fillCircle(cx + w * 0.01, y(50), 9 * k);
-    g.fillStyle(0xff7eb6, 1);
-    [-0.42, -0.14, 0.2, 0.44].forEach((offset) => g.fillCircle(cx + w * offset, y(13), 3.5 * k));
-    return;
-  }
-  // Helipad with an antenna.
-  g.fillStyle(0x3b4250, 1);
-  g.fillRect(cx - w / 2 - 6 * k, y(10), w + 12 * k, 10 * k);
-  g.fillStyle(0x4b5361, 1);
-  g.fillEllipse(cx - w * 0.12, y(15), w * 0.6, 12 * k);
-  g.lineStyle(2.5 * k, 0xffd23f, 1);
-  g.strokeEllipse(cx - w * 0.12, y(15), w * 0.52, 9 * k);
-  g.lineStyle(3 * k, 0xb8c0cc, 1);
-  g.lineBetween(cx + w * 0.34, y(10), cx + w * 0.34, y(62));
-  g.lineBetween(cx + w * 0.34, y(40), cx + w * 0.42, y(40));
-  g.lineBetween(cx + w * 0.34, y(50), cx + w * 0.4, y(50));
-  g.fillStyle(0xff4d4d, 1);
-  g.fillCircle(cx + w * 0.34, y(64), 4 * k);
 }
