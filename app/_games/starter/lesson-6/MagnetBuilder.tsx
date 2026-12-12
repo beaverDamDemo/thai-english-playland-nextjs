@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Children, useEffect, useRef, useState } from 'react';
 import MusicToggle from '../../../_components/MusicToggle';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
+import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
 import { pingLessonOpen, recordAnswer } from '@/app/_lib/client/progress';
 import { speak } from '@/app/_lib/client/speech';
 import { useLessonState } from '@/app/_lib/client/useLessonState';
@@ -447,7 +448,7 @@ export default function MagnetBuilder() {
   return (
     <>
       <MagnetBuilderContent />
-      <GameStatsFooter game="starter" totalLessons={7} />
+      <GameStatsFooter game="starter" totalLessons={STARTER_LESSON_COUNT} />
     </>
   );
 }

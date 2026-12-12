@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import MusicToggle from '../../../_components/MusicToggle';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
+import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import { getMusicEnabled } from '@/app/_lib/client/music';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
@@ -423,7 +424,7 @@ export default function KnockKnock() {
   return (
     <>
       <KnockKnockContent />
-      <GameStatsFooter game="starter" totalLessons={7} />
+      <GameStatsFooter game="starter" totalLessons={STARTER_LESSON_COUNT} />
     </>
   );
 }

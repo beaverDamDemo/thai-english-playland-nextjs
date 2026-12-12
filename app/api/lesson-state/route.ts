@@ -6,10 +6,11 @@ import { evaluateProgressAchievements } from '@/app/_lib/server/achievements';
 import { isLessonStateComplete, isStatefulLessonId, isValidLessonState } from '@/app/_games/starter/lessonState';
 import { getCurriculumZone } from '@/app/_games/curriculum';
 
-/** Starter lessons unlock the next one (lesson N unlocks N + 1). Color Mixing keeps its old value. */
-function unlockedAfter(lessonId: string): number {
+/** Starter lessons unlock the next one (lesson N unlocks N + 1). Lessons from other zones
+ *  (Color Mixing in Chiang Mai) never change Starter unlocks, so they return null. */
+function unlockedAfter(lessonId: string): number | null {
   const lesson = getCurriculumZone('starter')?.lessons.find((item) => item.id === lessonId);
-  return lesson ? lesson.number + 1 : 3;
+  return lesson ? lesson.number + 1 : null;
 }
 
 export async function GET(request: Request) {
@@ -63,14 +64,17 @@ export async function PUT(request: Request) {
         RETURNING generation;
       `, [sql.json(state), user.id, lessonId, generation]);
       if (!rows.length) return false;
-      if (completed) {
+      const unlocks = completed ? unlockedAfter(lessonId) : null;
+      if (unlocks !== null) {
         await sql.unsafe(`
           INSERT INTO public.thai_english_playland_user_progress AS p (user_id, game_mode, unlocked_lessons)
           VALUES ($1, 'starter', $2)
           ON CONFLICT (user_id, game_mode) DO UPDATE SET
             unlocked_lessons = GREATEST(p.unlocked_lessons, EXCLUDED.unlocked_lessons),
             updated_at = NOW();
-        `, [user.id, unlockedAfter(lessonId)]);
+        `, [user.id, unlocks]);
+      }
+      if (completed) {
         await sql.unsafe(`
           INSERT INTO public.thai_english_playland_lesson_progress AS p (user_id, lesson_id, completed_at)
           VALUES ($1, $2, NOW())

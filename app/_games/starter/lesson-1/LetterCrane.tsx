@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Keyb
 import * as Phaser from 'phaser';
 import MusicToggle from '../../../_components/MusicToggle';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
+import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import { LessonStateLoading, LessonStateSaveError } from '@/app/_games/starter/_components/LessonStateNotice';
 import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.module.css';
@@ -479,7 +480,7 @@ export default function LetterCrane() {
   return (
     <>
       <LetterCraneContent />
-      <GameStatsFooter game="starter" totalLessons={7} />
+      <GameStatsFooter game="starter" totalLessons={STARTER_LESSON_COUNT} />
     </>
   );
 }

@@ -13,6 +13,7 @@ import {
   saveProgressDelta,
 } from '@/app/_lib/client/progress';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
+import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
 import { ALL_QUESTIONS, type ColorQuestion } from './colorQuestions';
 import {
   COLOR_PICTURES,
@@ -343,7 +344,7 @@ export default function ColorsSvgViewer() {
           </>
         ) : null}
       </section>
-      <GameStatsFooter game="starter" totalLessons={7} />
+      <GameStatsFooter game="starter" totalLessons={STARTER_LESSON_COUNT} />
     </div>
   );
 }

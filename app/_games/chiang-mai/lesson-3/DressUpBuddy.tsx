@@ -9,6 +9,7 @@ import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.mo
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import { speak } from '@/app/_lib/client/speech';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
+import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
 import ClothingIcon from './ClothingIcon';
 import styles from './DressUpBuddy.module.css';
 import {
@@ -109,7 +110,7 @@ function DressUpBuddyContent() {
   useEffect(() => {
     if (!lessonComplete || hasSavedCompletionRef.current) return;
     hasSavedCompletionRef.current = true;
-    void saveProgressDelta('starter', { unlocked_lessons: 6, completed: true });
+    void saveProgressDelta('starter', { completed: true });
   }, [lessonComplete]);
 
   useEffect(() => {
@@ -410,7 +411,7 @@ export default function DressUpBuddy() {
   return (
     <>
       <DressUpBuddyContent />
-      <GameStatsFooter game="starter" totalLessons={7} />
+      <GameStatsFooter game="starter" totalLessons={STARTER_LESSON_COUNT} />
     </>
   );
 }

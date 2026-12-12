@@ -329,3 +329,6 @@ export function getLessonHref(zone: CurriculumZone, lesson: CurriculumLesson): s
 export function getZoneBySlug(slug: string): CurriculumZone | undefined {
   return curriculumZones.find((zone) => zone.slug === slug);
 }
+
+/** How many lessons the Starter zone has (shown as "unlocked N/6" in the stats footer). */
+export const STARTER_LESSON_COUNT = getCurriculumZone('starter')?.lessons.length ?? 0;

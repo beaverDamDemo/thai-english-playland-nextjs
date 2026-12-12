@@ -13,6 +13,7 @@ import { useLessonState } from '@/app/_lib/client/useLessonState';
 import { LessonStateLoading, LessonStateSaveError } from '@/app/_games/starter/_components/LessonStateNotice';
 import { activeColorsForLevel, MAX_GARDEN_LEVEL, type ColorName } from '@/app/_games/starter/lessonState';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
+import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
 
 type Tile =
   | { id: number; color: ColorName; representation: 'word'; word: string }
@@ -379,7 +380,7 @@ export default function ColorMergeGarden() {
   return (
     <>
       <ColorMergeGardenContent />
-      <GameStatsFooter game="starter" totalLessons={7} />
+      <GameStatsFooter game="starter" totalLessons={STARTER_LESSON_COUNT} />
     </>
   );
 }

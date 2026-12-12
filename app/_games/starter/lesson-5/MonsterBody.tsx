@@ -10,6 +10,7 @@ import { speak } from '@/app/_lib/client/speech';
 import { useLessonState } from '@/app/_lib/client/useLessonState';
 import { LessonStateLoading, LessonStateSaveError } from '@/app/_games/starter/_components/LessonStateNotice';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
+import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import Monster, { type MonsterAction } from './Monster';
 import styles from './MonsterBody.module.css';
@@ -439,7 +440,7 @@ export default function MonsterBody() {
   return (
     <>
       <MonsterBodyContent />
-      <GameStatsFooter game="starter" totalLessons={7} />
+      <GameStatsFooter game="starter" totalLessons={STARTER_LESSON_COUNT} />
     </>
   );
 }

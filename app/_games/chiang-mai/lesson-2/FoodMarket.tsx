@@ -9,6 +9,7 @@ import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.mo
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import { speak } from '@/app/_lib/client/speech';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
+import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
 import styles from './FoodMarket.module.css';
 import {
   FOODS,
@@ -60,7 +61,7 @@ function FoodMarketContent() {
   useEffect(() => {
     if (!lessonComplete || hasSavedCompletionRef.current) return;
     hasSavedCompletionRef.current = true;
-    void saveProgressDelta('starter', { unlocked_lessons: 7, completed: true });
+    void saveProgressDelta('starter', { completed: true });
   }, [lessonComplete]);
 
   useEffect(() => {
@@ -267,7 +268,7 @@ export default function FoodMarket() {
   return (
     <>
       <FoodMarketContent />
-      <GameStatsFooter game="starter" totalLessons={7} />
+      <GameStatsFooter game="starter" totalLessons={STARTER_LESSON_COUNT} />
     </>
   );
 }

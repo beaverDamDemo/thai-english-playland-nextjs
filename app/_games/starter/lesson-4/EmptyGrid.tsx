@@ -11,6 +11,7 @@ import { speak } from '@/app/_lib/client/speech';
 import { useLessonState } from '@/app/_lib/client/useLessonState';
 import { LessonStateLoading, LessonStateSaveError } from '@/app/_games/starter/_components/LessonStateNotice';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
+import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
 import styles from './EmptyGrid.module.css';
 import { ANIMAL_LEVELS, EXIT_ROWS, ROUNDS_PER_LEVEL, type AnimalRound } from './animals';
 
@@ -1528,7 +1529,7 @@ export default function EmptyGrid() {
   return (
     <>
       <EmptyGridContent />
-      <GameStatsFooter game="starter" totalLessons={7} />
+      <GameStatsFooter game="starter" totalLessons={STARTER_LESSON_COUNT} />
     </>
   );
 }
