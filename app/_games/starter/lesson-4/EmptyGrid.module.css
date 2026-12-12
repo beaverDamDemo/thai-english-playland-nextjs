@@ -338,29 +338,11 @@
   pointer-events: none;
 }
 
+/* How full each piece of water is comes from the game's water clock (stroke-dashoffset
+   set inline), so no animation here. */
 .flowingWater {
   stroke: var(--water);
   stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: waterFill 2.75s linear both;
-}
-
-@keyframes waterFill {
-  from {
-    stroke-dashoffset: 100;
-  }
-
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .flowingWater {
-    animation: none;
-    stroke-dasharray: none;
-    stroke-dashoffset: 0;
-  }
 }
 
 .toolPanel {

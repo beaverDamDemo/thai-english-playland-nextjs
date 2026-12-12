@@ -4,7 +4,7 @@ import Image from 'next/image';
 import MusicToggle from '../../../_components/MusicToggle';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.module.css';
 import { pingLessonOpen, recordAnswer } from '@/app/_lib/client/progress';
 import { speak } from '@/app/_lib/client/speech';
@@ -526,25 +526,45 @@ function buildExits(
   });
 }
 
+// Water inside one cell for one animal's flow. `fill` is how far the water has got
+// through this cell: 0 = not yet, 0..0.5 = coming in to the middle, 0.5..1 = going
+// out of every other opening, 1+ = full. The start cell has no way in, so it fills
+// its way out over the whole step.
 type CellFlow = {
   incoming: Direction | null;
-  outgoing: Direction[];
-  delaySeconds: number;
+  exits: Direction[];
+  fill: number;
 };
+
+const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
+
+function waterSegment(key: string, d: string, amount: number) {
+  if (amount <= 0) return null;
+  return (
+    <path
+      className={styles.flowingWater}
+      d={d}
+      fill="none"
+      key={key}
+      pathLength="100"
+      stroke="#9cf6ff"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="9"
+      style={{ strokeDashoffset: 100 * (1 - amount) }}
+    />
+  );
+}
 
 function PipeArtwork({
   piece,
   terminal,
   connected,
-  flowing = false,
-  flowDurationSeconds = 1.625,
   flows = [],
 }: {
   piece?: PipePiece;
   terminal?: 'start' | 'end';
   connected: boolean;
-  flowing?: boolean;
-  flowDurationSeconds?: number;
   flows?: CellFlow[];
 }) {
   const connections = terminal
@@ -585,51 +605,31 @@ function PipeArtwork({
         strokeWidth="18"
       />
       <rect x="41" y="41" width="18" height="18" fill={colors.fill} />
-      {flowing &&
-        flows.flatMap((flow, flowIndex) => {
-          const style = {
-            animationDelay: `${flow.delaySeconds}s`,
-            animationDuration: `${flowDurationSeconds}s`,
-          };
-          if (flow.outgoing.length > 0) {
-            return flow.outgoing.map((direction) => {
-              const flowPath = flow.incoming
-                ? `M ${SVG_ENDPOINT[flow.incoming]} L 50 50 L ${SVG_ENDPOINT[direction]}`
-                : `M 50 50 L ${SVG_ENDPOINT[direction]}`;
-              return (
-                <path
-                  className={styles.flowingWater}
-                  d={flowPath}
-                  fill="none"
-                  key={`${flowIndex}-${direction}`}
-                  pathLength="100"
-                  stroke="#9cf6ff"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="9"
-                  style={style}
-                />
-              );
-            });
-          }
-          if (terminal === 'end' && flow.incoming) {
-            return [
-              <path
-                className={styles.flowingWater}
-                d={`M ${SVG_ENDPOINT[flow.incoming]} L 50 50`}
-                fill="none"
-                key={`${flowIndex}-end`}
-                pathLength="100"
-                stroke="#9cf6ff"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="9"
-                style={style}
-              />,
-            ];
-          }
-          return [];
-        })}
+      {flows.flatMap((flow, flowIndex) => {
+        const segments = [];
+        if (flow.incoming) {
+          segments.push(
+            waterSegment(
+              `${flowIndex}-in`,
+              `M ${SVG_ENDPOINT[flow.incoming]} L 50 50`,
+              clamp01(flow.fill * 2),
+            ),
+          );
+        }
+        const outAmount = flow.incoming
+          ? clamp01(flow.fill * 2 - 1)
+          : clamp01(flow.fill);
+        for (const direction of flow.exits) {
+          segments.push(
+            waterSegment(
+              `${flowIndex}-${direction}`,
+              `M 50 50 L ${SVG_ENDPOINT[direction]}`,
+              outAmount,
+            ),
+          );
+        }
+        return segments;
+      })}
     </svg>
   );
 }
@@ -640,8 +640,12 @@ function EmptyGridContent() {
   const toolJustChosenRef = useRef(false);
   // Last rotation the user gave each pipe kind; new pipes of that kind start with it.
   const lastRotationRef = useRef<Partial<Record<PipeKind, number>>>({});
-  const waterStartedAtRef = useRef(0);
-  const waterEndSecondsRef = useRef(0);
+  // How far the water has got, in cells from the start (one clock for drawing and timing).
+  const [waterProgress, setWaterProgress] = useState(0);
+  const waterProgressRef = useRef(0);
+  // Furthest the water can get through the pipes as they are now; it waits there.
+  const waterLimitRef = useRef(0);
+  const waterStepSecondsRef = useRef(FLOW_DURATION_SECONDS);
   const [tabVisible, setTabVisible] = useState(true);
   const [levelIndex, setLevelIndex] = useState(0);
   const [roundIndex, setRoundIndex] = useState(0);
@@ -654,7 +658,6 @@ function EmptyGridContent() {
   const [animalOrder, setAnimalOrder] = useState(() =>
     Array.from({ length: ANIMAL_LEVELS[0].rounds.length }, (_, index) => index),
   );
-  const [waterArrived, setWaterArrived] = useState(false);
   const [finishedLevels, setFinishedLevels] = useState<boolean[]>(() =>
     ANIMAL_LEVELS.map(() => false),
   );
@@ -669,35 +672,53 @@ function EmptyGridContent() {
   const level = ANIMAL_LEVELS[levelIndex];
   const animalIndex = animalOrder[roundIndex];
   const gridSize = LEVEL_GRID_SIZES[levelIndex];
-  const starts = buildStarts(levelIndex, animalIndex, gridSize);
-  const startCells = starts.map((start) => start.cell);
-  const animalNames = starts.map((start) => start.round.animal).join(' and ');
-  const exits = buildExits(levelIndex, animalIndex, gridSize, layoutSeed);
-  const exitCells = exits.map((exit) => exit.cell);
-  const obstacleCells = getObstacleCells(
-    levelIndex,
-    roundIndex,
-    gridSize,
-    startCells,
-    exitCells,
-    layoutSeed,
-    level.dual
-      ? starts.map(
-          (_, startIndex) =>
-            exits.find((exit) => exit.owner === startIndex)?.cell ?? exitCells[0],
-        )
-      : undefined,
-  );
-  const flows = starts.map((start) =>
-    getFlowSteps(
-      pipes,
-      start.cell,
-      startCells,
-      exitCells,
-      obstacleCells,
+  // The board only changes between rounds; the obstacle solver is too slow to run on
+  // every frame of the water.
+  const board = useMemo(() => {
+    const boardStarts = buildStarts(levelIndex, animalIndex, gridSize);
+    const boardStartCells = boardStarts.map((start) => start.cell);
+    const boardExits = buildExits(levelIndex, animalIndex, gridSize, layoutSeed);
+    const boardExitCells = boardExits.map((exit) => exit.cell);
+    const boardObstacles = getObstacleCells(
+      levelIndex,
+      roundIndex,
       gridSize,
-      Boolean(level.dual),
-    ),
+      boardStartCells,
+      boardExitCells,
+      layoutSeed,
+      ANIMAL_LEVELS[levelIndex].dual
+        ? boardStarts.map(
+            (_, startIndex) =>
+              boardExits.find((exit) => exit.owner === startIndex)?.cell ??
+              boardExitCells[0],
+          )
+        : undefined,
+    );
+    return {
+      starts: boardStarts,
+      startCells: boardStartCells,
+      exits: boardExits,
+      exitCells: boardExitCells,
+      obstacleCells: boardObstacles,
+    };
+  }, [levelIndex, roundIndex, animalIndex, gridSize, layoutSeed]);
+  const { starts, startCells, exits, exitCells, obstacleCells } = board;
+  const animalNames = starts.map((start) => start.round.animal).join(' and ');
+  const crossPassesStraight = Boolean(level.dual);
+  const flows = useMemo(
+    () =>
+      board.starts.map((start) =>
+        getFlowSteps(
+          pipes,
+          start.cell,
+          board.startCells,
+          board.exitCells,
+          board.obstacleCells,
+          gridSize,
+          crossPassesStraight,
+        ),
+      ),
+    [board, pipes, gridSize, crossPassesStraight],
   );
   const routeComplete = starts.every((_, startIndex) =>
     exits.some(
@@ -714,26 +735,33 @@ function EmptyGridContent() {
   const flowDurationSeconds = routeComplete
     ? FLOW_DURATION_SECONDS / COMPLETE_FLOW_SPEEDUP
     : FLOW_DURATION_SECONDS * (level.dual ? DUAL_FLOW_SLOWDOWN : 1);
-  const waterFlowing = flowStarted || routeComplete;
+  const waterRunning = (flowStarted || routeComplete) && !timedOut;
   const targetStep = Math.max(
     0,
     ...exits.map((exit) =>
       exit.owner === null ? 0 : flows[exit.owner].steps[exit.cell],
     ),
   );
+  // The water is all the way through a cell one step after it enters.
+  const waterLimit = Math.max(0, ...flows.flatMap((flow) => flow.steps)) + 1;
+  // Name cells fill to their middle, half a step after the water enters them.
+  const waterArrived = routeComplete && waterProgress >= targetStep + 0.5;
+  const waterMoving = waterProgress < waterLimit;
 
   function cellFlows(cell: number): CellFlow[] {
-    return flows.flatMap((flow) =>
-      flow.steps[cell] >= 0
-        ? [
-            {
-              incoming: flow.incoming[cell],
-              outgoing: flow.outgoing[cell],
-              delaySeconds: flow.steps[cell] * flowDurationSeconds,
-            },
-          ]
-        : [],
-    );
+    return flows.flatMap((flow) => {
+      const step = flow.steps[cell];
+      if (step < 0) return [];
+      const incoming = flow.incoming[cell];
+      let exits: Direction[];
+      if (startCells.includes(cell)) exits = ['east'];
+      else if (exitCells.includes(cell)) exits = [];
+      else if (crossPassesStraight && incoming && pipes[cell]?.kind === 'cross')
+        exits = [OPPOSITE[incoming]];
+      else
+        exits = getPipeConnections(pipes[cell]!).filter((d) => d !== incoming);
+      return [{ incoming, exits, fill: waterProgress - step }];
+    });
   }
   const isLastRound = roundIndex === ROUNDS_PER_LEVEL - 1;
   const lessonComplete =
@@ -741,22 +769,47 @@ function EmptyGridContent() {
   const completedLevels = finishedLevels.filter(Boolean).length;
 
   useEffect(() => {
-    if (!routeComplete) return;
+    waterLimitRef.current = waterLimit;
+    waterStepSecondsRef.current = flowDurationSeconds;
+  });
 
-    const timeoutId = window.setTimeout(() => {
-      setWaterArrived(true);
-      if (isLastRound) {
-        const next = finishedLevelsRef.current.map((done, index) => done || index === levelIndex);
-        finishedLevelsRef.current = next;
-        setFinishedLevels(next);
-        save({ finishedLevels: next });
+  // Advance the water. It waits at the end of the pipes (or a cut) until they go on.
+  useEffect(() => {
+    if (!waterRunning) return;
+    let frame = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      // Capped so a hidden tab (no frames) doesn't make the water jump ahead.
+      const elapsed = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const current = waterProgressRef.current;
+      const next = Math.min(
+        waterLimitRef.current,
+        current + elapsed / waterStepSecondsRef.current,
+      );
+      if (next !== current) {
+        waterProgressRef.current = next;
+        setWaterProgress(next);
       }
-    }, targetStep * flowDurationSeconds * 1000);
-    return () => {
-      window.clearTimeout(timeoutId);
-      setWaterArrived(false);
+      frame = window.requestAnimationFrame(tick);
     };
-  }, [routeComplete, targetStep, flowDurationSeconds, isLastRound, levelIndex, save]);
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [waterRunning]);
+
+  function resetWater(): void {
+    waterProgressRef.current = 0;
+    setWaterProgress(0);
+  }
+
+  useEffect(() => {
+    if (!waterArrived || !isLastRound) return;
+    if (finishedLevelsRef.current[levelIndex]) return;
+    const next = finishedLevelsRef.current.map((done, index) => done || index === levelIndex);
+    finishedLevelsRef.current = next;
+    setFinishedLevels(next);
+    save({ finishedLevels: next });
+  }, [waterArrived, isLastRound, levelIndex, save]);
 
   useEffect(() => {
     if (routeComplete) recordAnswer('starter', true);
@@ -766,11 +819,6 @@ function EmptyGridContent() {
   useEffect(() => {
     if (hasWrongExit) recordAnswer('starter', false);
   }, [hasWrongExit]);
-
-  useEffect(() => {
-    waterEndSecondsRef.current =
-      Math.max(0, ...flows.flatMap((flow) => flow.steps)) * flowDurationSeconds;
-  });
 
   // The countdown pauses while the tab is hidden.
   useEffect(() => {
@@ -786,15 +834,12 @@ function EmptyGridContent() {
       if (!tabVisible) return;
       if (timeLeft <= 1) {
         if (!flowStarted) {
-          waterStartedAtRef.current = Date.now();
           setFlowStarted(true);
           setTimeLeft(ROUND_TIME_LIMIT_SECONDS * timeScale(levelIndex));
-        } else if (
-          (Date.now() - waterStartedAtRef.current) / 1000 <
-          waterEndSecondsRef.current
-        ) {
-          // Water is still advancing along the pipes, so don't reset yet.
-          setTimeLeft(1);
+        } else if (waterMoving) {
+          // Water is still advancing along the pipes, so don't end the round yet;
+          // this effect runs again once it stops (waterMoving is a dependency).
+          return;
         } else {
           recordAnswer('starter', false);
           // Keep the board visible for a moment; the reset effect below clears it.
@@ -808,9 +853,10 @@ function EmptyGridContent() {
     }, 1000);
 
     return () => window.clearTimeout(timeoutId);
-  }, [flowStarted, roundStarted, routeComplete, timeLeft, levelIndex, tabVisible]);
+  }, [flowStarted, roundStarted, routeComplete, timeLeft, levelIndex, tabVisible, waterMoving]);
 
   function startFreshBoard(): void {
+    resetWater();
     setTimedOut(false);
     setLayoutSeed(randomLayoutSeed());
     setPipes(Array(CELL_COUNT).fill(null));
@@ -857,7 +903,7 @@ function EmptyGridContent() {
     setRoundIndex(0);
     setAnimalOrder(shuffledIndices(ANIMAL_LEVELS[index].rounds.length));
     setLayoutSeed(randomLayoutSeed());
-    setWaterArrived(false);
+    resetWater();
     setPipes(Array(CELL_COUNT).fill(null));
     setRoundStarted(false);
     setFlowStarted(false);
@@ -872,7 +918,7 @@ function EmptyGridContent() {
     }
     setRoundIndex((value) => value + 1);
     setLayoutSeed(randomLayoutSeed());
-    setWaterArrived(false);
+    resetWater();
     setPipes(Array(CELL_COUNT).fill(null));
     setRoundStarted(false);
     setFlowStarted(false);
@@ -939,6 +985,7 @@ function EmptyGridContent() {
 
   function clearBoard(): void {
     if (routeComplete) return;
+    resetWater();
     setPipes(Array(CELL_COUNT).fill(null));
     setRoundStarted(false);
     setFlowStarted(false);
@@ -1111,8 +1158,6 @@ function EmptyGridContent() {
                                             <PipeArtwork
                                               terminal={isStart ? 'start' : 'end'}
                                               connected={isConnected}
-                                              flowing={waterFlowing && isConnected}
-                                              flowDurationSeconds={flowDurationSeconds}
                                               flows={cellFlowList}
                                             />
                                             {start ? (
@@ -1153,8 +1198,6 @@ function EmptyGridContent() {
                         <PipeArtwork
                           piece={pipe}
                           connected={isConnected}
-                          flowing={waterFlowing && isConnected}
-                          flowDurationSeconds={flowDurationSeconds}
                           flows={cellFlowList}
                         />
                       ) : null}
