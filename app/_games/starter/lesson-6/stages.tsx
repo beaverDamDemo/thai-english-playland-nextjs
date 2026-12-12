@@ -1,6 +1,17 @@
 import type { ReactElement } from 'react';
+import type { NumberEntry } from './rounds';
 
-export type NumberEntry = { value: number; en: string; th: string };
+export type { NumberEntry };
+
+/**
+ * How a finished object comes alive. Names are classes in MagnetBuilder.module.css.
+ * `pieces` animates single pieces (by index), `extra` adds shapes such as smoke.
+ */
+export type Alive = {
+  whole?: string;
+  pieces?: Record<number, string>;
+  extra?: ReactElement[];
+};
 
 export type Stage = {
   title: string;
@@ -9,11 +20,8 @@ export type Stage = {
   object: string;
   objectTh: string;
   numbers: NumberEntry[];
-  // Indices into numbers, in the order they are asked; defaults to ascending.
-  askOrder?: number[];
-  // Fully random order on every play; only for stages reached after a click.
-  randomize?: boolean;
   pieces: ReactElement[][];
+  alive: Alive;
 };
 
 const rect = (x: number, y: number, w: number, h: number, fill: string) => (
@@ -149,6 +157,15 @@ export const STAGES: Stage[] = [
     objectTh: 'บ้าน',
     numbers: SMALL,
     pieces: HOUSE,
+    alive: {
+      extra: [
+        <rect key="w1" x={26} y={52} width={12} height={12} rx={1.5} fill="#ffe066" className="glow" />,
+        <rect key="w2" x={61} y={52} width={12} height={12} rx={1.5} fill="#ffe066" className="glow" />,
+        <circle key="s1" cx={72.5} cy={10} r={3.5} fill="#e9ecef" className="smoke" />,
+        <circle key="s2" cx={72.5} cy={10} r={3.5} fill="#e9ecef" className="smoke" style={{ animationDelay: '0.8s' }} />,
+        <circle key="s3" cx={72.5} cy={10} r={3.5} fill="#e9ecef" className="smoke" style={{ animationDelay: '1.6s' }} />,
+      ],
+    },
   },
   {
     title: 'Numbers 11 to 20',
@@ -157,8 +174,15 @@ export const STAGES: Stage[] = [
     object: 'Rocket',
     objectTh: 'จรวด',
     numbers: TEENS,
-    askOrder: [0, 1, 2, 3, 6, 4, 9, 5, 8, 7],
     pieces: ROCKET,
+    alive: {
+      pieces: { 0: 'launch', 1: 'launch', 2: 'launch', 3: 'launch', 4: 'launch', 5: 'launch', 6: 'launch', 7: 'launch', 8: 'launch', 9: 'twinkle' },
+      extra: [
+        <g key="trail" className="launch">
+          <polygon points="40,98 60,98 50,122" fill="#ff922b" className="flame" />
+        </g>,
+      ],
+    },
   },
   {
     title: 'Tens, hundreds and a thousand',
@@ -167,8 +191,11 @@ export const STAGES: Stage[] = [
     object: 'Robot',
     objectTh: 'หุ่นยนต์',
     numbers: BIG_STEPS,
-    askOrder: [0, 1, 2, 3, 4, 6, 9, 5, 8, 7],
     pieces: ROBOT,
+    alive: {
+      whole: 'robotBob',
+      pieces: { 3: 'waveLeft', 4: 'waveRight', 6: 'blinkEye', 7: 'blinkEye', 8: 'antenna' },
+    },
   },
   {
     title: 'Numbers in between',
@@ -177,8 +204,17 @@ export const STAGES: Stage[] = [
     object: 'Castle',
     objectTh: 'ปราสาท',
     numbers: COMPOUNDS,
-    askOrder: [0, 1, 2, 3, 4, 7, 5, 9, 6, 8],
-    randomize: true,
     pieces: CASTLE,
+    alive: {
+      pieces: { 9: 'flag' },
+      extra: [
+        <rect key="w1" x={13} y={56} width={8} height={11} rx={1.5} fill="#ffe066" className="glow" />,
+        <rect key="w2" x={79} y={56} width={8} height={11} rx={1.5} fill="#ffe066" className="glow" />,
+        <rect key="w3" x={46} y={46} width={8} height={12} rx={1.5} fill="#ffe066" className="glow" />,
+        <circle key="f1" cx={20} cy={12} r={2.5} fill="#ff6b6b" className="twinkle" />,
+        <circle key="f2" cx={84} cy={10} r={2.5} fill="#4dabf7" className="twinkle" style={{ animationDelay: '0.5s' }} />,
+        <circle key="f3" cx={34} cy={6} r={2} fill="#ffd43b" className="twinkle" style={{ animationDelay: '1s' }} />,
+      ],
+    },
   },
 ];
