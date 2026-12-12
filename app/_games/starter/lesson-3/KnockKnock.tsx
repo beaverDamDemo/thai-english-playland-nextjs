@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import MusicToggle from '../../../_components/MusicToggle';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
@@ -10,7 +10,7 @@ import { getMusicEnabled } from '@/app/_lib/client/music';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import { speak, stopSpeaking } from '@/app/_lib/client/speech';
 import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.module.css';
-import { PHASES, PHRASES, VISITS, type PhraseId } from './visits';
+import { makeDay, PHASES, PHRASES, VISITS_PER_DAY, type PhraseId, type Visit } from './visits';
 import styles from './KnockKnock.module.css';
 
 /** knock: door closed, someone knocks · open: friend at the door, choose a greeting ·
@@ -19,7 +19,8 @@ type Step = 'knock' | 'open' | 'happy' | 'closing';
 
 const HAPPY_MS = 2300;
 const CLOSING_MS = 650;
-
+/** Knock Knock is Starter lesson 3, so finishing it opens lesson 4. */
+const UNLOCKS_LESSON = 4;
 
 /** Little sound effects, made with the Web Audio API; silent when music is turned off. */
 function playSound(kind: 'knock' | 'yay'): void {
@@ -61,23 +62,44 @@ function playSound(kind: 'knock' | 'yay'): void {
   }
 }
 
+/** Wrong answers wobble; the button stays usable so the child can keep trying. */
+function wobble(element: HTMLElement): void {
+  if (typeof element.animate !== 'function') return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  element.animate(
+    [
+      { transform: 'translateX(0)' },
+      { transform: 'translateX(-9px) rotate(-1deg)' },
+      { transform: 'translateX(8px) rotate(1deg)' },
+      { transform: 'translateX(-5px)' },
+      { transform: 'translateX(3px)' },
+      { transform: 'translateX(0)' },
+    ],
+    { duration: 420, easing: 'ease-out' },
+  );
+}
+
+/** What the friend at the door says out loud when the door opens. */
+function openingWords(visit: Visit): string {
+  return visit.says ? PHRASES[visit.says].en : visit.scene.en;
+}
+
 function KnockKnockContent() {
+  // The day is random, so it is made in the browser after the first render (no hydration mismatch).
+  const [visits, setVisits] = useState<Visit[] | null>(null);
   const [visitIndex, setVisitIndex] = useState(0);
   const [step, setStep] = useState<Step>('knock');
   const [wrong, setWrong] = useState<PhraseId[]>([]);
-  const [shaking, setShaking] = useState<PhraseId | null>(null);
   const [finished, setFinished] = useState(false);
   const timeoutRef = useRef<number | null>(null);
   const savedRef = useRef(false);
   const doorRef = useRef<HTMLButtonElement | null>(null);
 
-  const visit = VISITS[visitIndex];
-  const phase = finished ? 'night' : visit.phase;
-  const stickers = VISITS.slice(0, finished ? VISITS.length : visitIndex + (step === 'happy' || step === 'closing' ? 1 : 0));
-
   useEffect(() => {
     pingLessonOpen('starter');
+    const timer = window.setTimeout(() => setVisits(makeDay()), 0);
     return () => {
+      window.clearTimeout(timer);
       if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
       stopSpeaking();
     };
@@ -85,14 +107,21 @@ function KnockKnockContent() {
 
   // A new friend knocks.
   useEffect(() => {
-    if (step === 'knock' && !finished) playSound('knock');
-  }, [step, visitIndex, finished]);
+    if (visits && step === 'knock' && !finished) playSound('knock');
+  }, [visits, step, visitIndex, finished]);
 
   useEffect(() => {
     if (!finished || savedRef.current) return;
     savedRef.current = true;
-    void saveProgressDelta('starter', { completed: true });
+    void saveProgressDelta('starter', { unlocked_lessons: UNLOCKS_LESSON, completed: true });
   }, [finished]);
+
+  const visit = visits?.[visitIndex] ?? null;
+  const total = visits?.length ?? VISITS_PER_DAY;
+  const phase = finished ? 'night' : (visit?.phase ?? 'morning');
+  const stickerCount = finished ? total : visitIndex + (step === 'happy' || step === 'closing' ? 1 : 0);
+  /** Thai words and pictures on the choices appear only after a wrong try, so English comes first. */
+  const showHints = wrong.length > 0 || step === 'happy';
 
   function later(ms: number, action: () => void): void {
     if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
@@ -100,19 +129,24 @@ function KnockKnockContent() {
   }
 
   function openDoor(): void {
-    if (step !== 'knock') return;
+    if (!visit || step !== 'knock' || finished) return;
     setStep('open');
-    if (visit.situation === 'says-hi') speak(['Hi!']);
+    speak([openingWords(visit)]);
   }
 
-  function choose(id: PhraseId): void {
-    if (step !== 'open' || wrong.includes(id)) return;
+  function hearFriend(): void {
+    if (visit) speak([openingWords(visit)]);
+  }
+
+  function choose(id: PhraseId, event: MouseEvent<HTMLButtonElement>): void {
+    if (!visit || !visits || step !== 'open') return;
 
     if (id !== visit.answer) {
-      recordAnswer('starter', false);
-      setWrong((current) => [...current, id]);
-      setShaking(id);
-      window.setTimeout(() => setShaking(null), 450);
+      if (!wrong.includes(id)) {
+        recordAnswer('starter', false);
+        setWrong((current) => [...current, id]);
+      }
+      wobble(event.currentTarget);
       speak([PHRASES[id].en]);
       return;
     }
@@ -123,7 +157,7 @@ function KnockKnockContent() {
     speak([PHRASES[id].en, visit.reply.en]);
 
     later(HAPPY_MS, () => {
-      if (visitIndex === VISITS.length - 1) {
+      if (visitIndex === visits.length - 1) {
         setFinished(true);
         return;
       }
@@ -139,17 +173,18 @@ function KnockKnockContent() {
 
   function playAgain(): void {
     if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
+    stopSpeaking();
     savedRef.current = false;
     pingLessonOpen('starter');
+    setVisits(makeDay());
     setVisitIndex(0);
     setWrong([]);
-    setShaking(null);
     setStep('knock');
     setFinished(false);
   }
 
   const doorOpen = !finished && (step === 'open' || step === 'happy');
-  const showFriends = !finished && step !== 'knock';
+  const showFriends = Boolean(visit) && !finished && step !== 'knock';
   const phaseInfo = PHASES[phase];
 
   return (
@@ -174,187 +209,210 @@ function KnockKnockContent() {
       {finished && <UnlockToast />}
 
       <section className={styles.game} aria-labelledby="knock-knock-title">
-        <ol className={styles.dots} aria-label={`Friend ${Math.min(visitIndex + 1, VISITS.length)} of ${VISITS.length}`}>
-          {VISITS.map((item, index) => (
-            <li
-              key={index}
-              className={`${styles.dot} ${index < stickers.length ? styles.dotDone : ''} ${
-                index === visitIndex && !finished ? styles.dotCurrent : ''
-              }`}
-            />
-          ))}
-        </ol>
-
-        <div
-          className={`${styles.scene} ${finished ? styles.lightsOut : ''}`}
-          data-phase={phase}
-          data-step={step}
-        >
-          <span className={styles.sun} aria-hidden="true" />
-          <span className={styles.moon} aria-hidden="true" />
-          <span className={`${styles.cloud} ${styles.cloudOne}`} aria-hidden="true" />
-          <span className={`${styles.cloud} ${styles.cloudTwo}`} aria-hidden="true" />
-          <span className={styles.stars} aria-hidden="true" />
-          <span className={styles.ground} aria-hidden="true" />
-
-          <div className={styles.house}>
-            <span className={styles.roof} aria-hidden="true" />
-            <div className={styles.wall}>
-              <span className={`${styles.window} ${styles.windowLeft}`} aria-hidden="true" />
-              <span className={`${styles.window} ${styles.windowRight}`} aria-hidden="true" />
-              <div className={styles.doorway}>
-                <button
-                  ref={doorRef}
-                  type="button"
-                  className={`${styles.door} ${doorOpen ? styles.doorOpen : ''} ${
-                    step === 'knock' && !finished ? styles.doorKnocking : ''
-                  }`}
-                  onClick={openDoor}
-                  disabled={step !== 'knock' || finished}
-                  aria-label="Someone is knocking. Open the door."
-                >
-                  <span className={styles.knob} aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {showFriends ? (
-            <div
-              className={`${styles.friends} ${styles[`situation-${visit.situation}`] ?? ''} ${
-                step === 'happy' ? styles.friendsHappy : ''
-              } ${step === 'closing' ? styles.friendsGone : ''}`}
-              aria-hidden="true"
-            >
-              {visit.friends.map((friend, index) => (
-                <span key={index} className={styles.friend}>
-                  {friend}
-                </span>
-              ))}
-              {visit.situation === 'arrive' ? <span className={styles.clue}>👋</span> : null}
-              {visit.situation === 'leave' ? <span className={styles.clue}>🎒</span> : null}
-              {visit.situation === 'bedtime' ? <span className={`${styles.clue} ${styles.zzz}`}>💤</span> : null}
-              {visit.gift ? <span className={styles.gift}>{visit.gift}</span> : null}
-            </div>
-          ) : null}
-
-          {step === 'knock' && !finished ? (
-            <p className={styles.knockBubble} aria-hidden="true">
-              Knock knock!
-            </p>
-          ) : null}
-          {step === 'open' && visit.situation === 'says-hi' ? (
-            <p className={styles.speech} aria-hidden="true">
-              Hi!
-            </p>
-          ) : null}
-          {step === 'happy' && !finished ? (
-            <p className={styles.speech} aria-hidden="true">
-              {visit.reply.en}
-            </p>
-          ) : null}
-          {finished ? (
-            <p className={styles.sleepBubble} aria-hidden="true">
-              💤
-            </p>
-          ) : null}
-        </div>
-
-        {finished ? (
-          <div className={styles.panel} role="status">
-            <p className={styles.bigLine}>Good night! The day is over. 🌙</p>
-            <p lang="th" className={styles.thai}>
-              ราตรีสวัสดิ์! หมดวันแล้ว เธอทักทายเพื่อน ๆ ครบทุกคนเลย
-            </p>
-            <div className={styles.buttons}>
-              <button type="button" className={styles.secondaryButton} onClick={playAgain}>
-                Play again · เล่นอีกครั้ง
-              </button>
-              <Link href="/zones/starter" className={styles.primaryButton}>
-                Return to Starter Zone · กลับไปหน้าบทเรียน
-              </Link>
-            </div>
-          </div>
-        ) : step === 'knock' ? (
-          <div className={styles.panel}>
-            <p className={styles.bigLine}>Someone is at the door! 🚪</p>
-            <p lang="th" className={styles.thai}>
-              มีคนมาเคาะประตู แตะที่ประตูเพื่อเปิดเลย
-            </p>
-            <button type="button" className={styles.primaryButton} onClick={openDoor}>
-              Open the door · เปิดประตู
-            </button>
-          </div>
-        ) : (
-          <div className={styles.panel}>
-            <p className={styles.sceneLine}>{visit.scene.en}</p>
-            <p lang="th" className={styles.thai}>
-              {visit.scene.th}
-            </p>
-            <p className={styles.ask} aria-live="polite">
-              {step === 'happy' ? (
-                <>
-                  ✓ {visit.reply.en} <span lang="th">· {visit.reply.th}</span>
-                </>
-              ) : wrong.length > 0 ? (
-                <span className={styles.tryAgain}>Hmm? 🤔 Try again · ลองอีกครั้ง</span>
-              ) : (
-                <>
-                  What do you say? <span lang="th">· พูดว่าอะไรดี?</span>
-                </>
-              )}
-            </p>
-
-            <div className={styles.choices} role="group" aria-label="Greetings">
-              {visit.options.map((id) => {
-                const phrase = PHRASES[id];
-                const isAnswer = step === 'happy' && id === visit.answer;
-                return (
-                  <div key={id} className={styles.choiceRow}>
-                    <button
-                      type="button"
-                      className={`${styles.choice} ${shaking === id ? styles.shake : ''} ${
-                        isAnswer ? styles.choiceRight : ''
-                      }`}
-                      disabled={step !== 'open' || wrong.includes(id)}
-                      onClick={() => choose(id)}
-                    >
-                      <span className={styles.choiceEmoji} aria-hidden="true">
-                        {phrase.emoji}
-                      </span>
-                      <span className={styles.choiceText}>
-                        <span className={styles.choiceEnglish}>{phrase.en}</span>
-                        <span lang="th" className={styles.choiceThai}>
-                          {phrase.th}
-                        </span>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.listen}
-                      onClick={() => speak([phrase.en])}
-                      aria-label={`Listen: ${phrase.en}`}
-                    >
-                      🔊
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <div className={styles.album}>
-          <p className={styles.albumTitle}>
-            Sticker album · <span lang="th">สมุดสติกเกอร์</span> {stickers.length}/{VISITS.length}
-          </p>
-          <ol className={styles.albumSlots} aria-label={`${stickers.length} of ${VISITS.length} stickers`}>
-            {VISITS.map((item, index) => (
-              <li key={index} className={`${styles.slot} ${index < stickers.length ? styles.slotFilled : ''}`}>
-                {index < stickers.length ? item.sticker : ''}
-              </li>
+        <div className={styles.stage}>
+          <ol className={styles.dots} aria-label={`Friend ${Math.min(visitIndex + 1, total)} of ${total}`}>
+            {Array.from({ length: total }, (_, index) => (
+              <li
+                key={index}
+                className={`${styles.dot} ${index < stickerCount ? styles.dotDone : ''} ${
+                  index === visitIndex && !finished ? styles.dotCurrent : ''
+                }`}
+              />
             ))}
           </ol>
+
+          <div
+            className={`${styles.scene} ${finished ? styles.lightsOut : ''}`}
+            data-phase={phase}
+            data-step={step}
+          >
+            <span className={styles.sun} aria-hidden="true" />
+            <span className={styles.moon} aria-hidden="true" />
+            <span className={`${styles.cloud} ${styles.cloudOne}`} aria-hidden="true" />
+            <span className={`${styles.cloud} ${styles.cloudTwo}`} aria-hidden="true" />
+            <span className={styles.stars} aria-hidden="true" />
+            <span className={styles.ground} aria-hidden="true" />
+
+            <div className={styles.house}>
+              <span className={styles.roof} aria-hidden="true" />
+              <div className={styles.wall}>
+                <span className={`${styles.window} ${styles.windowLeft}`} aria-hidden="true" />
+                <span className={`${styles.window} ${styles.windowRight}`} aria-hidden="true" />
+                <div className={styles.doorway}>
+                  <button
+                    ref={doorRef}
+                    type="button"
+                    className={`${styles.door} ${doorOpen ? styles.doorOpen : ''} ${
+                      step === 'knock' && visit && !finished ? styles.doorKnocking : ''
+                    }`}
+                    onClick={openDoor}
+                    disabled={!visit || step !== 'knock' || finished}
+                    aria-label="Someone is knocking. Open the door."
+                  >
+                    <span className={styles.knob} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {showFriends && visit ? (
+              <div
+                className={`${styles.friends} ${styles[`situation-${visit.situation}`] ?? ''} ${
+                  step === 'happy' ? styles.friendsHappy : ''
+                } ${step === 'closing' ? styles.friendsGone : ''}`}
+                aria-hidden="true"
+              >
+                {visit.friends.map((friend, index) => (
+                  <span key={index} className={styles.friend}>
+                    {friend}
+                  </span>
+                ))}
+                {visit.situation === 'arrive' && !visit.says ? <span className={styles.clue}>👋</span> : null}
+                {visit.situation === 'leave' ? <span className={styles.clue}>🎒</span> : null}
+                {visit.situation === 'bedtime' ? <span className={`${styles.clue} ${styles.zzz}`}>💤</span> : null}
+                {visit.gift ? <span className={styles.gift}>{visit.gift}</span> : null}
+              </div>
+            ) : null}
+
+            {step === 'knock' && visit && !finished ? (
+              <p className={styles.knockBubble} aria-hidden="true">
+                Knock knock!
+              </p>
+            ) : null}
+            {step === 'open' && visit?.says ? (
+              <button
+                type="button"
+                className={`${styles.speech} ${styles.speechListen}`}
+                onClick={hearFriend}
+                aria-label="Listen again"
+              >
+                🔊
+              </button>
+            ) : null}
+            {step === 'happy' && visit && !finished ? (
+              <p className={styles.speech} aria-hidden="true">
+                {visit.says ? `${PHRASES[visit.says].en} ${visit.reply.en}` : visit.reply.en}
+              </p>
+            ) : null}
+            {finished ? (
+              <p className={styles.sleepBubble} aria-hidden="true">
+                💤
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <div className={styles.side}>
+          {finished ? (
+            <div className={styles.panel} role="status">
+              <p className={styles.bigLine}>Good night! The day is over. 🌙</p>
+              <p lang="th" className={styles.thai}>
+                ราตรีสวัสดิ์! หมดวันแล้ว เธอทักทายเพื่อน ๆ ครบทุกคนเลย
+              </p>
+              <div className={styles.buttons}>
+                <button type="button" className={styles.secondaryButton} onClick={playAgain}>
+                  New day · วันใหม่
+                </button>
+                <Link href="/zones/starter" className={styles.primaryButton}>
+                  Return to Starter Zone · กลับไปหน้าบทเรียน
+                </Link>
+              </div>
+            </div>
+          ) : !visit || step === 'knock' ? (
+            <div className={styles.panel}>
+              <p className={styles.bigLine}>Someone is at the door! 🚪</p>
+              <p lang="th" className={styles.thai}>
+                มีคนมาเคาะประตู แตะที่ประตูเพื่อเปิดเลย
+              </p>
+              <button type="button" className={styles.primaryButton} onClick={openDoor} disabled={!visit}>
+                Open the door · เปิดประตู
+              </button>
+            </div>
+          ) : (
+            <div className={styles.panel}>
+              <p className={styles.sceneLine}>{visit.scene.en}</p>
+              <p lang="th" className={styles.thai}>
+                {visit.scene.th}
+              </p>
+              {visit.says ? (
+                <button type="button" className={styles.hearButton} onClick={hearFriend}>
+                  <span aria-hidden="true">🔊</span> Listen again · ฟังอีกครั้ง
+                </button>
+              ) : null}
+              <p className={styles.ask} aria-live="polite">
+                {step === 'happy' ? (
+                  <>
+                    ✓ {visit.reply.en} <span lang="th">· {visit.reply.th}</span>
+                  </>
+                ) : wrong.length > 0 ? (
+                  <span className={styles.tryAgain}>Hmm? 🤔 Try again · ลองอีกครั้ง</span>
+                ) : visit.says ? (
+                  <>
+                    Say it back! <span lang="th">· พูดตอบกลับ</span>
+                  </>
+                ) : (
+                  <>
+                    What do you say? <span lang="th">· พูดว่าอะไรดี?</span>
+                  </>
+                )}
+              </p>
+
+              <div className={styles.choices} role="group" aria-label="Greetings">
+                {visit.options.map((id) => {
+                  const phrase = PHRASES[id];
+                  const isAnswer = step === 'happy' && id === visit.answer;
+                  const triedWrong = wrong.includes(id);
+                  return (
+                    <div key={id} className={styles.choiceRow}>
+                      <button
+                        type="button"
+                        className={`${styles.choice} ${isAnswer ? styles.choiceRight : ''} ${
+                          triedWrong ? styles.choiceWrong : ''
+                        } ${step === 'happy' && !isAnswer ? styles.choiceDone : ''}`}
+                        disabled={step !== 'open'}
+                        onClick={(event) => choose(id, event)}
+                      >
+                        {showHints ? (
+                          <span className={styles.choiceEmoji} aria-hidden="true">
+                            {phrase.emoji}
+                          </span>
+                        ) : null}
+                        <span className={styles.choiceText}>
+                          <span className={styles.choiceEnglish}>{phrase.en}</span>
+                          {showHints ? (
+                            <span lang="th" className={styles.choiceThai}>
+                              {phrase.th}
+                            </span>
+                          ) : null}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.listen}
+                        onClick={() => speak([phrase.en])}
+                        aria-label={`Listen: ${phrase.en}`}
+                      >
+                        🔊
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className={styles.album}>
+            <p className={styles.albumTitle}>
+              Sticker album · <span lang="th">สมุดสติกเกอร์</span> {stickerCount}/{total}
+            </p>
+            <ol className={styles.albumSlots} aria-label={`${stickerCount} of ${total} stickers`}>
+              {Array.from({ length: total }, (_, index) => (
+                <li key={index} className={`${styles.slot} ${index < stickerCount ? styles.slotFilled : ''}`}>
+                  {index < stickerCount && visits ? visits[index].sticker : ''}
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </section>
     </main>

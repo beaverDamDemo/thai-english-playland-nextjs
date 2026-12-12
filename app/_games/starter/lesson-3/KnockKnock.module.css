@@ -2,7 +2,8 @@
 .page {
   box-sizing: border-box;
   min-height: 100svh;
-  padding-bottom: max(20px, env(safe-area-inset-bottom));
+  /* Room for the fixed stats footer. */
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
   overflow-x: hidden;
   color: #3b2414;
   background: linear-gradient(180deg, #ffe7c2 0%, #fff4e0 55%, #e4f5d4 100%);
@@ -36,12 +37,29 @@
 }
 
 .game {
+  /* Space left for the picture: screen minus header, dots, gaps and the stats footer. */
+  --scene-h: clamp(260px, calc(100svh - 236px), 640px);
+  display: grid;
+  width: min(100%, 1180px);
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  align-items: start;
+  gap: 18px;
+  margin: 0 auto;
+  padding: 14px 16px 0;
+}
+
+.stage {
   display: flex;
-  width: min(100%, 520px);
+  min-width: 0;
   flex-direction: column;
   gap: 12px;
-  margin: 0 auto;
-  padding: 14px 12px 0;
+}
+
+.side {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 12px;
 }
 
 /* ---------- Progress dots ---------- */
@@ -76,7 +94,9 @@
 .scene {
   container-type: inline-size;
   position: relative;
+  width: min(100%, calc(var(--scene-h) * 1.25));
   aspect-ratio: 5 / 4;
+  margin: 0 auto;
   overflow: hidden;
   border-radius: 26px;
   background: linear-gradient(180deg, #ffb86b 0%, #ffd9a0 45%, #fff0c9 75%);
@@ -421,6 +441,8 @@
 }
 
 .speech {
+  border: 0;
+  font-family: inherit;
   left: 50%;
   top: 22%;
   transform: translateX(-50%);
@@ -436,6 +458,17 @@
   border-top-color: #fff;
   border-bottom: 0;
   transform: translateX(-50%);
+}
+
+.speechListen {
+  padding: 1.2cqw 4cqw;
+  font-size: clamp(1.2rem, 7cqw, 2rem);
+  cursor: pointer;
+}
+
+.speechListen:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
 }
 
 .sleepBubble {
@@ -531,11 +564,23 @@
 
 .choice:disabled {
   cursor: default;
+}
+
+/* Tried and wrong: still clickable (to hear it again), but clearly marked. */
+.choiceWrong {
+  border-style: dashed;
+  border-color: #f0a08a;
+  background: #fff7f4;
+  box-shadow: 0 4px 0 #e8a08c;
+}
+
+.choiceDone {
   opacity: 0.45;
 }
 
 .choice:focus-visible,
 .listen:focus-visible,
+.hearButton:focus-visible,
 .primaryButton:focus-visible,
 .secondaryButton:focus-visible {
   outline: 3px solid #2563eb;
@@ -580,8 +625,18 @@
   cursor: pointer;
 }
 
-.shake {
-  animation: shake 0.45s ease;
+.hearButton {
+  align-self: center;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff3df;
+  color: #b45309;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 2px #f2c27a;
 }
 
 .buttons {
@@ -717,19 +772,73 @@
   to { opacity: 1; }
 }
 
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  20%, 60% { transform: translateX(-8px); }
-  40%, 80% { transform: translateX(8px); }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .scene *,
   .scene *::before,
   .scene *::after,
-  .slotFilled,
-  .shake {
+  .slotFilled {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+/* ---------- Tablets and phones: one column, picture on top ---------- */
+@media (max-width: 860px) {
+  .game {
+    --scene-h: clamp(170px, calc(100svh - 640px), 420px);
+    width: min(100%, 560px);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px 12px 0;
+  }
+
+  .stage,
+  .side {
+    gap: 10px;
+  }
+
+  .panel {
+    gap: 6px;
+    padding: 10px 12px 12px;
+  }
+
+  .ask {
+    margin: 0;
+  }
+
+  .choices {
+    gap: 8px;
+  }
+
+  .choice {
+    min-height: 50px;
+    padding: 6px 14px;
+  }
+
+  .choiceEnglish {
+    font-size: 1.15rem;
+    line-height: 1.15;
+  }
+
+  .choiceEmoji {
+    font-size: 1.45rem;
+  }
+
+  /* The 🔊 bubble on the door replays the friend on small screens. */
+  .hearButton {
+    display: none;
+  }
+
+  .listen {
+    width: 50px;
+  }
+
+  .album {
+    padding: 8px 12px 10px;
+  }
+
+  .albumTitle {
+    margin-bottom: 6px;
   }
 }
