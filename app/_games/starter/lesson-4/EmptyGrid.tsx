@@ -319,6 +319,17 @@ function areRoutesSolvable(
   exitCells: number[],
   gridSize: number,
 ): boolean {
+  return solveRoutes(obstacleCells, startCells, targets, exitCells, gridSize) !== null;
+}
+
+// One working route per start (indexed like startCells), or null if there is none.
+function solveRoutes(
+  obstacleCells: ReadonlySet<number>,
+  startCells: number[],
+  targets: number[],
+  exitCells: number[],
+  gridSize: number,
+): RoutedPath[] | null {
   for (const [first, second] of [
     [0, 1],
     [1, 0],
@@ -370,24 +381,153 @@ function areRoutesSolvable(
           ...DIRECTIONS.slice(secondShift),
           ...DIRECTIONS.slice(0, secondShift),
         ];
-        if (
-          findRoute(
-            startCells[second],
-            targets[second],
-            blocked,
-            startCells,
-            exitCells,
-            gridSize,
-            secondOrder,
-            straightCells,
-          )
-        ) {
-          return true;
+        const secondRoute = findRoute(
+          startCells[second],
+          targets[second],
+          blocked,
+          startCells,
+          exitCells,
+          gridSize,
+          secondOrder,
+          straightCells,
+        );
+        if (secondRoute) {
+          const routes: RoutedPath[] = [];
+          routes[first] = firstRoute;
+          routes[second] = secondRoute;
+          return routes;
         }
       }
     }
   }
-  return false;
+  return null;
+}
+
+// The pipe a route needs in its cell at `index` (not the first or last cell).
+function pieceForRouteCell(route: RoutedPath, index: number): PipePiece {
+  const cameFrom = OPPOSITE[route.headings[index]];
+  const goesTo = route.headings[index + 1];
+  if (goesTo === OPPOSITE[cameFrom]) {
+    return { kind: 'straight', rotation: goesTo === 'east' || goesTo === 'west' ? 0 : 1 };
+  }
+  const rotation = [0, 1, 2, 3].find((turn) => {
+    const openings = getPipeConnections({ kind: 'corner', rotation: turn });
+    return openings.includes(cameFrom) && openings.includes(goesTo);
+  })!;
+  return { kind: 'corner', rotation };
+}
+
+// Pieces already on the board when a round starts. 'locked' can't be moved or
+// turned; 'turn' is the right piece turned the wrong way, for the child to fix.
+type PresetPipe = { piece: PipePiece; mode: 'locked' | 'turn' };
+
+// Taken from a real solution, so the board stays solvable. One extra locked piece
+// sits on the way to a wrong name, so the presets don't give the answer away.
+function buildPresets(
+  levelIndex: number,
+  gridSize: number,
+  startCells: number[],
+  exits: Exit[],
+  obstacleCells: ReadonlySet<number>,
+  layoutSeed: number,
+): Map<number, PresetPipe> {
+  const presets = new Map<number, PresetPipe>();
+  const exitCells = exits.map((exit) => exit.cell);
+  const targets = startCells.map(
+    (_, startIndex) => exits.find((exit) => exit.owner === startIndex)?.cell ?? exitCells[0],
+  );
+  const routes =
+    startCells.length > 1
+      ? solveRoutes(obstacleCells, startCells, targets, exitCells, gridSize)
+      : [
+          findRoute(
+            startCells[0],
+            targets[0],
+            obstacleCells,
+            startCells,
+            exitCells,
+            gridSize,
+            DIRECTIONS,
+            new Map(),
+          ),
+        ];
+  if (!routes || routes.some((route) => !route)) return presets;
+
+  let seed = (layoutSeed + 1) * 2654435761 + levelIndex * 97;
+  const random = (): number => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 0x100000000;
+  };
+  const shuffle = <T,>(items: T[]): T[] => {
+    for (let index = items.length - 1; index > 0; index--) {
+      const swapIndex = Math.floor(random() * (index + 1));
+      [items[index], items[swapIndex]] = [items[swapIndex], items[index]];
+    }
+    return items;
+  };
+
+  // Every in-between cell of the solution, with the piece it needs. A cell both
+  // routes use is where they cross.
+  const solution = new Map<number, PipePiece>();
+  for (const route of routes as RoutedPath[]) {
+    for (let index = 1; index < route.cells.length - 1; index++) {
+      const cell = route.cells[index];
+      solution.set(
+        cell,
+        solution.has(cell)
+          ? { kind: 'cross', rotation: 0 }
+          : pieceForRouteCell(route, index),
+      );
+    }
+  }
+
+  const cells = shuffle([...solution.keys()]);
+  const lockedCount = Math.max(1, Math.min(levelIndex === 0 ? 1 : 2, Math.floor(cells.length / 4)));
+  const turnCount = Math.min(levelIndex === 0 ? 2 : 3, Math.floor(cells.length / 3));
+  for (const cell of cells.slice(0, lockedCount)) {
+    presets.set(cell, { piece: solution.get(cell)!, mode: 'locked' });
+  }
+  for (const cell of cells.slice(lockedCount)) {
+    if (presets.size >= lockedCount + turnCount) break;
+    const piece = solution.get(cell)!;
+    if (piece.kind === 'cross') continue;
+    // Any other way round is wrong (a straight pipe only has two).
+    const turns = piece.kind === 'straight' ? [1] : [1, 2, 3];
+    const rotation = (piece.rotation + turns[Math.floor(random() * turns.length)]) % 4;
+    presets.set(cell, { piece: { kind: piece.kind, rotation }, mode: 'turn' });
+  }
+
+  const decoy = exits.find((exit) => exit.owner === null);
+  if (decoy) {
+    const decoyRoute = findRoute(
+      startCells[0],
+      decoy.cell,
+      obstacleCells,
+      startCells,
+      exitCells,
+      gridSize,
+      DIRECTIONS,
+      new Map(),
+    );
+    if (decoyRoute) {
+      const options = shuffle(
+        decoyRoute.cells
+          .map((cell, index) => ({ cell, index }))
+          .filter(
+            ({ cell, index }) =>
+              index > 0 && index < decoyRoute.cells.length - 1 && !solution.has(cell),
+          ),
+      );
+      if (options[0]) {
+        presets.set(options[0].cell, {
+          piece: pieceForRouteCell(decoyRoute, options[0].index),
+          mode: 'locked',
+        });
+      }
+    }
+  }
+
+  return presets;
 }
 
 function getObstacleCells(
@@ -560,11 +700,14 @@ function PipeArtwork({
   piece,
   terminal,
   connected,
+  locked = false,
   flows = [],
 }: {
   piece?: PipePiece;
   terminal?: 'start' | 'end';
   connected: boolean;
+  /** A board piece that can't be moved: darker metal with bolts. */
+  locked?: boolean;
   flows?: CellFlow[];
 }) {
   const connections = terminal
@@ -574,7 +717,9 @@ function PipeArtwork({
     : piece
       ? getPipeConnections(piece)
       : [];
-  const colors = terminal
+  const colors = locked
+    ? { rim: '#262b30', fill: '#5b6873' }
+    : terminal
     ? { rim: '#3f4448', fill: '#7d868c' }
     : connected
       ? { rim: '#3f4448', fill: '#8f989e' }
@@ -605,6 +750,19 @@ function PipeArtwork({
         strokeWidth="18"
       />
       <rect x="41" y="41" width="18" height="18" fill={colors.fill} />
+      {locked
+        ? [
+            [16, 16],
+            [84, 16],
+            [16, 84],
+            [84, 84],
+          ].map(([cx, cy]) => (
+            <g key={`${cx}-${cy}`}>
+              <circle cx={cx} cy={cy} r="6" fill="#8c979f" stroke="#262b30" strokeWidth="2" />
+              <circle cx={cx - 1.5} cy={cy - 1.5} r="2" fill="#d5dde2" />
+            </g>
+          ))
+        : null}
       {flows.flatMap((flow, flowIndex) => {
         const segments = [];
         if (flow.incoming) {
@@ -700,16 +858,35 @@ function EmptyGridContent() {
       exits: boardExits,
       exitCells: boardExitCells,
       obstacleCells: boardObstacles,
+      presets: buildPresets(
+        levelIndex,
+        gridSize,
+        boardStartCells,
+        boardExits,
+        boardObstacles,
+        layoutSeed,
+      ),
     };
   }, [levelIndex, roundIndex, animalIndex, gridSize, layoutSeed]);
-  const { starts, startCells, exits, exitCells, obstacleCells } = board;
+  const { starts, startCells, exits, exitCells, obstacleCells, presets } = board;
   const animalNames = starts.map((start) => start.round.animal).join(' and ');
   const crossPassesStraight = Boolean(level.dual);
+  // What is on each cell: locked presets always win; a 'turn' preset shows until the
+  // child turns it (the turned piece is then kept in `pipes`).
+  const boardPipes = useMemo(
+    () =>
+      pipes.map((pipe, cell) => {
+        const preset = presets.get(cell);
+        if (!preset) return pipe;
+        return preset.mode === 'locked' ? preset.piece : (pipe ?? preset.piece);
+      }),
+    [pipes, presets],
+  );
   const flows = useMemo(
     () =>
       board.starts.map((start) =>
         getFlowSteps(
-          pipes,
+          boardPipes,
           start.cell,
           board.startCells,
           board.exitCells,
@@ -718,7 +895,7 @@ function EmptyGridContent() {
           crossPassesStraight,
         ),
       ),
-    [board, pipes, gridSize, crossPassesStraight],
+    [board, boardPipes, gridSize, crossPassesStraight],
   );
   const routeComplete = starts.every((_, startIndex) =>
     exits.some(
@@ -756,10 +933,10 @@ function EmptyGridContent() {
       let exits: Direction[];
       if (startCells.includes(cell)) exits = ['east'];
       else if (exitCells.includes(cell)) exits = [];
-      else if (crossPassesStraight && incoming && pipes[cell]?.kind === 'cross')
+      else if (crossPassesStraight && incoming && boardPipes[cell]?.kind === 'cross')
         exits = [OPPOSITE[incoming]];
       else
-        exits = getPipeConnections(pipes[cell]!).filter((d) => d !== incoming);
+        exits = getPipeConnections(boardPipes[cell]!).filter((d) => d !== incoming);
       return [{ incoming, exits, fill: waterProgress - step }];
     });
   }
@@ -873,9 +1050,12 @@ function EmptyGridContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timedOut]);
 
+  // The reward: each animal makes its sound, then its name is said.
+  const cheer = starts.map((start) => `${start.round.sound}! ${start.round.animal}!`);
+  const cheerText = cheer.join(' ');
   useEffect(() => {
-    if (waterArrived) speak(animalNames);
-  }, [waterArrived, animalNames]);
+    if (waterArrived) speak(cheerText);
+  }, [waterArrived, cheerText]);
 
   useEffect(() => {
     pingLessonOpen('starter');
@@ -929,6 +1109,8 @@ function EmptyGridContent() {
   function placePipe(cellIndex: number, piece: PipePiece): void {
     if (timedOut || routeComplete) return;
     if (startCells.includes(cellIndex) || exitCells.includes(cellIndex)) return;
+    // Pieces that came with the board can't be swapped (a 'turn' one only turns).
+    if (presets.has(cellIndex)) return;
     toolJustChosenRef.current = false;
     setRoundStarted(true);
     setTimedOut(false);
@@ -942,6 +1124,11 @@ function EmptyGridContent() {
 
   function handleCellClick(cellIndex: number): void {
     if (startCells.includes(cellIndex) || exitCells.includes(cellIndex)) return;
+    const preset = presets.get(cellIndex);
+    if (preset) {
+      if (preset.mode === 'turn') rotatePipe(cellIndex);
+      return;
+    }
 
     const existing = pipes[cellIndex];
     const replaceRequested =
@@ -956,15 +1143,18 @@ function EmptyGridContent() {
 
   function rotatePipe(cellIndex: number): void {
     if (timedOut || routeComplete) return;
+    const preset = presets.get(cellIndex);
+    if (preset?.mode === 'locked') return;
     toolJustChosenRef.current = false;
     setRoundStarted(true);
     setTimedOut(false);
     setPipes((current) => {
       const next = [...current];
-      const pipe = next[cellIndex];
+      const pipe = next[cellIndex] ?? preset?.piece;
       if (!pipe || pipe.kind === 'cross') return current;
       const rotation = (pipe.rotation + 1) % DIRECTIONS.length;
-      lastRotationRef.current[pipe.kind] = rotation;
+      // New pieces copy the child's last turn; turning a board piece doesn't count.
+      if (!preset) lastRotationRef.current[pipe.kind] = rotation;
       next[cellIndex] = { ...pipe, rotation };
       return next;
     });
@@ -1092,6 +1282,10 @@ function EmptyGridContent() {
                   </span>{' '}
                   วินาที
                 </p>
+              ) : !routeComplete && !timedOut ? (
+                <p className={styles.countdown} aria-live="off">
+                  💧 The water is coming! · น้ำมาแล้ว รีบต่อท่อ!
+                </p>
               ) : null}
             </div>
 
@@ -1111,7 +1305,12 @@ function EmptyGridContent() {
                 const isStart = Boolean(start);
                 const exit = exits.find((item) => item.cell === cellIndex);
                 const isObstacle = obstacleCells.has(cellIndex);
-                const pipe = pipes[cellIndex];
+                const pipe = boardPipes[cellIndex];
+                const preset = presets.get(cellIndex);
+                const locked = preset?.mode === 'locked';
+                // A 'turn' piece the child hasn't touched yet wiggles to ask for a turn.
+                const turnHint = preset?.mode === 'turn' && !pipes[cellIndex] && !routeComplete;
+                const canRotate = Boolean(pipe && pipe.kind !== 'cross' && !locked);
                 const cellFlowList = cellFlows(cellIndex);
                 const isConnected = cellFlowList.length > 0;
                 const exitMatched =
@@ -1144,31 +1343,48 @@ function EmptyGridContent() {
                 }
 
                 if (isStart || exit) {
+                  const cheering = waterArrived && (isStart || exitMatched);
                   return (
                     <div
-                      className={`${styles.cell} ${styles.terminal} ${isStart ? styles.startTerminal : styles.endTerminal}                       ${exit && isConnected ? (exitMatched ? styles.exitRight :                       styles.exitWrong) : ''} ${falling}`}
-                                            style={fallStyle}                                            key={cellIndex}
-                                            role="img"
-                                            aria-label={
-                                              start
-                                                ? `Picture of a ${start.round.animal}`
-                                                : `Exit: ${exit?.round.animal}`
-                                            }
-                                          >
-                                            <PipeArtwork
-                                              terminal={isStart ? 'start' : 'end'}
-                                              connected={isConnected}
-                                              flows={cellFlowList}
-                                            />
-                                            {start ? (
-                                              <span className={styles.terminalEmoji}>
-                                                {start.round.animalEmoji}
-                                              </span>
+                      className={`${styles.cell} ${styles.terminal} ${isStart ? styles.startTerminal : styles.endTerminal} ${exit && isConnected ? (exitMatched ? styles.exitRight : styles.exitWrong) : ''} ${cheering ? styles.cheering : ''} ${falling}`}
+                      style={fallStyle}
+                      key={cellIndex}
+                      role="img"
+                      aria-label={
+                        start
+                          ? `Picture of a ${start.round.animal}`
+                          : `Exit: ${exit?.round.animal}`
+                      }
+                    >
+                      <PipeArtwork
+                        terminal={isStart ? 'start' : 'end'}
+                        connected={isConnected}
+                        flows={cellFlowList}
+                      />
+                      {start ? (
+                        <span className={styles.terminalEmoji}>
+                          {start.round.animalEmoji}
+                        </span>
                       ) : (
                         <span className={styles.terminalLabel}>
                           {exit?.round.animal}
                         </span>
                       )}
+                      {cheering && start ? (
+                        <span className={styles.soundBubble} aria-hidden="true">
+                          {start.round.sound}!
+                        </span>
+                      ) : null}
+                      {cheering && exit ? (
+                        <span className={styles.splash} aria-hidden="true">
+                          {[0, 1, 2, 3, 4, 5, 6, 7].map((drop) => (
+                            <i
+                              key={drop}
+                              style={{ '--angle': `${drop * 45 + 20}deg` } as React.CSSProperties}
+                            />
+                          ))}
+                        </span>
+                      ) : null}
                     </div>
                   );
                 }
@@ -1182,32 +1398,35 @@ function EmptyGridContent() {
                     onDrop={(event) => handleCellDrop(event, cellIndex)}
                   >
                     <button
-                      className={`${styles.cell} ${pipe ? styles.occupiedCell : styles.emptyCell} ${isConnected ? styles.connectedCell : ''}`}
+                      className={`${styles.cell} ${pipe ? styles.occupiedCell : styles.emptyCell} ${isConnected ? styles.connectedCell : ''} ${locked ? styles.lockedCell : ''} ${turnHint ? styles.turnHint : ''}`}
                       data-grid-cell={cellIndex}
                       type="button"
                       draggable={false}
-                      aria-label={`Row ${row}, column ${column}, ${pipe ? `${pipe.kind} pipe${pipe.kind === 'cross' ? '' : '. Click to rotate clockwise'}` : 'empty cell'}${isConnected ? ', connected to start' : ''}`}
+                      aria-label={`Row ${row}, column ${column}, ${pipe ? `${locked ? 'fixed ' : ''}${pipe.kind} pipe${canRotate ? '. Click to rotate clockwise' : ''}` : 'empty cell'}${isConnected ? ', connected to start' : ''}`}
                       title={
-                        pipe && pipe.kind !== 'cross'
-                          ? 'Click to rotate clockwise'
-                          : undefined
+                        locked
+                          ? 'This pipe is fixed · ท่อนี้หมุนไม่ได้'
+                          : canRotate
+                            ? 'Click to rotate clockwise'
+                            : undefined
                       }
                       onClick={() => handleCellClick(cellIndex)}
                     >
                       {pipe ? (
                         <PipeArtwork
                           piece={pipe}
+                          locked={locked}
                           connected={isConnected}
                           flows={cellFlowList}
                         />
                       ) : null}
                     </button>
-                    {pipe && pipe.kind !== 'cross' ? (
+                    {canRotate ? (
                       <button
                         className={styles.rotateButton}
                         type="button"
                         draggable={false}
-                        aria-label={`Rotate ${pipe.kind} pipe clockwise`}
+                        aria-label={`Rotate ${pipe?.kind} pipe clockwise`}
                         title="Rotate pipe clockwise"
                         onClick={() => rotatePipe(cellIndex)}
                       >
@@ -1230,6 +1449,9 @@ function EmptyGridContent() {
           </div>
 
           <aside className={styles.toolPanel} aria-label="Pipe pieces">
+            <p className={styles.toolTitle} aria-hidden="true">
+              Pipes · <span lang="th">ท่อ</span>
+            </p>
             <div className={styles.toolGrid}>
               {PIPE_TOOLS.map((tool) => {
                 const selected =
@@ -1264,12 +1486,13 @@ function EmptyGridContent() {
               })}
             </div>
             <button
-              className={styles.clearButton}
+              className={styles.hearButton}
               type="button"
               aria-label="Hear the animal's name"
               onClick={() => speak(animalNames)}
             >
-              🔊 Hear the word · ฟังคำศัพท์
+              <span>🔊 Hear the word</span>
+              <span lang="th" className={styles.thLine}>ฟังคำศัพท์</span>
             </button>
             {waterArrived && !lessonComplete ? (
               <button

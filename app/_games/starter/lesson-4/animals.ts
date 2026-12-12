@@ -2,6 +2,8 @@ export type AnimalRound = {
   animal: string;
   animalTh: string;
   animalEmoji: string;
+  /** What the animal says when the water reaches it (no punctuation), e.g. 'Moo'. */
+  sound: string;
   food: string;
   foodTh: string;
   foodEmoji: string;
@@ -26,11 +28,11 @@ export const ANIMAL_LEVELS: AnimalLevel[] = [
     titleTh: 'ฟาร์ม',
     obstacle: { name: 'Tree', emoji: '🌳' },
     rounds: [
-      { animal: 'cow', animalTh: 'วัว', animalEmoji: '🐄', food: 'grass', foodTh: 'หญ้า', foodEmoji: '🌿' },
-      { animal: 'chicken', animalTh: 'ไก่', animalEmoji: '🐔', food: 'corn', foodTh: 'ข้าวโพด', foodEmoji: '🌽' },
-      { animal: 'pig', animalTh: 'หมู', animalEmoji: '🐖', food: 'apple', foodTh: 'แอปเปิล', foodEmoji: '🍎' },
-      { animal: 'duck', animalTh: 'เป็ด', animalEmoji: '🦆', food: 'water', foodTh: 'น้ำ', foodEmoji: '💧' },
-      { animal: 'sheep', animalTh: 'แกะ', animalEmoji: '🐑', food: 'grass', foodTh: 'หญ้า', foodEmoji: '🌿' },
+      { animal: 'cow', sound: 'Moo', animalTh: 'วัว', animalEmoji: '🐄', food: 'grass', foodTh: 'หญ้า', foodEmoji: '🌿' },
+      { animal: 'chicken', sound: 'Cluck cluck', animalTh: 'ไก่', animalEmoji: '🐔', food: 'corn', foodTh: 'ข้าวโพด', foodEmoji: '🌽' },
+      { animal: 'pig', sound: 'Oink oink', animalTh: 'หมู', animalEmoji: '🐖', food: 'apple', foodTh: 'แอปเปิล', foodEmoji: '🍎' },
+      { animal: 'duck', sound: 'Quack quack', animalTh: 'เป็ด', animalEmoji: '🦆', food: 'water', foodTh: 'น้ำ', foodEmoji: '💧' },
+      { animal: 'sheep', sound: 'Baa', animalTh: 'แกะ', animalEmoji: '🐑', food: 'grass', foodTh: 'หญ้า', foodEmoji: '🌿' },
     ],
   },
   {
@@ -39,11 +41,11 @@ export const ANIMAL_LEVELS: AnimalLevel[] = [
     obstacle: { name: 'Sofa', emoji: '🛋️' },
     dual: true,
     rounds: [
-      { animal: 'dog', animalTh: 'หมา', animalEmoji: '🐶', food: 'bone', foodTh: 'กระดูก', foodEmoji: '🦴' },
-      { animal: 'cat', animalTh: 'แมว', animalEmoji: '🐈', food: 'fish', foodTh: 'ปลา', foodEmoji: '🐟' },
-      { animal: 'rabbit', animalTh: 'กระต่าย', animalEmoji: '🐇', food: 'carrot', foodTh: 'แครอท', foodEmoji: '🥕' },
-      { animal: 'bird', animalTh: 'นก', animalEmoji: '🐦', food: 'seeds', foodTh: 'เมล็ดพืช', foodEmoji: '🌻' },
-      { animal: 'horse', animalTh: 'ม้า', animalEmoji: '🐴', food: 'apple', foodTh: 'แอปเปิล', foodEmoji: '🍎' },
+      { animal: 'dog', sound: 'Woof woof', animalTh: 'หมา', animalEmoji: '🐶', food: 'bone', foodTh: 'กระดูก', foodEmoji: '🦴' },
+      { animal: 'cat', sound: 'Meow', animalTh: 'แมว', animalEmoji: '🐈', food: 'fish', foodTh: 'ปลา', foodEmoji: '🐟' },
+      { animal: 'rabbit', sound: 'Sniff sniff', animalTh: 'กระต่าย', animalEmoji: '🐇', food: 'carrot', foodTh: 'แครอท', foodEmoji: '🥕' },
+      { animal: 'bird', sound: 'Tweet tweet', animalTh: 'นก', animalEmoji: '🐦', food: 'seeds', foodTh: 'เมล็ดพืช', foodEmoji: '🌻' },
+      { animal: 'horse', sound: 'Neigh', animalTh: 'ม้า', animalEmoji: '🐴', food: 'apple', foodTh: 'แอปเปิล', foodEmoji: '🍎' },
     ],
   },
   {
@@ -52,10 +54,10 @@ export const ANIMAL_LEVELS: AnimalLevel[] = [
     obstacle: { name: 'Rock', emoji: '🪨' },
     dual: true,
     rounds: [
-      { animal: 'monkey', animalTh: 'ลิง', animalEmoji: '🐒', food: 'banana', foodTh: 'กล้วย', foodEmoji: '🍌' },
-      { animal: 'bear', animalTh: 'หมี', animalEmoji: '🐻', food: 'honey', foodTh: 'น้ำผึ้ง', foodEmoji: '🍯' },
-      { animal: 'panda', animalTh: 'แพนด้า', animalEmoji: '🐼', food: 'bamboo', foodTh: 'ไผ่', foodEmoji: '🎋' },
-      { animal: 'lion', animalTh: 'สิงโต', animalEmoji: '🦁', food: 'meat', foodTh: 'เนื้อ', foodEmoji: '🥩' },
+      { animal: 'monkey', sound: 'Ooh ooh ah ah', animalTh: 'ลิง', animalEmoji: '🐒', food: 'banana', foodTh: 'กล้วย', foodEmoji: '🍌' },
+      { animal: 'bear', sound: 'Grr', animalTh: 'หมี', animalEmoji: '🐻', food: 'honey', foodTh: 'น้ำผึ้ง', foodEmoji: '🍯' },
+      { animal: 'panda', sound: 'Munch munch', animalTh: 'แพนด้า', animalEmoji: '🐼', food: 'bamboo', foodTh: 'ไผ่', foodEmoji: '🎋' },
+      { animal: 'lion', sound: 'Roar', animalTh: 'สิงโต', animalEmoji: '🦁', food: 'meat', foodTh: 'เนื้อ', foodEmoji: '🥩' },
     ],
   },
   {
@@ -64,10 +66,10 @@ export const ANIMAL_LEVELS: AnimalLevel[] = [
     obstacle: { name: 'Wave', emoji: '🌊' },
     dual: true,
     rounds: [
-      { animal: 'penguin', animalTh: 'เพนกวิน', animalEmoji: '🐧', food: 'fish', foodTh: 'ปลา', foodEmoji: '🐟' },
-      { animal: 'dolphin', animalTh: 'โลมา', animalEmoji: '🐬', food: 'squid', foodTh: 'ปลาหมึก', foodEmoji: '🦑' },
-      { animal: 'whale', animalTh: 'วาฬ', animalEmoji: '🐋', food: 'shrimp', foodTh: 'กุ้ง', foodEmoji: '🦐' },
-      { animal: 'crab', animalTh: 'ปู', animalEmoji: '🦀', food: 'shell', foodTh: 'เปลือกหอย', foodEmoji: '🐚' },
+      { animal: 'penguin', sound: 'Squawk', animalTh: 'เพนกวิน', animalEmoji: '🐧', food: 'fish', foodTh: 'ปลา', foodEmoji: '🐟' },
+      { animal: 'dolphin', sound: 'Click click', animalTh: 'โลมา', animalEmoji: '🐬', food: 'squid', foodTh: 'ปลาหมึก', foodEmoji: '🦑' },
+      { animal: 'whale', sound: 'Splash', animalTh: 'วาฬ', animalEmoji: '🐋', food: 'shrimp', foodTh: 'กุ้ง', foodEmoji: '🦐' },
+      { animal: 'crab', sound: 'Snap snap', animalTh: 'ปู', animalEmoji: '🦀', food: 'shell', foodTh: 'เปลือกหอย', foodEmoji: '🐚' },
     ],
   },
 ];
