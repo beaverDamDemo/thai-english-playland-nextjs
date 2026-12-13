@@ -75,10 +75,15 @@ test('lesson state is account-bound, resumable and invalidated by resets', async
       game_mode: 'starter', lesson_id: 'animals', delta: true, completed: true,
     })).status, 409);
 
+    // A plain counter save no longer touches saved lesson state...
     assert.equal((await request(first, '/api/progress', 'POST', {
       game_mode: 'starter', unlocked_lessons: 1, correct_answers: 0,
       wrong_answers: 0, quiz_attempts: 0, total_moves_earned: 0,
     })).status, 200);
+    assert.notEqual((await load(first, 'color-mixing')).body.state, null);
+
+    // ...resets go through /api/progress/reset.
+    assert.equal((await request(first, '/api/progress/reset', 'POST', { zone: 'all' })).status, 200);
     assert.equal((await save(first, 'color-mixing', generation, { level: 1, matchedColors: ['red'] })).status, 409);
     assert.equal((await save(first, 'animals', animal.body.generation, { finishedLevels: [true, true, true, true] })).status, 409);
     const afterReset = await load(first, 'color-mixing');

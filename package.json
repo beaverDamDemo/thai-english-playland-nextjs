@@ -1,6 +1,6 @@
 {
   "name": "thai-english-playland",
-  "version": "0.1.52",
+  "version": "0.1.53",
   "private": true,
   "scripts": {
     "check:quotes": "node scripts/check-unescaped-apostrophes.mjs",
@@ -25,8 +25,7 @@
     "db:restart": "node scripts/manage-postgres.mjs restart",
     "db:reset": "node scripts/manage-postgres.mjs reset",
     "db:status": "node scripts/manage-postgres.mjs status",
-    "db:logs": "node scripts/manage-postgres.mjs logs",
-    "export:lessons": "node scripts/export-lessons.mjs"
+    "db:logs": "node scripts/manage-postgres.mjs logs"
   },
   "dependencies": {
     "next": "^16.2.4",
