@@ -287,6 +287,49 @@
   outline-color: #fda4af;
 }
 
+/* Developer Tools card (development only): dashed amber border marks it as not for learners. */
+.devCard {
+  outline: 2px dashed #f59e0b;
+  outline-offset: -6px;
+}
+
+.devButton {
+  padding: 14px 28px;
+  background: #fffbeb;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.devButton:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #fef3c7;
+}
+
+.devButton:focus-visible {
+  outline: 3px solid #b45309;
+  outline-offset: 2px;
+}
+
+.devButton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+[data-theme="dark"] .devButton {
+  background: #45361a;
+  color: #fde68a;
+  border-color: #a16207;
+}
+
+[data-theme="dark"] .devButton:hover:not(:disabled) {
+  background: #57431f;
+}
+
 .deleteAccountButton {
   display: block;
   width: 100%;

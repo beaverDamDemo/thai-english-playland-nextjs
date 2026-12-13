@@ -29,6 +29,9 @@ Requires Node.js and Docker (for the local database).
 `npm run dev` starts the Docker database (`npm run db:start`) and the app. `npm run verify` runs the checks
 (apostrophes, lint, type-check).
 
+In development, **Settings → Developer Tools** has **Unlock All Lessons** and **Mark All Lessons Completed**
+for testing. **Reset All Progress** undoes them. Production hides the card, and its API (`/api/dev/progress`) returns 404 there.
+
 ## Deployment
 
 - **Hosting:** Vercel (project `english-lessons-maze`).

@@ -10,6 +10,11 @@ import MusicToggle from '../_components/MusicToggle';
 import FontSizeToggle from '../_components/FontSizeToggle';
 import { curriculumZones, type CurriculumZoneId } from '../_games/curriculum';
 
+/** Dev-only shortcuts (Unlock All Lessons, Mark All Completed); the API refuses them in production. */
+const SHOW_DEV_TOOLS = process.env.NODE_ENV !== 'production';
+
+type DevAction = 'unlock-all' | 'complete-all';
+
 type SettingsResponse = {
   ok: boolean;
   totalUsers: number;
@@ -199,6 +204,38 @@ export default function SettingsPage() {
     setTimeout(() => setNotification(null), 4000);
   };
 
+  const [devBusy, setDevBusy] = useState<DevAction | null>(null);
+
+  const handleDevAction = async (action: DevAction) => {
+    setDevBusy(action);
+    try {
+      const response = await fetch('/api/dev/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      const json = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        completed?: number;
+        newAchievements?: string[];
+      };
+      if (!response.ok || !json.ok) throw new Error(`Dev action failed: ${response.status}`);
+      if (action === 'unlock-all') {
+        showNotification('success', 'All lessons unlocked!');
+      } else {
+        const earned = json.newAchievements?.length ?? 0;
+        showNotification(
+          'success',
+          `${json.completed ?? 0} lessons marked completed${earned ? `, ${earned} achievements earned` : ''}!`,
+        );
+      }
+    } catch {
+      showNotification('error', 'Dev action failed. Please try again.');
+    } finally {
+      setDevBusy(null);
+    }
+  };
+
   const handleDeleteAccount = () => {
     setConfirmAction({ type: 'deleteAccount', label: 'Delete Account' });
   };
@@ -270,6 +307,31 @@ export default function SettingsPage() {
               </div>
             </div>
           </section>
+
+          {SHOW_DEV_TOOLS ? (
+            <section className={`${styles.card} ${styles.devCard}`}>
+              <h2 className={styles.cardTitle}>🛠️ Developer Tools</h2>
+              <p className={styles.note}>
+                Only shown in development. Reset All Progress undoes these.
+              </p>
+              <div className={styles.buttonGroup}>
+                <button
+                  onClick={() => void handleDevAction('unlock-all')}
+                  className={styles.devButton}
+                  disabled={devBusy !== null}
+                >
+                  🔓 {devBusy === 'unlock-all' ? 'Unlocking…' : 'Unlock All Lessons'}
+                </button>
+                <button
+                  onClick={() => void handleDevAction('complete-all')}
+                  className={styles.devButton}
+                  disabled={devBusy !== null}
+                >
+                  ✅ {devBusy === 'complete-all' ? 'Marking…' : 'Mark All Lessons Completed'}
+                </button>
+              </div>
+            </section>
+          ) : null}
 
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Account Management</h2>
