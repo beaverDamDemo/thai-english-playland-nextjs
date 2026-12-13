@@ -309,6 +309,55 @@ export function getNextLesson(href: string): CurriculumLesson | undefined {
     .sort((a, b) => a.number - b.number)[0];
 }
 
+/**
+ * `unlocked_lessons` value the dev-only "Unlock All Lessons" button writes (Settings →
+ * Developer Tools). A game mode at or above it opens every lesson; real play never gets
+ * this high. "Reset All Progress" sets it back to 1, which locks the lessons again.
+ */
+export const DEV_UNLOCK_ALL = 99;
+
+/** What the learner has done, as far as lesson locks are concerned (from GET /api/progress). */
+export type LessonAccess = {
+  /** Lessons the learner has finished. */
+  completed: ReadonlySet<string>;
+  /** Lessons the learner has opened (finished or not). */
+  started: ReadonlySet<string>;
+  /** Dev "Unlock All Lessons" is on. */
+  unlockAll: boolean;
+};
+
+/** The playable lesson just before this one in its zone, skipping "coming soon" ones. */
+export function getPreviousPlayableLesson(
+  zone: CurriculumZone,
+  lesson: CurriculumLesson,
+): CurriculumLesson | undefined {
+  return getPlayableLessons(zone)
+    .filter((item) => item.number < lesson.number)
+    .sort((a, b) => b.number - a.number)[0];
+}
+
+/**
+ * Lesson locks: in every zone the first playable lesson is open, and finishing a lesson
+ * opens the next playable one. A lesson the learner has already opened stays open (so
+ * nobody loses a lesson they played before locks existed). "Coming soon" lessons count
+ * as unlocked here; they show "coming soon" instead of a lock.
+ */
+export function isLessonUnlocked(zone: CurriculumZone, lesson: CurriculumLesson, access: LessonAccess): boolean {
+  if (!lesson.href || access.unlockAll) return true;
+  if (access.completed.has(lesson.id) || access.started.has(lesson.id)) return true;
+  const previous = getPreviousPlayableLesson(zone, lesson);
+  return !previous || access.completed.has(previous.id);
+}
+
+/** The zone a lesson URL belongs to, with the lesson (undefined for non-lesson URLs). */
+export function findLessonByHref(href: string): { zone: CurriculumZone; lesson: CurriculumLesson } | undefined {
+  for (const zone of curriculumZones) {
+    const lesson = zone.lessons.find((item) => item.href === href);
+    if (lesson) return { zone, lesson };
+  }
+  return undefined;
+}
+
 /** "2/4", or "4/4 🎉" when every playable lesson in the zone is completed. */
 export function formatZoneCompletion(zone: CurriculumZone, completedIds: Iterable<string>): string {
   const done = new Set(completedIds);

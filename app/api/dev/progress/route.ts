@@ -2,21 +2,18 @@ import { NextResponse } from "next/server";
 import { db } from "@/app/_lib/server/db";
 import { getCurrentSessionUser } from "@/app/_lib/server/auth";
 import { evaluateProgressAchievements } from "@/app/_lib/server/achievements";
-import { curriculumZones, getPlayableLessons } from "@/app/_games/curriculum";
+import { curriculumZones, DEV_UNLOCK_ALL, getPlayableLessons } from "@/app/_games/curriculum";
 import type { GameMode } from "@/app/api/progress/route";
 
 type DevAction = "unlock-all" | "complete-all";
 
 const GAME_MODES: GameMode[] = ["starter", "maze", "casino", "pattaya"];
 
-/** Higher than any zone's lesson count; the stats footer clamps it to "N/N". */
-const ALL_UNLOCKED = 99;
-
 /**
  * Development-only shortcuts for testing, shown in Settings outside production.
  *
- * - "unlock-all": raises every game mode's unlocked_lessons counter (the "Unlocked N/N"
- *   footer stat; Starter games raise it one lesson at a time).
+ * - "unlock-all": raises every game mode's unlocked_lessons to DEV_UNLOCK_ALL, which opens
+ *   every locked lesson (see isLessonUnlocked) and fills the "Unlocked N/N" footer stat.
  * - "complete-all": marks every playable lesson completed in lesson_progress, then
  *   evaluates achievements the same way a real lesson finish does.
  *
@@ -45,7 +42,7 @@ export async function POST(request: Request) {
          ON CONFLICT (user_id, game_mode) DO UPDATE SET
            unlocked_lessons = GREATEST(p.unlocked_lessons, EXCLUDED.unlocked_lessons),
            updated_at = NOW();`,
-        [user.id, ALL_UNLOCKED, GAME_MODES],
+        [user.id, DEV_UNLOCK_ALL, GAME_MODES],
       );
       return NextResponse.json({ ok: true });
     }

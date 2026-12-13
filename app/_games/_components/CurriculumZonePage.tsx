@@ -66,9 +66,9 @@ export default function CurriculumZonePage({
                 }
               >
                 <LessonPinLink
+                  zone={zone}
+                  lesson={lesson}
                   href={href}
-                  lessonId={lesson.id}
-                  number={lesson.number}
                   label={`Lesson ${lesson.number}: ${lesson.title}. ${lesson.activity}: ${lesson.description} Status: ${statusLabel.toLowerCase()}.`}
                   style={
                     {

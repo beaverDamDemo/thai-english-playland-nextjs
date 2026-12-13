@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { useZoneCompletion } from './ZoneCompletion';
 import {
+  getPreviousPlayableLesson,
+  isLessonUnlocked,
   lessonStatusIcons,
   lessonStatusLabels,
   type CurriculumZone,
@@ -24,7 +26,7 @@ const devStatusClasses = {
  * landmarks on every screen. Tapping a landmark opens a card with a Play button.
  */
 export default function ZoneLandmarkMap({ zone, map }: { zone: CurriculumZone; map: LandmarkMap }) {
-  const { completedIds, error } = useZoneCompletion();
+  const { completedIds, access, error } = useZoneCompletion();
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const spotRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const playRef = useRef<HTMLAnchorElement | null>(null);
@@ -35,6 +37,8 @@ export default function ZoneLandmarkMap({ zone, map }: { zone: CurriculumZone; m
   const lessons = zone.lessons.slice(0, map.spots.length);
   const loaded = completedIds !== null;
   const isFinished = (lessonId: string) => completedIds?.has(lessonId) ?? false;
+  // Locks show only once progress has loaded (and never after a failed load).
+  const isLocked = (index: number) => access !== null && !isLessonUnlocked(zone, lessons[index], access);
   // The next lesson to play: the first playable one along the path that isn't finished.
   const nextIndex = loaded ? lessons.findIndex((lesson) => lesson.href && !completedIds.has(lesson.id)) : -1;
 
@@ -70,6 +74,8 @@ export default function ZoneLandmarkMap({ zone, map }: { zone: CurriculumZone; m
   const openSpot = openIndex === null ? null : map.spots[openIndex];
   const openColor = openIndex === null ? undefined : zone.mapPoints[openIndex]?.color;
   const openFinished = openLesson ? isFinished(openLesson.id) : false;
+  const openLocked = openIndex !== null && isLocked(openIndex);
+  const openNeeds = openLocked && openLesson ? getPreviousPlayableLesson(zone, openLesson) : undefined;
 
   return (
     <>
@@ -92,13 +98,16 @@ export default function ZoneLandmarkMap({ zone, map }: { zone: CurriculumZone; m
           const color = zone.mapPoints[index]?.color ?? '#173e78';
           const finished = isFinished(lesson.id);
           const playable = Boolean(lesson.href);
+          const locked = isLocked(index);
           const badgeClass = finished
             ? styles.badgeFinished
             : !playable
               ? styles.badgeSoon
-              : index === nextIndex
-                ? styles.badgeNext
-                : '';
+              : locked
+                ? styles.badgeLocked
+                : index === nextIndex
+                  ? styles.badgeNext
+                  : '';
 
           return (
             <button
@@ -115,7 +124,7 @@ export default function ZoneLandmarkMap({ zone, map }: { zone: CurriculumZone; m
                 height: `${spot.height}%`,
               }}
               aria-label={`Lesson ${lesson.number}: ${lesson.title}, at ${spot.name}.${
-                finished ? ' You finished this lesson.' : playable ? '' : ' Coming soon.'
+                finished ? ' You finished this lesson.' : !playable ? ' Coming soon.' : locked ? ' Locked.' : ''
               }`}
               aria-haspopup="dialog"
               onClick={() => setOpenIndex(index)}
@@ -133,7 +142,7 @@ export default function ZoneLandmarkMap({ zone, map }: { zone: CurriculumZone; m
                 }
                 aria-hidden="true"
               >
-                {finished ? '⭐' : lesson.number}
+                {finished ? '⭐' : locked ? '🔒' : lesson.number}
               </span>
             </button>
           );
@@ -202,7 +211,14 @@ export default function ZoneLandmarkMap({ zone, map }: { zone: CurriculumZone; m
               </p>
             ) : null}
 
-            {openLesson.href ? (
+            {openLocked ? (
+              <p className={styles.locked}>
+                🔒 Finish Lesson {openNeeds?.number}{openNeeds ? `: ${openNeeds.title}` : ''} to unlock this lesson.
+                <span lang="th" className={styles.lockedThai}>
+                  เรียนบทที่ {openNeeds?.number} ให้จบก่อน เพื่อปลดล็อกบทนี้
+                </span>
+              </p>
+            ) : openLesson.href ? (
               <Link ref={playRef} href={openLesson.href} className={styles.playButton}>
                 {openFinished ? 'Play again' : 'Play'} ▶{' '}
                 <span lang="th" className={styles.playThai}>

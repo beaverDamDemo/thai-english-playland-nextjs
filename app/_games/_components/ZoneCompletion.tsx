@@ -3,18 +3,22 @@
 import Link from 'next/link';
 import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import styles from '../../../styles/map.module.css';
+import { isLessonUnlocked, type CurriculumLesson, type CurriculumZone, type LessonAccess } from '../curriculum';
+import { fetchLessonAccess } from '@/app/_lib/client/lessonAccess';
 
 type CompletionState = {
   /** Ids of lessons this learner has completed; null while loading. */
-  completedIds: Set<string> | null;
+  completedIds: ReadonlySet<string> | null;
+  /** Everything lesson locks need; null while loading. */
+  access: LessonAccess | null;
   error: boolean;
 };
 
-const CompletionContext = createContext<CompletionState>({ completedIds: null, error: false });
+const CompletionContext = createContext<CompletionState>({ completedIds: null, access: null, error: false });
 
 /** Loads the learner's lesson progress once and shares it with the pins and the footer. */
 export function ZoneCompletionProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<CompletionState>({ completedIds: null, error: false });
+  const [state, setState] = useState<CompletionState>({ completedIds: null, access: null, error: false });
 
   useEffect(() => {
     let controller = new AbortController();
@@ -22,13 +26,8 @@ export function ZoneCompletionProvider({ children }: { children: ReactNode }) {
       controller.abort();
       controller = new AbortController();
       try {
-        const response = await fetch('/api/progress', { signal: controller.signal });
-        if (!response.ok) throw new Error(`Progress request failed: ${response.status}`);
-        const data: { ok: boolean; lessons?: Array<{ lesson_id: string; completed_at: string | null }> } =
-          await response.json();
-        if (!data.ok || !Array.isArray(data.lessons)) throw new Error('Invalid progress response');
-        const ids = data.lessons.filter((lesson) => lesson.completed_at).map((lesson) => lesson.lesson_id);
-        setState({ completedIds: new Set(ids), error: false });
+        const access = await fetchLessonAccess(controller.signal);
+        setState({ completedIds: access.completed, access, error: false });
       } catch (err) {
         if (controller.signal.aborted) return;
         console.error('Failed to load lesson progress:', err);
@@ -51,22 +50,48 @@ export function useZoneCompletion(): CompletionState {
   return useContext(CompletionContext);
 }
 
+/**
+ * Whether a lesson is open to play. Until progress has loaded nothing shows as locked
+ * (no lock flicker for returning learners), and a failed load leaves everything open,
+ * like LessonLockGuard does on the lesson page.
+ */
+export function useLessonUnlocked(zone: CurriculumZone, lesson: CurriculumLesson): boolean {
+  const { access } = useZoneCompletion();
+  return access === null || isLessonUnlocked(zone, lesson, access);
+}
+
 /** The numbered lesson circle on a zone map, with a gold medal once the learner has finished it. */
 export function LessonPinLink({
+  zone,
+  lesson,
   href,
-  lessonId,
-  number,
   label,
   style,
 }: {
+  zone: CurriculumZone;
+  lesson: CurriculumLesson;
   href: string;
-  lessonId: string;
-  number: number;
   label: string;
   style: CSSProperties;
 }) {
   const { completedIds } = useZoneCompletion();
-  const finished = completedIds?.has(lessonId) ?? false;
+  const finished = completedIds?.has(lesson.id) ?? false;
+  const unlocked = useLessonUnlocked(zone, lesson);
+  const number = lesson.number;
+
+  if (!unlocked) {
+    return (
+      <span
+        className={`${styles.locationPin} ${styles.curriculumLocationPin}`}
+        aria-label={`${label} Locked: finish the lesson before it first.`}
+        title="Locked: finish the lesson before it first."
+        style={{ ...style, opacity: 0.6, cursor: 'not-allowed' }}
+        role="img"
+      >
+        🔒
+      </span>
+    );
+  }
 
   return (
     <Link

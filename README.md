@@ -13,7 +13,8 @@ One **Next.js** app contains both the frontend and the backend. There is no sepa
 | Backend | `app/api/` | API routes: auth, progress, achievements, stats. Shared server code is in `app/_lib/server/`. |
 | Database | PostgreSQL | Accessed from the API routes with the `postgres` library (plain SQL). Schema: `db/init/*.sql`. |
 
-Lessons and zones are defined in `app/_games/curriculum.ts`. The **Lesson Content** page (`/lesson-content`)
+Lessons and zones are defined in `app/_games/curriculum.ts`. In each zone only the first lesson is open at the
+start. Finishing a lesson unlocks the next one. The **Lesson Content** page (`/lesson-content`)
 shows all the English each lesson teaches.
 
 ## Run locally

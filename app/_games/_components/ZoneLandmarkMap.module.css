@@ -126,6 +126,12 @@
   animation: ringRipple 1.6s ease-out infinite;
 }
 
+.badgeLocked {
+  border-color: #fff;
+  background: #868e96;
+  font-size: 4cqw;
+}
+
 .badgeSoon {
   border-color: #adb5bd;
   background: #e9ecef;
@@ -388,6 +394,23 @@
   opacity: 0.95;
 }
 
+.locked {
+  margin: 0;
+  padding: 16px;
+  border-radius: 18px;
+  background: #fff4e6;
+  color: #a6501b;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.lockedThai {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
 .soon {
   margin: 0;
   padding: 16px;
@@ -429,6 +452,11 @@
 :global([data-theme='dark']) .activity,
 :global([data-theme='dark']) .closeButton {
   background: rgba(255, 255, 255, 0.08);
+}
+
+:global([data-theme='dark']) .locked {
+  background: #3d2b1a;
+  color: #ffc078;
 }
 
 :global([data-theme='dark']) .finished {
