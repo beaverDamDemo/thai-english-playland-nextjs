@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
+import ChangePasswordCard from './ChangePasswordCard';
 import styles from './settings.module.css';
 import SiteHeader from '../_components/SiteHeader';
 import SiteFooter from '../_components/SiteFooter';
@@ -332,6 +333,8 @@ export default function SettingsPage() {
               </div>
             </section>
           ) : null}
+
+          <ChangePasswordCard />
 
           <section className={styles.card}>
             <h2 className={styles.cardTitle}>Account Management</h2>

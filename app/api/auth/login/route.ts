@@ -6,6 +6,13 @@ import {
   verifyPassword,
 } from '@/app/_lib/server/auth';
 import { recordUserCountry } from '@/app/_lib/server/userCountry';
+import {
+  checkLoginLimit,
+  clearLoginFailures,
+  ipHashOf,
+  recordLoginFailure,
+  tooManyTriesMessage,
+} from '@/app/_lib/server/loginLimit';
 
 type LoginBody = {
   username?: string;
@@ -24,6 +31,16 @@ export async function POST(request: Request) {
     );
   }
 
+  // Too many wrong passwords lately: refuse before even checking this one.
+  const ipHash = ipHashOf(request);
+  const limit = await checkLoginLimit(username, ipHash);
+  if (limit.blocked) {
+    return NextResponse.json(
+      { ok: false, error: tooManyTriesMessage(limit.retryAfterSeconds) },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } },
+    );
+  }
+
   const users = await db<Array<{ id: number; username: string; password_hash: string; }>>`
     SELECT id, username, password_hash
     FROM public.thai_english_playland_users
@@ -33,6 +50,7 @@ export async function POST(request: Request) {
   const user = users[0];
 
   if (!user) {
+    await recordLoginFailure(username, ipHash);
     return NextResponse.json(
       { ok: false, error: 'Invalid username or password.' },
       { status: 401 },
@@ -41,12 +59,14 @@ export async function POST(request: Request) {
 
   const valid = await verifyPassword(password, user.password_hash);
   if (!valid) {
+    await recordLoginFailure(username, ipHash);
     return NextResponse.json(
       { ok: false, error: 'Invalid username or password.' },
       { status: 401 },
     );
   }
 
+  await clearLoginFailures(user.username);
   const sessionToken = await createSession(user.id);
   await recordUserCountry(user.id, request);
   const response = NextResponse.json({

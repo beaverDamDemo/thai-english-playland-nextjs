@@ -41,3 +41,15 @@ for testing. **Reset All Progress** undoes them. Production hides the card, and 
 - **To deploy:** push to `master`. Vercel builds (`npm run build`, which runs `npm run verify` first) and
   deploys automatically.
 - GitHub Actions (`.github/workflows/verify.yml`) runs the same checks on every push but does not deploy.
+- **Database changes** are not applied by the deploy. After adding a file to `db/init/`, run `npm run db:schema`
+  against the production database too (all files are safe to reapply). For example, `007_login_attempts.sql`
+  creates the table behind the login limit; until it exists, logins work but are not limited.
+
+## Accounts
+
+- Players sign up with a username and password (no email).
+- **Settings → Change Password** needs the current password. Other devices are signed out.
+- **Login limit:** 5 wrong passwords for one username, or 20 from one network, within 15 minutes, and login
+  waits until the 15 minutes are over (HTTP 429). Wrong current passwords in Change Password count too.
+  A right password clears the count. Only a hash of the IP address is stored.
+- `npm run dev` must be running for the integration tests: `node --test tests/*.mjs`.
