@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { LOOKS, type MonsterConfig, type MonsterLook, type PartId } from './body';
 import styles from './Monster.module.css';
+import hintStyles from '@/app/_games/starter/_components/hint.module.css';
 
 /** Something the monster does. A new `id` plays it again, even if `kind` is the same. */
 export type MonsterAction = { kind: PartId | 'wrong' | 'dance'; id: number };
@@ -138,12 +139,15 @@ export default function Monster({
   look = LOOKS[0],
   action = null,
   onPartClick,
+  hintPart,
   className,
 }: {
   config: MonsterConfig;
   look?: MonsterLook;
   action?: MonsterAction | null;
   onPartClick?: (part: PartId) => void;
+  /** This part glows (the Starter hint after two wrong taps). */
+  hintPart?: PartId;
   className?: string;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -179,7 +183,7 @@ export default function Monster({
       <g
         key={key}
         data-part={id}
-        className={`${styles.pop} ${styles.touchable}`}
+        className={`${styles.pop} ${styles.touchable} ${id === hintPart ? hintStyles.shineSvg : ''}`}
         role="button"
         tabIndex={0}
         aria-label={id}

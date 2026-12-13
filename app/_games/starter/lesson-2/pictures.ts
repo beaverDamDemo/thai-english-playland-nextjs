@@ -34,6 +34,31 @@ export const COLOR_SWATCH: Record<ColorWord, string> = {
   white: '#ffffff',
 };
 
+/** Thai colour names, shown after the English word. */
+export const COLOR_TH: Record<ColorWord, string> = {
+  red: 'สีแดง',
+  orange: 'สีส้ม',
+  yellow: 'สีเหลือง',
+  green: 'สีเขียว',
+  blue: 'สีน้ำเงิน',
+  black: 'สีดำ',
+  white: 'สีขาว',
+};
+
+/**
+ * The three levels, easiest first. Each level colours one picture.
+ * - listen: hear the colour, tap the crayon (crayons show the colour and the word).
+ * - read: read the word, tap the crayon (crayons show only the colour).
+ * - think: answer "What color is a banana?" by picking the word.
+ */
+export const COLOR_LEVELS = [
+  { kind: 'listen', title: 'Listen', titleTh: 'ฟัง' },
+  { kind: 'read', title: 'Read', titleTh: 'อ่าน' },
+  { kind: 'think', title: 'Think', titleTh: 'คิด' },
+] as const;
+
+export type ColorLevelKind = (typeof COLOR_LEVELS)[number]['kind'];
+
 export type ColorPicture = {
   id: string;
   title: string;
@@ -53,15 +78,15 @@ export const COLOR_PICTURES: ColorPicture[] = [
 
 const LAST_PICTURE_KEY = 'playland-colors-last-picture';
 
-/** A random picture, avoiding the one played last time (and `exclude`, if given). */
-export function pickPicture(exclude?: string): ColorPicture {
+/** A random picture, avoiding the one played last time and any ids in `exclude` (while any are left). */
+export function pickPicture(exclude: readonly string[] = []): ColorPicture {
   let last: string | null = null;
   try {
     last = window.localStorage.getItem(LAST_PICTURE_KEY);
   } catch {
     // Storage blocked (private mode): any picture is fine.
   }
-  const choices = COLOR_PICTURES.filter((picture) => picture.id !== last && picture.id !== exclude);
+  const choices = COLOR_PICTURES.filter((picture) => picture.id !== last && !exclude.includes(picture.id));
   const pool = choices.length > 0 ? choices : COLOR_PICTURES;
   const picture = pool[Math.floor(Math.random() * pool.length)];
   try {

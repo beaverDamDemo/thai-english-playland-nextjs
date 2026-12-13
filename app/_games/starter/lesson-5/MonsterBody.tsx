@@ -14,6 +14,8 @@ import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import Monster, { type MonsterAction } from './Monster';
 import styles from './MonsterBody.module.css';
+import hintStyles from '@/app/_games/starter/_components/hint.module.css';
+import { HINT_TEXT, showsHint } from '@/app/_games/starter/_components/hint';
 import {
   COUNT_PARTS,
   LEVELS,
@@ -65,6 +67,8 @@ function MonsterBodyContent() {
   const [step, setStep] = useState(0);
   const [built, setBuilt] = useState<MonsterConfig>(EMPTY_BUILD);
   const [picked, setPicked] = useState<number | null>(null);
+  /** Wrong taps on the current Touch part or Match question (2 → the answer shines). */
+  const [misses, setMisses] = useState(0);
   const [message, setMessage] = useState<Message | null>(null);
   // What the big monster is doing, and what a Match card's monster is doing.
   const [action, setAction] = useState<MonsterAction | null>(null);
@@ -173,6 +177,7 @@ function MonsterBodyContent() {
     setStep(0);
     setBuilt(EMPTY_BUILD);
     setPicked(null);
+    setMisses(0);
     setMessage(null);
     setAction(null);
     setCardAction(null);
@@ -183,12 +188,14 @@ function MonsterBodyContent() {
     if (!touchRound || roundComplete) return;
     if (part !== touchRound.parts[step]) {
       recordAnswer('starter', false);
+      setMisses((value) => value + 1);
       react('wrong');
       setMessage({ text: 'Try again. · ลองอีกครั้ง', ok: false });
       return;
     }
     recordAnswer('starter', true);
     react(part);
+    setMisses(0);
     setMessage(null);
     const word = `${PART_INFO[part].singular}!`;
     if (step + 1 === touchRound.parts.length) {
@@ -228,6 +235,7 @@ function MonsterBodyContent() {
       speak('Great job!');
     } else {
       recordAnswer('starter', false);
+      setMisses((value) => value + 1);
       setCardAction({ index, action: nextAction('wrong') });
       setMessage({ text: 'Count again. · นับอีกครั้ง', ok: false });
     }
@@ -256,7 +264,14 @@ function MonsterBodyContent() {
     return <LessonStateLoading error={loadError} />;
   }
 
-  const status = message ? message.text : roundComplete ? 'Great job! · เก่งมาก!' : '';
+  const hint = showsHint(misses) && !roundComplete;
+  const status = roundComplete
+    ? 'Great job! · เก่งมาก!'
+    : hint
+      ? HINT_TEXT
+      : message
+        ? message.text
+        : '';
   const completedLevels = finishedLevels.filter(Boolean).length;
   const look = levelIndex === 0 ? touchRound.look : buildRound.look;
 
@@ -317,7 +332,7 @@ function MonsterBodyContent() {
                 {thai}
               </p>
               <p
-                className={`${styles.status} ${message && !message.ok ? styles.statusError : ''}`}
+                className={`${styles.status} ${message && !message.ok && !hint && !roundComplete ? styles.statusError : ''}`}
                 aria-live="polite"
               >
                 {status}
@@ -333,6 +348,7 @@ function MonsterBodyContent() {
                   look={look}
                   action={action}
                   onPartClick={levelIndex === 0 ? handleTouch : undefined}
+                  hintPart={levelIndex === 0 && hint ? touchRound.parts[step] : undefined}
                 />
                 {bubble ? (
                   <span key={bubble.id} className={styles.bubble} aria-hidden="true">
@@ -344,7 +360,9 @@ function MonsterBodyContent() {
               <div className={styles.options}>
                 {pickRound.options.map((option, index) => (
                   <button
-                    className={`${styles.option} ${picked === index ? styles.optionRight : ''}`}
+                    className={`${styles.option} ${picked === index ? styles.optionRight : ''} ${
+                      hint && index === pickRound.answer ? hintStyles.shine : ''
+                    }`}
                     key={`${roundIndex}-${index}`}
                     type="button"
                     aria-label={`Monster ${index + 1}`}

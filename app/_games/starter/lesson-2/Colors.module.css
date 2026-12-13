@@ -1,0 +1,554 @@
+/* Colors (Starter lesson 2). Layout and controls follow Body Builder (lesson 5), so the
+   Starter games look and behave alike: level tabs, instruction + Thai + status, the
+   game on the left and a control panel on the right (under it on phones). */
+
+.page {
+  box-sizing: border-box;
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  overflow-x: hidden;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(255, 210, 120, 0.45), transparent 40%),
+    radial-gradient(circle at 85% 75%, rgba(150, 200, 255, 0.4), transparent 45%),
+    linear-gradient(180deg, #fff6e5, #eaf1f8);
+  color: #202d31;
+}
+
+.headerTitle {
+  min-width: 0;
+  margin: 0;
+  flex: 1;
+  overflow: hidden;
+  color: #fff;
+  font-size: clamp(1rem, 4.5vw, 1.35rem);
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lessonTag {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.workspace {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  /* Room at the bottom for the fixed stats footer. */
+  padding: 14px 12px max(76px, env(safe-area-inset-bottom));
+}
+
+/* ── Level tabs ── */
+
+.levels {
+  display: grid;
+  width: min(100%, 440px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 2px;
+  border: 2px solid #e07a1f;
+  border-radius: 14px;
+  background: #fff4e6;
+  color: #8a4b12;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.levelButton {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.level:has(.levelButton) {
+  background: #fff;
+  box-shadow: 0 3px 0 #e07a1f;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.level:has(.levelButton):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 #e07a1f;
+}
+
+.levelNumber {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 1px solid #e07a1f;
+  border-radius: 50%;
+  background: #fff4e6;
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+.levelCurrent {
+  box-shadow: 0 3px 0 #a3530d;
+}
+
+.levelCurrent .levelNumber {
+  background: #e07a1f;
+  color: #fff;
+}
+
+.level.levelDone,
+.level.levelDone:has(.levelButton) {
+  border-color: #1d704b;
+  background: #e4f3ea;
+  box-shadow: 0 3px 0 #1d704b;
+  color: #1d704b;
+}
+
+.levelDone .levelNumber {
+  border-color: #1d704b;
+  background: #1d704b;
+  color: #fff;
+}
+
+/* ── Instruction ── */
+
+.heading {
+  /* Fixed height so the picture doesn't jump when the lines change. */
+  min-height: 5.6rem;
+  width: min(100%, 700px);
+  text-align: center;
+}
+
+.instruction {
+  margin: 0 0 4px;
+  font-size: clamp(1.05rem, 2.6vw, 1.35rem);
+  font-weight: 850;
+  line-height: 1.25;
+}
+
+.instructionThai {
+  margin: 0;
+  color: #8a4b12;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.status {
+  min-height: 1.4rem;
+  margin: 4px 0 0;
+  color: #1d704b;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.statusError {
+  color: #b4451f;
+}
+
+/* ── Picture + panel ── */
+
+.gameLayout {
+  /* The picture's height comes from the screen height, so everything fits without scrolling. */
+  /* 400px = header, level tabs, instruction, dots and the stats footer. */
+  --picture-h: clamp(220px, calc(100svh - 400px), 640px);
+  display: grid;
+  width: min(100%, 940px);
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: center;
+  gap: 24px;
+}
+
+.pictureArea {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  justify-items: center;
+  gap: 8px;
+}
+
+.picture {
+  display: block;
+  height: var(--picture-h);
+  max-width: 100%;
+  aspect-ratio: 2 / 3;
+  filter: drop-shadow(0 6px 14px rgba(60, 40, 20, 0.18));
+}
+
+/* One dot per colour in the picture; fills with the colour once found. */
+.dots {
+  display: flex;
+  gap: 6px;
+}
+
+.dot {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid #c9b8a4;
+  border-radius: 50%;
+  background: #fff;
+  transition: background 0.5s ease, border-color 0.5s ease;
+}
+
+.dotDone {
+  border-color: #1d704b;
+}
+
+.debugOverlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(15, 25, 48, 0.75);
+  color: #fff;
+  font-family: monospace;
+  font-size: 0.7rem;
+  pointer-events: none;
+}
+
+.toolPanel {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  padding: 18px 16px;
+  border: 2px solid rgba(138, 75, 18, 0.18);
+  border-radius: 20px;
+  background: rgba(255, 254, 250, 0.92);
+  box-shadow: 0 8px 22px rgba(90, 60, 30, 0.12);
+}
+
+.panelNote {
+  margin: 0;
+  color: #8a4b12;
+  font-weight: 800;
+  text-align: center;
+}
+
+/* The colour word to find (Read, and Listen after a miss). */
+.targetWord {
+  display: grid;
+  margin: 0;
+  padding: 6px 10px;
+  border: 3px dashed #e07a1f;
+  border-radius: 16px;
+  background: #fff;
+  color: #202d31;
+  font-size: clamp(1.8rem, 6vw, 2.4rem);
+  font-weight: 900;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.targetThai {
+  color: #8a4b12;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* ── Crayons (Listen, Read) ── */
+
+.crayons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.crayon {
+  display: flex;
+  min-height: 76px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border: 3px solid #d5dde3;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 0 #c3ccd3;
+  color: #202d31;
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.crayon:hover {
+  border-color: #e07a1f;
+  transform: translateY(-2px);
+}
+
+/* A crayon: coloured body with a pointed tip. The outline keeps white visible. */
+.crayonBody {
+  position: relative;
+  display: block;
+  width: 26px;
+  height: 46px;
+  border: 2px solid rgba(0, 0, 0, 0.35);
+  border-radius: 4px 4px 6px 6px;
+  background: var(--crayon);
+  margin-top: 10px;
+}
+
+.crayonBody::before {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-right: 11px solid transparent;
+  border-bottom: 13px solid var(--crayon);
+  border-left: 11px solid transparent;
+  content: '';
+  filter: drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.35));
+  transform: translateX(-50%);
+}
+
+.crayonWord {
+  font-size: 0.85rem;
+  font-weight: 900;
+}
+
+/* ── Word options (Think) ── */
+
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.option {
+  min-height: 56px;
+  padding: 8px 6px;
+  border: 3px solid #d5dde3;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 0 #c3ccd3;
+  color: #202d31;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.option:hover {
+  border-color: #e07a1f;
+  transform: translateY(-2px);
+}
+
+/* Wrong tap: a quick shake, then it is tappable again (nothing gets disabled). */
+.wrong {
+  border-color: #b4451f;
+  animation: shake 0.4s ease;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+/* ── Buttons ── */
+
+.hearButton {
+  display: flex;
+  min-height: 48px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: #1c6671;
+  box-shadow: 0 3px 0 #0f434b;
+  color: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.hearButton:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #0f434b;
+}
+
+.thLine {
+  font-size: 0.78em;
+  font-weight: 700;
+  opacity: 0.9;
+}
+
+.nextButton {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f39a3d, #c2641a);
+  box-shadow: 0 4px 0 #8a4512;
+  color: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 900;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  animation: nudge 1.6s ease-in-out infinite;
+}
+
+.againButton {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid #e07a1f;
+  border-radius: 999px;
+  background: #fff;
+  color: #8a4b12;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@keyframes nudge {
+  0%,
+  70%,
+  100% {
+    transform: translateY(0);
+  }
+  80% {
+    transform: translateY(-4px);
+  }
+  90% {
+    transform: translateY(0);
+  }
+}
+
+.levelButton:focus-visible,
+.crayon:focus-visible,
+.option:focus-visible,
+.hearButton:focus-visible,
+.nextButton:focus-visible,
+.againButton:focus-visible {
+  outline: 3px solid #a24a24;
+  outline-offset: 2px;
+}
+
+/* ── Phones: picture on top, compact panel under it ── */
+
+@media (max-width: 760px) {
+  .gameLayout {
+    /* Leaves room for the crayons, the 🔊 button and the stats footer under the picture. */
+    --picture-h: clamp(150px, calc(100svh - 620px), 380px);
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 10px;
+  }
+
+  .heading {
+    min-height: 4.8rem;
+  }
+
+  .toolPanel {
+    box-sizing: border-box;
+    width: min(100%, 520px);
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .pictureArea {
+    gap: 4px;
+  }
+
+  .dot {
+    width: 11px;
+    height: 11px;
+  }
+
+  .crayons {
+    gap: 6px;
+  }
+
+  .crayon {
+    min-height: 52px;
+    padding: 4px 2px;
+    gap: 2px;
+  }
+
+  .crayonBody {
+    width: 18px;
+    height: 24px;
+    margin-top: 9px;
+  }
+
+  .crayonBody::before {
+    top: -11px;
+    border-right-width: 8px;
+    border-bottom-width: 10px;
+    border-left-width: 8px;
+  }
+
+  .crayonWord {
+    font-size: 0.8rem;
+  }
+
+  .option {
+    min-height: 48px;
+  }
+
+  .targetWord {
+    padding: 2px 8px;
+    font-size: 1.6rem;
+  }
+
+  .hearButton,
+  .nextButton {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nextButton,
+  .wrong {
+    animation: none;
+  }
+}

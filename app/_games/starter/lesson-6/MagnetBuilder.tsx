@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { Children, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import MusicToggle from '../../../_components/MusicToggle';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
@@ -15,6 +15,8 @@ import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.mo
 import { STAGES } from './stages';
 import { makeQuestions, type NumberEntry, type Question } from './rounds';
 import styles from './MagnetBuilder.module.css';
+import hintStyles from '@/app/_games/starter/_components/hint.module.css';
+import { HINT_TEXT, showsHint } from '@/app/_games/starter/_components/hint';
 
 /** How long the "✓ 5 = five" line shows before the next question. */
 const NEXT_QUESTION_MS = 750;
@@ -278,7 +280,7 @@ function MagnetBuilderContent() {
             >
               <g ref={ghostRef} className={styles.ghost}>
                 {stage.pieces.map((shapes, index) => (
-                  <g key={index}>{Children.toArray(shapes)}</g>
+                  <g key={index}>{shapes.map((shape, part) => <Fragment key={part}>{shape}</Fragment>)}</g>
                 ))}
               </g>
               <g className={stageDone ? `${styles.alive} ${alive.whole ?? ''}` : undefined}>
@@ -293,7 +295,7 @@ function MagnetBuilderContent() {
                           : undefined
                     }
                   >
-                    {Children.toArray(shapes)}
+                    {shapes.map((shape, part) => <Fragment key={part}>{shape}</Fragment>)}
                   </g>
                 ))}
                 {stageDone ? alive.extra : null}
@@ -379,6 +381,8 @@ function MagnetBuilderContent() {
                     <p className={styles.feedback}>
                       ✓ {lastPlaced.value} = {lastPlaced.en}
                     </p>
+                  ) : showsHint(wrongCount) ? (
+                    <p className={styles.feedback}>{HINT_TEXT}</p>
                   ) : wrongCount > 0 ? (
                     <p className={styles.feedbackWrong}>Try again · ลองอีกครั้ง</p>
                   ) : (
@@ -395,7 +399,9 @@ function MagnetBuilderContent() {
                         else magnetRefs.current.delete(entry.value);
                       }}
                       type="button"
-                      className={`${styles.magnet} ${flyer?.entry.value === entry.value ? styles.magnetGone : ''}`}
+                      className={`${styles.magnet} ${flyer?.entry.value === entry.value ? styles.magnetGone : ''} ${
+                        showsHint(wrongCount) && !locked && entry.value === question.target.value ? hintStyles.shine : ''
+                      }`}
                       disabled={locked}
                       onClick={() => chooseNumber(entry)}
                     >

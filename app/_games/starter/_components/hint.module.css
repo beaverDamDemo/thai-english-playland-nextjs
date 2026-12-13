@@ -1,0 +1,46 @@
+/* The Starter hint (see hint.ts): the right answer glows and gently pulses. */
+
+/* Buttons and cards. */
+.shine,
+.shine:hover {
+  border-color: #1d704b !important;
+  box-shadow: 0 4px 0 #1d704b, 0 0 0 5px rgba(46, 175, 85, 0.4) !important;
+  animation: shinePulse 1.2s ease-in-out infinite;
+}
+
+/* SVG parts (e.g. the monster's nose): a green glow, no layout change. */
+.shineSvg {
+  animation: shineGlow 1.2s ease-in-out infinite;
+}
+
+@keyframes shinePulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes shineGlow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 2px #22c55e);
+  }
+  50% {
+    filter: drop-shadow(0 0 12px #22c55e) drop-shadow(0 0 4px #22c55e);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shine,
+  .shine:hover,
+  .shineSvg {
+    animation: none;
+  }
+
+  .shineSvg {
+    filter: drop-shadow(0 0 8px #22c55e);
+  }
+}

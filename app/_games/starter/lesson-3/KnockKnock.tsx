@@ -11,6 +11,8 @@ import { getMusicEnabled } from '@/app/_lib/client/music';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import { speak, stopSpeaking } from '@/app/_lib/client/speech';
 import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.module.css';
+import hintStyles from '@/app/_games/starter/_components/hint.module.css';
+import { HINT_TEXT, showsHint } from '@/app/_games/starter/_components/hint';
 import { makeDay, PHASES, PHRASES, VISITS_PER_DAY, type PhraseId, type Visit } from './visits';
 import styles from './KnockKnock.module.css';
 
@@ -91,6 +93,8 @@ function KnockKnockContent() {
   const [visitIndex, setVisitIndex] = useState(0);
   const [step, setStep] = useState<Step>('knock');
   const [wrong, setWrong] = useState<PhraseId[]>([]);
+  /** Every wrong tap on this visit (the same greeting twice counts twice), for the hint. */
+  const [misses, setMisses] = useState(0);
   const [finished, setFinished] = useState(false);
   const timeoutRef = useRef<number | null>(null);
   const savedRef = useRef(false);
@@ -143,6 +147,7 @@ function KnockKnockContent() {
     if (!visit || !visits || step !== 'open') return;
 
     if (id !== visit.answer) {
+      setMisses((count) => count + 1);
       if (!wrong.includes(id)) {
         recordAnswer('starter', false);
         setWrong((current) => [...current, id]);
@@ -166,6 +171,7 @@ function KnockKnockContent() {
       later(CLOSING_MS, () => {
         setVisitIndex((index) => index + 1);
         setWrong([]);
+        setMisses(0);
         setStep('knock');
         doorRef.current?.focus({ preventScroll: true });
       });
@@ -180,6 +186,7 @@ function KnockKnockContent() {
     setVisits(makeDay());
     setVisitIndex(0);
     setWrong([]);
+    setMisses(0);
     setStep('knock');
     setFinished(false);
   }
@@ -345,6 +352,8 @@ function KnockKnockContent() {
                   <>
                     ✓ {visit.reply.en} <span lang="th">· {visit.reply.th}</span>
                   </>
+                ) : showsHint(misses) ? (
+                  <span className={styles.tryAgain}>{HINT_TEXT}</span>
                 ) : wrong.length > 0 ? (
                   <span className={styles.tryAgain}>Hmm? 🤔 Try again · ลองอีกครั้ง</span>
                 ) : visit.says ? (
@@ -363,13 +372,14 @@ function KnockKnockContent() {
                   const phrase = PHRASES[id];
                   const isAnswer = step === 'happy' && id === visit.answer;
                   const triedWrong = wrong.includes(id);
+                  const shine = step === 'open' && showsHint(misses) && id === visit.answer;
                   return (
                     <div key={id} className={styles.choiceRow}>
                       <button
                         type="button"
                         className={`${styles.choice} ${isAnswer ? styles.choiceRight : ''} ${
                           triedWrong ? styles.choiceWrong : ''
-                        } ${step === 'happy' && !isAnswer ? styles.choiceDone : ''}`}
+                        } ${step === 'happy' && !isAnswer ? styles.choiceDone : ''} ${shine ? hintStyles.shine : ''}`}
                         disabled={step !== 'open'}
                         onClick={(event) => choose(id, event)}
                       >
