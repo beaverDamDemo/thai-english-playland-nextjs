@@ -39,6 +39,14 @@ const SPARK_DIRECTIONS = Array.from({ length: 8 }, (_, index) => {
   return { dx: Math.cos(angle) * 9, dy: Math.sin(angle) * 9 };
 });
 
+/** A random object for the level, never the one it built last time. */
+function pickBuild(stage: number, previous?: number): number {
+  const count = STAGES[stage].builds.length;
+  if (count < 2) return 0;
+  const offset = 1 + Math.floor(Math.random() * (count - 1));
+  return previous === undefined ? Math.floor(Math.random() * count) : (previous + offset) % count;
+}
+
 const reducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -48,6 +56,8 @@ function MagnetBuilderContent() {
   const [finishedLevels, setFinishedLevels] = useState<boolean[]>(() => STAGES.map(() => false));
   const finishedLevelsRef = useRef<boolean[]>(STAGES.map(() => false));
   const [stageIndex, setStageIndex] = useState(0);
+  const [buildIndex, setBuildIndex] = useState(0);
+  const lastBuildRef = useRef(new Map<number, number>());
   const [questions, setQuestions] = useState<Question[] | null>(null);
   const [placed, setPlaced] = useState(0);
   const [locked, setLocked] = useState(false);
@@ -62,7 +72,8 @@ function MagnetBuilderContent() {
   const magnetRefs = useRef(new Map<number, HTMLButtonElement>());
 
   const stage = STAGES[stageIndex];
-  const total = stage.pieces.length;
+  const build = stage.builds[buildIndex] ?? stage.builds[0];
+  const total = build.pieces.length;
   const stageDone = placed >= total;
   const question = questions && !stageDone ? questions[placed] : null;
   const lessonComplete = stageDone && finishedLevels.every(Boolean);
@@ -82,6 +93,7 @@ function MagnetBuilderContent() {
       const firstOpen = saved.findIndex((done) => !done);
       const start = firstOpen === -1 ? 0 : firstOpen;
       setStageIndex(start);
+      chooseBuild(start);
       setQuestions(makeQuestions(STAGES[start].numbers));
       setProgressLoaded(true);
     }, 0);
@@ -104,8 +116,8 @@ function MagnetBuilderContent() {
   }, [stageDone, stageIndex, save]);
 
   useEffect(() => {
-    if (stageDone) speak(`Great job! You built the ${stage.object.toLowerCase()}!`);
-  }, [stageDone, stage.object]);
+    if (stageDone) speak(`Great job! You built the ${build.object}!`);
+  }, [stageDone, build.object]);
 
   // Fly the magnet, then snap its piece on.
   useEffect(() => {
@@ -193,9 +205,16 @@ function MagnetBuilderContent() {
     });
   }
 
+  function chooseBuild(stage: number): void {
+    const next = pickBuild(stage, lastBuildRef.current.get(stage));
+    lastBuildRef.current.set(stage, next);
+    setBuildIndex(next);
+  }
+
   function startStage(index: number): void {
     window.clearTimeout(timeoutRef.current);
     setStageIndex(index);
+    chooseBuild(index);
     setQuestions(makeQuestions(STAGES[index].numbers));
     setPlaced(0);
     setLocked(false);
@@ -213,7 +232,7 @@ function MagnetBuilderContent() {
 
   if (!progressLoaded || !questions) return <LessonStateLoading error={loadError} />;
 
-  const alive = stage.alive;
+  const alive = build.alive;
   const completedLevels = finishedLevels.filter(Boolean).length;
 
   return (
@@ -253,7 +272,7 @@ function MagnetBuilderContent() {
             );
             return (
               <li
-                key={levelStage.object}
+                key={levelStage.range}
                 className={`${styles.level} ${current ? styles.levelCurrent : done ? styles.levelDone : ''}`}
                 aria-current={current ? 'step' : undefined}
               >
@@ -276,17 +295,17 @@ function MagnetBuilderContent() {
               className={styles.canvas}
               viewBox="0 0 100 114"
               role="img"
-              aria-label={`${stage.object}: ${placed} of ${total} magnet pieces placed`}
+              aria-label={`${build.object}: ${placed} of ${total} magnet pieces placed`}
             >
               <g ref={ghostRef} className={styles.ghost}>
-                {stage.pieces.map((shapes, index) => (
+                {build.pieces.map((shapes, index) => (
                   <g key={index}>{shapes.map((shape, part) => <Fragment key={part}>{shape}</Fragment>)}</g>
                 ))}
               </g>
               <g className={stageDone ? `${styles.alive} ${alive.whole ?? ''}` : undefined}>
-                {stage.pieces.slice(0, placed).map((shapes, index) => (
+                {build.pieces.slice(0, placed).map((shapes, index) => (
                   <g
-                    key={`${stageIndex}-${index}`}
+                    key={`${stageIndex}-${buildIndex}-${index}`}
                     className={
                       stageDone
                         ? alive.pieces?.[index]
@@ -319,7 +338,7 @@ function MagnetBuilderContent() {
               <div className={styles.progressFill} style={{ width: `${(placed / total) * 100}%` }} />
             </div>
             <p className={styles.objectName}>
-              Build the {stage.object.toLowerCase()} · <span lang="th">สร้าง{stage.objectTh}</span> · {placed}/
+              Build the {build.object} · <span lang="th">สร้าง{build.objectTh}</span> · {placed}/
               {total}
             </p>
           </div>
@@ -330,10 +349,10 @@ function MagnetBuilderContent() {
                 <p>
                   {lessonComplete
                     ? 'Amazing! You can count all the way to 1000!'
-                    : `The ${stage.object.toLowerCase()} is finished!`}
+                    : `The ${build.object} is finished!`}
                 </p>
                 <p lang="th" className={styles.thai}>
-                  {lessonComplete ? 'เยี่ยมมาก! นับถึง 1000 ได้แล้ว!' : `สร้าง${stage.objectTh}เสร็จแล้ว!`}
+                  {lessonComplete ? 'เยี่ยมมาก! นับถึง 1000 ได้แล้ว!' : `สร้าง${build.objectTh}เสร็จแล้ว!`}
                 </p>
                 {lessonComplete ? (
                   <Link href="/zones/starter" className={styles.nextButton}>

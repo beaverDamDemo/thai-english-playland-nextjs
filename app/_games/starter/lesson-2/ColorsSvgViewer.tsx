@@ -17,6 +17,7 @@ import { useLessonState } from '@/app/_lib/client/useLessonState';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
 import { ALL_QUESTIONS, type ColorQuestion } from './colorQuestions';
+import { PICTURE_ALIVE } from './alive';
 import {
   COLOR_LEVELS,
   COLOR_PICTURES,
@@ -249,6 +250,21 @@ function ColorsContent() {
     if (pictureDone && picture) speak(`Great job! You colored the ${picture.title}!`);
   }, [pictureDone, picture]);
 
+  // A finished picture comes alive (alive.tsx): its parts get moving classes.
+  const alive = pictureDone && picture ? PICTURE_ALIVE[picture.id] : undefined;
+  useEffect(() => {
+    const container = pictureRef.current;
+    if (!alive?.parts || !container) return;
+    const moved: Array<[Element, string]> = [];
+    for (const [selector, name] of alive.parts) {
+      container.querySelectorAll(selector).forEach((element) => {
+        element.classList.add(name);
+        moved.push([element, name]);
+      });
+    }
+    return () => moved.forEach(([element, name]) => element.classList.remove(name));
+  }, [alive]);
+
   function answer(key: string, isCorrect: boolean): void {
     if (!target || colouring || pictureDone) return;
     recordAnswer('starter', isCorrect);
@@ -381,7 +397,7 @@ function ColorsContent() {
         <div className={styles.gameLayout}>
           <div className={styles.pictureArea}>
             <svg
-              className={styles.picture}
+              className={`${styles.picture} ${alive ? styles.alive : ''}`}
               viewBox="0 0 1024 1536"
               xmlns="http://www.w3.org/2000/svg"
               role="img"
@@ -401,7 +417,8 @@ function ColorsContent() {
               </defs>
               {/* Colouring-sheet paper behind the picture. */}
               <rect x="16" y="16" width="992" height="1504" rx="64" fill="#fffaf0" />
-              <g ref={pictureRef} />
+              <g ref={pictureRef} className={alive?.whole} />
+              {alive?.extra ? <g aria-hidden="true">{alive.extra}</g> : null}
             </svg>
             <div className={styles.dots} aria-label={`${revealedCount} of ${colorOrder.length} colors found`}>
               {colorOrder.map((word, i) => (

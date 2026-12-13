@@ -243,21 +243,28 @@
 .roof {
   position: absolute;
   inset: 0 -6% 62% -6%;
-  background: linear-gradient(180deg, #e2553f 0%, #b83a2b 100%);
+  background: var(--roof-bg, linear-gradient(180deg, #e2553f 0%, #b83a2b 100%));
   clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  transition: filter 0.9s ease;
 }
 
 .wall {
   position: absolute;
   inset: 38% 0 0 0;
   border-radius: 0 0 6px 6px;
-  background: linear-gradient(180deg, #fff1d6 0%, #f6dcaf 100%);
+  background: var(--wall-bg, linear-gradient(180deg, #fff1d6 0%, #f6dcaf 100%));
   box-shadow: inset 0 -1.2cqw 0 rgba(150, 100, 50, 0.18);
   transition: filter 0.9s ease;
 }
 
 .scene[data-phase='night'] .wall,
-.scene[data-phase='night'] .roof {
+.scene[data-phase='night'] .roof,
+.scene[data-phase='night'] .chimney,
+.scene[data-phase='night'] .roofTrim,
+.scene[data-phase='night'] .horn,
+.scene[data-phase='night'] .spire,
+.scene[data-phase='night'] .fence,
+.scene[data-phase='night'] .garden {
   filter: brightness(0.62);
 }
 
@@ -266,11 +273,11 @@
   top: 16%;
   width: 20%;
   aspect-ratio: 1;
-  border: 1cqw solid #9a6a3a;
+  border: 1cqw solid var(--frame, #9a6a3a);
   border-radius: 4px;
   background:
-    linear-gradient(90deg, transparent 46%, #9a6a3a 46% 54%, transparent 54%),
-    linear-gradient(180deg, transparent 46%, #9a6a3a 46% 54%, transparent 54%),
+    linear-gradient(90deg, transparent 46%, var(--frame, #9a6a3a) 46% 54%, transparent 54%),
+    linear-gradient(180deg, transparent 46%, var(--frame, #9a6a3a) 46% 54%, transparent 54%),
     #bfe7fb;
   transition: background-color 0.6s ease, box-shadow 0.6s ease;
 }
@@ -281,6 +288,125 @@
 
 .windowRight {
   right: 8%;
+}
+
+.window-round {
+  border-radius: 50%;
+}
+
+.window-arch {
+  border-radius: 50% 50% 4px 4px / 40% 40% 4px 4px;
+}
+
+/* ---------- What changes from house to house (houses.ts) ---------- */
+.chimney {
+  position: absolute;
+  left: 70%;
+  top: 6%;
+  width: 9%;
+  height: 24%;
+  background: linear-gradient(90deg, #8d4a32, #6e3424);
+  box-shadow: inset 0 1.4cqw 0 #5a2a1c;
+  transition: filter 0.9s ease;
+}
+
+.chimney::before,
+.chimney::after {
+  content: '';
+  position: absolute;
+  left: 20%;
+  top: -10%;
+  width: 4cqw;
+  height: 4cqw;
+  border-radius: 50%;
+  background: rgba(240, 240, 240, 0.9);
+  opacity: 0;
+  animation: chimneySmoke 3s ease-out infinite;
+}
+
+.chimney::after {
+  animation-delay: 1.5s;
+}
+
+@keyframes chimneySmoke {
+  from {
+    opacity: 0.85;
+    transform: translate(0, 0) scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: translate(3cqw, -9cqw) scale(1.8);
+  }
+}
+
+/* Thai house: gold trim on the roof, curled horns at its ends and a spire on top. */
+.roofTrim {
+  position: absolute;
+  inset: 0 -6% 62% -6%;
+  background: #e9b824;
+  clip-path: polygon(50% 0, 100% 100%, 95% 100%, 50% 9%, 5% 100%, 0 100%);
+  transition: filter 0.9s ease;
+}
+
+.horn,
+.spire {
+  position: absolute;
+  background: #e9b824;
+  transition: filter 0.9s ease;
+}
+
+.horn {
+  top: 27%;
+  width: 7%;
+  height: 12%;
+}
+
+.hornLeft {
+  left: -12%;
+  clip-path: polygon(100% 100%, 0 0, 55% 100%);
+}
+
+.hornRight {
+  right: -12%;
+  clip-path: polygon(0 100%, 100% 0, 45% 100%);
+}
+
+.spire {
+  left: 48.5%;
+  top: -9%;
+  width: 3%;
+  height: 11%;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.fence {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16%;
+  height: 9%;
+  background:
+    linear-gradient(180deg, transparent 30%, #fff 30% 42%, transparent 42% 66%, #fff 66% 78%, transparent 78%),
+    repeating-linear-gradient(90deg, #fff 0 2.2cqw, transparent 2.2cqw 6cqw);
+  opacity: 0.9;
+  transition: filter 0.9s ease;
+}
+
+.garden {
+  position: absolute;
+  bottom: 9%;
+  font-size: 12cqw;
+  line-height: 1;
+  transition: filter 0.9s ease;
+}
+
+.gardenLeft {
+  left: 3%;
+}
+
+.gardenRight {
+  right: 3%;
+  font-size: 8cqw;
 }
 
 /* At night the lights are on ... */
@@ -315,7 +441,7 @@
   background:
     linear-gradient(180deg, transparent 18%, rgba(0, 0, 0, 0.1) 18% 20%, transparent 20% 56%,
       rgba(0, 0, 0, 0.1) 56% 58%, transparent 58%),
-    linear-gradient(180deg, #a8632e 0%, #8a4b20 100%);
+    var(--door-bg, linear-gradient(180deg, #a8632e 0%, #8a4b20 100%));
   cursor: pointer;
   transform-origin: left center;
   transition: transform 0.6s cubic-bezier(0.3, 1.3, 0.5, 1);

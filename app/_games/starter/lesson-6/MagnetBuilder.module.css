@@ -660,6 +660,179 @@
   }
 }
 
+.alive :global(.planeFly) {
+  animation:
+    planeTakeOff 1.6s cubic-bezier(0.5, 0, 0.3, 1) forwards,
+    planeCruise 2.4s ease-in-out 1.6s infinite;
+}
+
+@keyframes planeTakeOff {
+  from {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  to {
+    transform: translate(0, -22px) rotate(-4deg);
+  }
+}
+
+@keyframes planeCruise {
+  0%,
+  100% {
+    transform: translate(0, -22px) rotate(-4deg);
+  }
+  50% {
+    transform: translate(2px, -26px) rotate(-2deg);
+  }
+}
+
+.alive :global(.cloudDrift) {
+  animation: cloudDrift 3s ease-in-out infinite alternate;
+}
+
+@keyframes cloudDrift {
+  from {
+    transform: translateX(-4px);
+  }
+  to {
+    transform: translateX(6px);
+  }
+}
+
+.alive :global(.floatUp) {
+  animation:
+    floatUp 2.2s cubic-bezier(0.5, 0, 0.3, 1) forwards,
+    floatHover 3s ease-in-out 2.2s infinite;
+}
+
+@keyframes floatUp {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(0, -10px);
+  }
+}
+
+@keyframes floatHover {
+  0%,
+  100% {
+    transform: translate(0, -10px);
+  }
+  50% {
+    transform: translate(3px, -14px);
+  }
+}
+
+.alive :global(.wheelSpin) {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: wheelSpin 0.7s linear infinite;
+}
+
+@keyframes wheelSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.alive :global(.carBounce),
+.alive :global(.trainChug) {
+  animation: carBounce 0.45s ease-in-out infinite alternate;
+}
+
+.alive :global(.trainChug) {
+  animation-duration: 0.6s;
+}
+
+@keyframes carBounce {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1.2px);
+  }
+}
+
+.alive :global(.roadDash) {
+  animation: roadDash 0.7s linear infinite;
+}
+
+@keyframes roadDash {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-20px);
+  }
+}
+
+.alive :global(.lantern) {
+  opacity: 0;
+  animation: lanternRise 3.6s ease-in infinite;
+}
+
+@keyframes lanternRise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  15% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(4px, -96px);
+  }
+}
+
+.alive :global(.beam) {
+  opacity: 0;
+  animation: beam 2.4s ease-in-out infinite;
+}
+
+@keyframes beam {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+
+.alive :global(.waveBob) {
+  animation: waveBob 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes waveBob {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-2px);
+  }
+}
+
+.alive :global(.peck) {
+  transform-box: fill-box;
+  transform-origin: 70% 100%;
+  animation: peck 1.2s ease-in-out infinite;
+}
+
+@keyframes peck {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0deg);
+  }
+  75% {
+    transform: rotate(-28deg);
+  }
+}
+
 @media (max-width: 760px) {
   .layout {
     --canvas-h: clamp(150px, calc(100svh - 610px), 300px);
@@ -689,7 +862,9 @@
     animation: none;
   }
 
-  .alive :global(.smoke) {
+  .alive :global(.smoke),
+  .alive :global(.lantern),
+  .alive :global(.beam) {
     opacity: 0;
   }
 }

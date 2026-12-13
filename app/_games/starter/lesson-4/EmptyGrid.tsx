@@ -13,6 +13,7 @@ import { LessonStateLoading, LessonStateSaveError } from '@/app/_games/starter/_
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
 import styles from './EmptyGrid.module.css';
+import { PIPE_LOOKS, pickPipeLook, type PipeLook } from './pipeLooks';
 import { ANIMAL_LEVELS, EXIT_ROWS, ROUNDS_PER_LEVEL, type AnimalRound } from './animals';
 
 type Direction = 'north' | 'east' | 'south' | 'west';
@@ -697,13 +698,24 @@ function waterSegment(key: string, d: string, amount: number) {
   );
 }
 
+// Rings across an arm, 30 units out from the middle (bamboo joints, toy stripes).
+const BAND_RECT: Record<Direction, { x: number; y: number; width: number; height: number }> = {
+  north: { x: 36, y: 18, width: 28, height: 5 },
+  east: { x: 77, y: 36, width: 5, height: 28 },
+  south: { x: 36, y: 77, width: 28, height: 5 },
+  west: { x: 18, y: 36, width: 5, height: 28 },
+};
+
 function PipeArtwork({
   piece,
   terminal,
   connected,
   locked = false,
   flows = [],
+  look = PIPE_LOOKS[0],
 }: {
+  /** What the pipes are made of this round. */
+  look?: PipeLook;
   piece?: PipePiece;
   terminal?: 'start' | 'end';
   connected: boolean;
@@ -718,13 +730,7 @@ function PipeArtwork({
     : piece
       ? getPipeConnections(piece)
       : [];
-  const colors = locked
-    ? { rim: '#262b30', fill: '#5b6873' }
-    : terminal
-    ? { rim: '#3f4448', fill: '#7d868c' }
-    : connected
-      ? { rim: '#3f4448', fill: '#8f989e' }
-      : { rim: '#4a5055', fill: '#b4bbc0' };
+  const colors = locked ? look.locked : terminal || connected ? look.connected : look.normal;
   const path = connections
     .map((direction) => `M 50 50 L ${SVG_ENDPOINT[direction as Direction]}`)
     .join(' ');
@@ -751,6 +757,14 @@ function PipeArtwork({
         strokeWidth="18"
       />
       <rect x="41" y="41" width="18" height="18" fill={colors.fill} />
+      {look.bands
+        ? connections.map((direction) => (
+            <rect key={direction} {...BAND_RECT[direction as Direction]} rx="1.5" fill={look.bands} />
+          ))
+        : null}
+      {look.shine ? (
+        <path d={path} fill="none" stroke={look.shine} strokeLinecap="round" strokeWidth="3" opacity="0.8" />
+      ) : null}
       {locked
         ? [
             [16, 16],
@@ -814,6 +828,9 @@ function EmptyGridContent() {
   const [timeLeft, setTimeLeft] = useState(buildSeconds(0));
   const [timedOut, setTimedOut] = useState(false);
   const [layoutSeed, setLayoutSeed] = useState(0);
+  // Each new round the pipes are made of something different (pipeLooks.ts).
+  const [lookIndex, setLookIndex] = useState(0);
+  const pipeLook = PIPE_LOOKS[lookIndex];
   const [animalOrder, setAnimalOrder] = useState(() =>
     Array.from({ length: ANIMAL_LEVELS[0].rounds.length }, (_, index) => index),
   );
@@ -1062,6 +1079,7 @@ function EmptyGridContent() {
     pingLessonOpen('starter');
     const timeoutId = window.setTimeout(() => {
       setLayoutSeed(randomLayoutSeed());
+      setLookIndex(pickPipeLook());
       setAnimalOrder(shuffledIndices(ANIMAL_LEVELS[0].rounds.length));
     }, 0);
     return () => window.clearTimeout(timeoutId);
@@ -1084,6 +1102,7 @@ function EmptyGridContent() {
     setRoundIndex(0);
     setAnimalOrder(shuffledIndices(ANIMAL_LEVELS[index].rounds.length));
     setLayoutSeed(randomLayoutSeed());
+    setLookIndex(pickPipeLook);
     resetWater();
     setPipes(Array(CELL_COUNT).fill(null));
     setRoundStarted(false);
@@ -1099,6 +1118,7 @@ function EmptyGridContent() {
     }
     setRoundIndex((value) => value + 1);
     setLayoutSeed(randomLayoutSeed());
+    setLookIndex(pickPipeLook);
     resetWater();
     setPipes(Array(CELL_COUNT).fill(null));
     setRoundStarted(false);
@@ -1358,6 +1378,7 @@ function EmptyGridContent() {
                       }
                     >
                       <PipeArtwork
+                        look={pipeLook}
                         terminal={isStart ? 'start' : 'end'}
                         connected={isConnected}
                         flows={cellFlowList}
@@ -1415,6 +1436,7 @@ function EmptyGridContent() {
                     >
                       {pipe ? (
                         <PipeArtwork
+                          look={pipeLook}
                           piece={pipe}
                           locked={locked}
                           connected={isConnected}
@@ -1481,7 +1503,7 @@ function EmptyGridContent() {
                       event.dataTransfer.effectAllowed = 'copy';
                     }}
                   >
-                    <PipeArtwork piece={tool.piece} connected={false} />
+                    <PipeArtwork look={pipeLook} piece={tool.piece} connected={false} />
                   </button>
                 );
               })}

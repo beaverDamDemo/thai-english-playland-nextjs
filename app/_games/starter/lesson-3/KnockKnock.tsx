@@ -13,6 +13,7 @@ import { speak, stopSpeaking } from '@/app/_lib/client/speech';
 import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.module.css';
 import hintStyles from '@/app/_games/starter/_components/hint.module.css';
 import { HINT_TEXT, showsHint } from '@/app/_games/starter/_components/hint';
+import { HOUSES, pickHouse, type HouseStyle } from './houses';
 import { makeDay, PHASES, PHRASES, VISITS_PER_DAY, type PhraseId, type Visit } from './visits';
 import styles from './KnockKnock.module.css';
 
@@ -90,6 +91,8 @@ function openingWords(visit: Visit): string {
 function KnockKnockContent() {
   // The day is random, so it is made in the browser after the first render (no hydration mismatch).
   const [visits, setVisits] = useState<Visit[] | null>(null);
+  /** Each day happens at a slightly different house. */
+  const [house, setHouse] = useState<HouseStyle>(HOUSES[0]);
   const [visitIndex, setVisitIndex] = useState(0);
   const [step, setStep] = useState<Step>('knock');
   const [wrong, setWrong] = useState<PhraseId[]>([]);
@@ -102,7 +105,10 @@ function KnockKnockContent() {
 
   useEffect(() => {
     pingLessonOpen('starter');
-    const timer = window.setTimeout(() => setVisits(makeDay()), 0);
+    const timer = window.setTimeout(() => {
+      setVisits(makeDay());
+      setHouse(pickHouse());
+    }, 0);
     return () => {
       window.clearTimeout(timer);
       if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
@@ -184,6 +190,7 @@ function KnockKnockContent() {
     savedRef.current = false;
     pingLessonOpen('starter');
     setVisits(makeDay());
+    setHouse(pickHouse(house.id));
     setVisitIndex(0);
     setWrong([]);
     setMisses(0);
@@ -233,6 +240,7 @@ function KnockKnockContent() {
             className={`${styles.scene} ${finished ? styles.lightsOut : ''}`}
             data-phase={phase}
             data-step={step}
+            data-house={house.id}
           >
             <span className={styles.sun} aria-hidden="true" />
             <span className={styles.moon} aria-hidden="true" />
@@ -240,12 +248,44 @@ function KnockKnockContent() {
             <span className={`${styles.cloud} ${styles.cloudTwo}`} aria-hidden="true" />
             <span className={styles.stars} aria-hidden="true" />
             <span className={styles.ground} aria-hidden="true" />
+            {house.extras.includes('fence') ? <span className={styles.fence} aria-hidden="true" /> : null}
+            <span className={`${styles.garden} ${styles.gardenLeft}`} aria-hidden="true">
+              {house.garden[0]}
+            </span>
+            <span className={`${styles.garden} ${styles.gardenRight}`} aria-hidden="true">
+              {house.garden[1]}
+            </span>
 
-            <div className={styles.house}>
+            <div
+              className={styles.house}
+              style={
+                {
+                  '--roof-bg': house.roof,
+                  '--wall-bg': house.wall,
+                  '--door-bg': house.door,
+                  '--frame': house.frame,
+                } as React.CSSProperties
+              }
+            >
+              {house.extras.includes('chimney') ? <span className={styles.chimney} aria-hidden="true" /> : null}
               <span className={styles.roof} aria-hidden="true" />
+              {house.extras.includes('thaiRoof') ? (
+                <>
+                  <span className={styles.roofTrim} aria-hidden="true" />
+                  <span className={`${styles.horn} ${styles.hornLeft}`} aria-hidden="true" />
+                  <span className={`${styles.horn} ${styles.hornRight}`} aria-hidden="true" />
+                  <span className={styles.spire} aria-hidden="true" />
+                </>
+              ) : null}
               <div className={styles.wall}>
-                <span className={`${styles.window} ${styles.windowLeft}`} aria-hidden="true" />
-                <span className={`${styles.window} ${styles.windowRight}`} aria-hidden="true" />
+                <span
+                  className={`${styles.window} ${styles.windowLeft} ${styles[`window-${house.windowShape}`] ?? ''}`}
+                  aria-hidden="true"
+                />
+                <span
+                  className={`${styles.window} ${styles.windowRight} ${styles[`window-${house.windowShape}`] ?? ''}`}
+                  aria-hidden="true"
+                />
                 <div className={styles.doorway}>
                   <button
                     ref={doorRef}

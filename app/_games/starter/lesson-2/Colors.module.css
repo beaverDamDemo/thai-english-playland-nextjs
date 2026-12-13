@@ -552,3 +552,287 @@
     animation: none;
   }
 }
+
+/* ---------- A finished picture comes alive (alive.tsx adds these classes) ---------- */
+.alive :global(.alive-breathe) {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: aliveBreathe 2.4s ease-in-out infinite;
+}
+
+@keyframes aliveBreathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.012, 1.03);
+  }
+}
+
+.alive :global(.alive-sparkle) {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aliveSparkle 1.8s ease-in-out infinite both;
+}
+
+@keyframes aliveSparkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.5) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15) rotate(45deg);
+  }
+}
+
+.alive :global(.alive-note) {
+  opacity: 0;
+  animation: aliveNote 2.4s ease-out infinite;
+}
+
+@keyframes aliveNote {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-40px, -220px);
+  }
+}
+
+.alive :global(.alive-ear) {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: aliveEar 1.1s ease-in-out infinite;
+}
+
+@keyframes aliveEar {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(0.82);
+  }
+}
+
+.alive :global(.alive-spray) {
+  animation: aliveSpray 1.4s ease-out infinite;
+}
+
+.alive :global(.alive-spray):nth-of-type(2) {
+  animation-delay: 0.45s;
+}
+
+.alive :global(.alive-spray):nth-of-type(3) {
+  animation-delay: 0.9s;
+}
+
+@keyframes aliveSpray {
+  0% {
+    opacity: 0;
+    transform: translate(0, 60px);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(30px, -90px);
+  }
+}
+
+.alive :global(.alive-spin) {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: aliveSpin 9s linear infinite;
+}
+
+@keyframes aliveSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.alive :global(.alive-drift) {
+  animation: aliveDrift 4s ease-in-out infinite alternate;
+}
+
+@keyframes aliveDrift {
+  from {
+    transform: translateX(-30px);
+  }
+  to {
+    transform: translateX(40px);
+  }
+}
+
+/* The parrot rocks on its feet (a point in the picture's own units). */
+.alive :global(.alive-dance) {
+  transform-origin: 535px 990px;
+  animation: aliveDance 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes aliveDance {
+  from {
+    transform: rotate(-5deg);
+  }
+  to {
+    transform: rotate(5deg);
+  }
+}
+
+.alive :global(.alive-sway) {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: aliveSway 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes aliveSway {
+  from {
+    transform: rotate(-6deg);
+  }
+  to {
+    transform: rotate(6deg);
+  }
+}
+
+.alive :global(.alive-swim) {
+  animation: aliveSwim 3.2s ease-in-out infinite;
+}
+
+@keyframes aliveSwim {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(50px, -30px);
+  }
+  50% {
+    transform: translate(90px, 0);
+  }
+  75% {
+    transform: translate(40px, 30px);
+  }
+}
+
+.alive :global(.alive-bubble) {
+  animation: aliveBubble 2.6s ease-in infinite;
+}
+
+.alive :global(.alive-bubble):nth-of-type(2) {
+  animation-delay: 0.5s;
+}
+
+.alive :global(.alive-bubble):nth-of-type(3) {
+  animation-delay: 1s;
+}
+
+.alive :global(.alive-bubble):nth-of-type(4) {
+  animation-delay: 1.5s;
+}
+
+.alive :global(.alive-bubble):nth-of-type(5) {
+  animation-delay: 2s;
+}
+
+@keyframes aliveBubble {
+  0% {
+    opacity: 0;
+    transform: translate(0, 120px);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(12px, -160px);
+  }
+}
+
+/* Butterfly wings fold in towards the body; the spots on them move along. */
+.alive :global(.alive-flapLeft),
+.alive :global(.alive-flapRight) {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: aliveFlap 0.5s ease-in-out infinite alternate;
+}
+
+.alive :global(.alive-flapRight) {
+  transform-origin: 0% 50%;
+}
+
+@keyframes aliveFlap {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0.7);
+  }
+}
+
+.alive :global(.alive-spotLeft),
+.alive :global(.alive-spotRight) {
+  animation: aliveSpotLeft 0.5s ease-in-out infinite alternate;
+}
+
+.alive :global(.alive-spotRight) {
+  animation-name: aliveSpotRight;
+}
+
+@keyframes aliveSpotLeft {
+  to {
+    transform: translateX(20px);
+  }
+}
+
+@keyframes aliveSpotRight {
+  to {
+    transform: translateX(-20px);
+  }
+}
+
+.alive :global(.alive-bounce) {
+  animation: aliveBounce 0.28s ease-in-out infinite alternate;
+}
+
+@keyframes aliveBounce {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-10px);
+  }
+}
+
+.alive :global(.alive-puff) {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: alivePuff 1.8s ease-out infinite;
+}
+
+@keyframes alivePuff {
+  from {
+    opacity: 0.9;
+    transform: translate(0, 0) scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-90px, -70px) scale(1.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alive :global(*) {
+    animation: none !important;
+  }
+}

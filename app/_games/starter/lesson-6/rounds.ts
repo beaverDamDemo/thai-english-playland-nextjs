@@ -3,7 +3,7 @@
 
 export type NumberEntry = { value: number; en: string; th: string };
 
-/** Levels in the lesson (house, rocket, robot, castle). */
+/** Levels in the lesson; each builds one of three objects, picked at random (stages.tsx). */
 export const STAGE_COUNT = 4;
 
 /**
