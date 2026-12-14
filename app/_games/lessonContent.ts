@@ -26,7 +26,7 @@ import { ANIMAL_LEVELS } from './starter/lesson-4/animals';
 import { FOODS } from './chiang-mai/lesson-2/market';
 import { CLOTHING_COLORS, CLOTHING_KINDS, COLOR_INFO, KIND_THAI, SUITCASE_ITEMS } from './chiang-mai/lesson-3/clothes';
 import { PART_INFO } from './starter/lesson-5/body';
-import { COLORS } from './starter/lessonState';
+import { COLORS, COLOR_THAI } from './starter/lessonState';
 import { PHRASES, PHRASE_ORDER, WELCOME } from './starter/lesson-3/visits';
 
 export type TopicType = 'grammar' | 'vocabulary';
@@ -114,9 +114,9 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   'color-mixing': {
     topicType: 'vocabulary',
     level: 2,
-    levelWhy: 'Starts with the beginner colors, then adds purple, pink, brown, gray and cyan.',
+    levelWhy: 'Starts with the beginner colors, then adds orange, purple, gray, pink, brown, black and white; earlier colors come back in later levels.',
     focus: 'beginner and more color words',
-    words: COLORS.map((color) => ({ en: color })),
+    words: COLORS.map((color) => ({ en: color, th: COLOR_THAI[color] })),
     sources: ['starter/lessonState.ts (COLORS)'],
   },
   numbers: {

@@ -7,14 +7,21 @@ import { COLOR_LEVELS } from './lesson-2/pictures';
 
 export const COLORS = [
   'red', 'blue', 'yellow', 'green', 'orange', 'purple',
-  'pink', 'brown', 'black', 'white', 'gray', 'cyan',
+  'pink', 'brown', 'black', 'white', 'gray',
 ] as const;
 export type ColorName = (typeof COLORS)[number];
+/** Thai name of each color (shown after a match in Color Merge Garden). */
+export const COLOR_THAI: Record<ColorName, string> = {
+  red: 'แดง', blue: 'น้ำเงิน', yellow: 'เหลือง', green: 'เขียว', orange: 'ส้ม',
+  purple: 'ม่วง', pink: 'ชมพู', brown: 'น้ำตาล', black: 'ดำ', white: 'ขาว', gray: 'เทา',
+};
 export const MAX_GARDEN_LEVEL = 4;
+// Level 1 is the four colors everybody knows. Levels 2-4 drop red (everybody knows it)
+// and keep the earlier colors while adding new ones, so each color comes back in later levels.
 const LEVEL_ONE_COLORS: ColorName[] = ['red', 'blue', 'yellow', 'green'];
 const LATER_LEVEL_COLORS: ColorName[] = [
   'blue', 'yellow', 'green', 'orange', 'purple', 'gray',
-  'pink', 'brown', 'black', 'white', 'cyan',
+  'pink', 'brown', 'black', 'white',
 ];
 
 export type LessonStates = {
