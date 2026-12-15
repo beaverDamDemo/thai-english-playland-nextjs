@@ -228,7 +228,7 @@ function PattayaLesson2PageContent() {
   );
 
   function persistProgress(points: number) {
-    void saveProgressDelta('pattaya', {
+    void saveProgressDelta({
       correct_answers: learningCorrect,
       wrong_answers: learningWrong,
       quiz_attempts: learningCorrect + learningWrong,
@@ -240,7 +240,7 @@ function PattayaLesson2PageContent() {
 
   useEffect(() => {
     resetStreak();
-    pingLessonOpen('pattaya');
+    pingLessonOpen();
     setBoard(makeBoard());
   }, []);
 
@@ -409,7 +409,7 @@ function PattayaLesson2PageContent() {
   return (
     <main className={styles.page}>
       <div className={styles.container}>
-        <MazeHeader score={0} title="Descriptive Vocabulary" backHref="/zones/chiang-mai" game="pattaya" />
+        <MazeHeader score={0} title="Descriptive Vocabulary" backHref="/zones/chiang-mai" />
 
         <section className={styles.panel}>
           <div className={styles.progress}>

@@ -4,13 +4,15 @@ import { db } from '@/app/_lib/server/db';
 import { getCurrentSessionUser } from '@/app/_lib/server/auth';
 import { evaluateProgressAchievements } from '@/app/_lib/server/achievements';
 import { isLessonStateComplete, isStatefulLessonId, isValidLessonState } from '@/app/_games/starter/lessonState';
-import { getCurriculumZone } from '@/app/_games/curriculum';
+import { curriculumZones, zoneProgressModes, type ProgressMode } from '@/app/_games/curriculum';
 
-/** Starter lessons unlock the next one (lesson N unlocks N + 1). Lessons from other zones
- *  (Color Mixing in Chiang Mai) never change Starter unlocks, so they return null. */
-function unlockedAfter(lessonId: string): number | null {
-  const lesson = getCurriculumZone('starter')?.lessons.find((item) => item.id === lessonId);
-  return lesson ? lesson.number + 1 : null;
+/** Finishing lesson N unlocks N + 1, counted in the lesson's own zone. */
+function unlockedAfter(lessonId: string): { mode: ProgressMode; unlocks: number } | null {
+  for (const zone of curriculumZones) {
+    const lesson = zone.lessons.find((item) => item.id === lessonId);
+    if (lesson) return { mode: zoneProgressModes[zone.id], unlocks: lesson.number + 1 };
+  }
+  return null;
 }
 
 export async function GET(request: Request) {
@@ -68,11 +70,11 @@ export async function PUT(request: Request) {
       if (unlocks !== null) {
         await sql.unsafe(`
           INSERT INTO public.thai_english_playland_user_progress AS p (user_id, game_mode, unlocked_lessons)
-          VALUES ($1, 'starter', $2)
+          VALUES ($1, $2, $3)
           ON CONFLICT (user_id, game_mode) DO UPDATE SET
             unlocked_lessons = GREATEST(p.unlocked_lessons, EXCLUDED.unlocked_lessons),
             updated_at = NOW();
-        `, [user.id, unlocks]);
+        `, [user.id, unlocks.mode, unlocks.unlocks]);
       }
       if (completed) {
         await sql.unsafe(`

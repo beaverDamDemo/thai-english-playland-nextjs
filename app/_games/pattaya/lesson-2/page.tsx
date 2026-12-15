@@ -124,7 +124,7 @@ function PastTenseBattle() {
   useEffect(() => {
     setTimeout(() => {
       setQuestions(shuffle(QUESTIONS).slice(0, TOTAL_QUESTIONS));
-      pingLessonOpen('pattaya');
+      pingLessonOpen();
     }, 0);
   }, []);
 
@@ -145,7 +145,7 @@ function PastTenseBattle() {
       setSavedProgress(false);
       setWrongPick(null);
       lockedRef.current = false;
-      pingLessonOpen('pattaya');
+      pingLessonOpen();
     }, 0);
   }, [timestamp]);
 
@@ -253,7 +253,7 @@ function PastTenseBattle() {
         // Resolve at the ship's position now
         const liveShip = shipsRef.current.find((s) => s.id === ship.id) ?? ship;
         const scale = laneScale(liveShip.y);
-        recordAnswer('pattaya', ship.isCorrect);
+        recordAnswer(ship.isCorrect);
 
         if (ship.isCorrect) {
           setScore((v) => v + 1);
@@ -295,7 +295,7 @@ function PastTenseBattle() {
     setTimeout(() => {
       setSavedProgress(true);
       const passed = score >= PASS_SCORE;
-      void saveProgressDelta('pattaya', {
+      void saveProgressDelta({
         total_moves_earned: score,
         unlocked_lessons: passed ? 3 : undefined,
         completed: passed,
@@ -308,7 +308,7 @@ function PastTenseBattle() {
     return (
       <div className={styles.page}>
         <div className={styles.container}>
-          <MazeHeader score={score} title="Past-Tense Verbs" backHref="/zones/pattaya" game="pattaya" />
+          <MazeHeader score={score} title="Past-Tense Verbs" backHref="/zones/pattaya" />
           <div className={styles.endPanel}>
             <div className={styles.endIcon} aria-hidden="true">
               {passed ? '🎖️' : '⚓'}
@@ -339,7 +339,7 @@ function PastTenseBattle() {
   return (
     <div className={styles.page}>
       <div className={styles.container}>
-        <MazeHeader score={score} title="Past-Tense Verbs" backHref="/zones/pattaya" game="pattaya" />
+        <MazeHeader score={score} title="Past-Tense Verbs" backHref="/zones/pattaya" />
 
         <div className={styles.hud}>
           <span className={styles.chip}>

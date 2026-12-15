@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { getLessonByHref } from '@/app/_games/curriculum';
+import { getLessonByHref, getProgressModeForLesson } from '@/app/_games/curriculum';
 import GameFooter, { type FooterGame } from './GameFooter';
+import { useZoneTheme } from '@/app/_lib/client/useZoneTheme';
 import styles from './GameFooter.module.css';
 
 type Progress = {
@@ -19,7 +20,11 @@ type LessonProgress = Omit<Progress, 'unlocked_lessons'> & {
   completed_at: string | null;
 };
 
-/** GameFooter filled with the player's saved totals for one game (loaded on mount). */
+/**
+ * GameFooter filled with the player's saved numbers (loaded on mount): for this page's
+ * lesson on a lesson page, otherwise the zone totals for `game`. The colour is the lesson's
+ * zone colour; `game` only sets it outside lesson pages.
+ */
 export default function GameStatsFooter({
   game,
   totalLessons,
@@ -34,6 +39,8 @@ export default function GameStatsFooter({
   const [loadError, setLoadError] = useState(false);
   const pathname = usePathname();
   const lesson = getLessonByHref(pathname);
+  const mode = lesson ? getProgressModeForLesson(lesson.id) : game;
+  const theme = useZoneTheme() ?? game;
 
   useEffect(() => {
     let active = true;
@@ -46,11 +53,11 @@ export default function GameStatsFooter({
         return response.json();
       })
       .then((data: { ok?: boolean; progress?: Record<string, Progress>; lessons?: LessonProgress[] }) => {
-        if (!data.ok || !data.progress?.[game] || !Array.isArray(data.lessons)) {
+        if (!data.ok || !mode || !data.progress?.[mode] || !Array.isArray(data.lessons)) {
           throw new Error('Invalid progress response');
         }
         if (active && requestId === currentRequest) {
-          setProgress(data.progress[game]);
+          setProgress(data.progress[mode]);
           setLessonProgress(data.lessons.find((entry) => entry.lesson_id === lesson?.id) ?? null);
           setLoadError(false);
         }
@@ -66,13 +73,13 @@ export default function GameStatsFooter({
       active = false;
       window.removeEventListener('playland-progress-updated', loadProgress);
     };
-  }, [game, lesson?.id]);
+  }, [mode, lesson?.id]);
 
   const p = lesson ? lessonProgress : progress;
   return (
     <div className={sticky ? styles.sticky : undefined}>
       <GameFooter
-        game={game}
+        game={theme}
         stats={loadError ? [{ label: 'Progress', value: 'Unavailable' }] : !progress ? [{ label: 'Progress', value: 'Loading' }] : [
           { label: 'Correct', value: p?.correct_answers ?? 0 },
           { label: 'Wrong', value: p?.wrong_answers ?? 0 },

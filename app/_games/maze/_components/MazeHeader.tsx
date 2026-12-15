@@ -5,8 +5,10 @@ import Image from 'next/image';
 import type { CSSProperties } from 'react';
 import styles from './MazeHeader.module.css';
 import MusicToggle from '../../../_components/MusicToggle';
+import type { FooterTheme } from '@/app/_components/GameFooter';
+import { useZoneTheme } from '@/app/_lib/client/useZoneTheme';
 
-export type HeaderGame = 'maze' | 'casino' | 'pattaya' | 'starter';
+export type HeaderGame = FooterTheme;
 
 export default function MazeHeader({
   score,
@@ -19,14 +21,16 @@ export default function MazeHeader({
   title: string;
   scale?: number;
   backHref?: string;
+  /** Colour outside lesson pages; on a lesson page the zone's colour is used. */
   game?: HeaderGame;
 }) {
   void score;
+  const theme = useZoneTheme() ?? game;
 
   return (
     <header
       className={styles.header}
-      data-game={game}
+      data-game={theme}
       style={{ '--header-control-size': `${45 / Math.min(scale, 1)}px` } as CSSProperties}
     >
       <Link href={backHref} className={styles.backArrow}>

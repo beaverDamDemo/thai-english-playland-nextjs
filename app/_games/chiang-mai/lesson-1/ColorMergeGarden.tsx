@@ -8,6 +8,7 @@ import { getMusicEnabled } from '@/app/_lib/client/music';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import styles from './ColorMergeGarden.module.css';
 import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.module.css';
+import { useZoneTheme } from '@/app/_lib/client/useZoneTheme';
 import { pingLessonOpen, recordAnswer } from '@/app/_lib/client/progress';
 import { useLessonState } from '@/app/_lib/client/useLessonState';
 import {
@@ -184,6 +185,7 @@ function createBoard(level: number, deterministic = false): (Tile | null)[] {
 }
 
 function ColorMergeGardenContent() {
+  const zoneTheme = useZoneTheme();
   const { loaded, initialState, loadError, saveError, save, retry } =
     useLessonState('color-mixing');
   const [level, setLevel] = useState(1);
@@ -207,6 +209,7 @@ function ColorMergeGardenContent() {
   /** Petals of the celebration that plays right after a level is finished. */
   const [petals, setPetals] = useState<Petal[] | null>(null);
   const celebrationTimer = useRef<number | undefined>(undefined);
+  const completionRef = useRef<HTMLDivElement>(null);
 
   const activeColors = activeColorsForLevel(level);
   const levelGoal = activeColors.length;
@@ -265,8 +268,16 @@ function ColorMergeGardenContent() {
     return () => window.clearTimeout(timeoutId);
   }, [loaded, initialState]);
 
+  // On a phone the finished-level panel is below the board, under the sticky stats bar:
+  // bring it into view.
   useEffect(() => {
-    pingLessonOpen('starter');
+    if (!levelComplete) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    completionRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+  }, [levelComplete]);
+
+  useEffect(() => {
+    pingLessonOpen();
   }, []);
 
   function selectTile(tile: Tile): void {
@@ -295,7 +306,7 @@ function ColorMergeGardenContent() {
       const nextMatchedColors = [...matchedColors, tile.color];
       save({ level, matchedColors: nextMatchedColors });
       const isLevelComplete = nextMatchedColors.length === activeColors.length;
-      recordAnswer('starter', true);
+      recordAnswer(true);
       setMatchedColors(nextMatchedColors);
       setLastMatchedColor(tile.color);
       setSelectedId(null);
@@ -311,7 +322,7 @@ function ColorMergeGardenContent() {
         celebrate(activeColors);
       }
     } else {
-      recordAnswer('starter', false);
+      recordAnswer(false);
       setWrongIds([selectedTile.id, tile.id]);
       window.clearTimeout(wrongTimer.current);
       wrongTimer.current = window.setTimeout(() => setWrongIds([]), 450);
@@ -353,7 +364,7 @@ function ColorMergeGardenContent() {
 
   return (
     <main className={styles.page} data-level={level}>
-      <header className={lessonHeaderStyles.header} data-game="starter">
+      <header className={lessonHeaderStyles.header} data-game={zoneTheme}>
         <Link href="/zones/chiang-mai" className={lessonHeaderStyles.back}>
           <Image
             src="/assets/tinified/back.png"
@@ -542,7 +553,7 @@ function ColorMergeGardenContent() {
         </div>
 
         {levelComplete ? (
-          <div className={styles.completion} role="status">
+          <div ref={completionRef} className={styles.completion} role="status">
             {isLastLevel ? (
               <>
                 <p>

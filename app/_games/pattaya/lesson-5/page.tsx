@@ -242,14 +242,14 @@ function IrregularVerbsGame() {
   const [savedProgress, setSavedProgress] = useState(false);
 
   useEffect(() => {
-    pingLessonOpen('pattaya');
+    pingLessonOpen();
   }, []);
 
   function handleAnswer(optionIndex: number) {
     if (selected !== null) return;
     const q = round[qIndex];
     const isCorrect = q.options[optionIndex] === q.correctAnswer;
-    recordAnswer('pattaya', isCorrect);
+    recordAnswer(isCorrect);
     setSelected(optionIndex);
     setFeedback(isCorrect ? 'correct' : 'wrong');
     if (isCorrect) {
@@ -586,7 +586,7 @@ function IrregularVerbsGame() {
   function persistProgress(hits: number) {
     if (savedProgress) return;
     setSavedProgress(true);
-    void saveProgressDelta('pattaya', {
+    void saveProgressDelta({
       total_moves_earned: hits,
       unlocked_lessons: 6,
       completed: true,
@@ -604,7 +604,7 @@ function IrregularVerbsGame() {
     return (
       <div className={styles.page}>
         <div className={styles.container}>
-          <MazeHeader score={0} title="Irregular Verbs" backHref="/zones/pattaya" game="pattaya" />
+          <MazeHeader score={0} title="Irregular Verbs" backHref="/zones/pattaya" />
 
           <div className={styles.scoreBar}>
             <span className={styles.scoreChip} title="Correct answers">

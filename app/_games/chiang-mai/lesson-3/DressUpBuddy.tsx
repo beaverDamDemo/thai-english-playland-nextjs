@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import MusicToggle from '../../../_components/MusicToggle';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.module.css';
+import { useZoneTheme } from '@/app/_lib/client/useZoneTheme';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import { speak } from '@/app/_lib/client/speech';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
@@ -70,6 +71,7 @@ function getTrayIds(
 }
 
 function DressUpBuddyContent() {
+  const zoneTheme = useZoneTheme();
   const hasSavedCompletionRef = useRef(false);
   const [levelIndex, setLevelIndex] = useState(0);
   const [roundIndex, setRoundIndex] = useState(0);
@@ -100,7 +102,7 @@ function DressUpBuddyContent() {
   const completedLevels = levelIndex + (roundComplete && isLastRound ? 1 : 0);
 
   useEffect(() => {
-    pingLessonOpen('starter');
+    pingLessonOpen();
   }, []);
 
   useEffect(() => {
@@ -110,7 +112,7 @@ function DressUpBuddyContent() {
   useEffect(() => {
     if (!lessonComplete || hasSavedCompletionRef.current) return;
     hasSavedCompletionRef.current = true;
-    void saveProgressDelta('starter', { completed: true });
+    void saveProgressDelta({ completed: true });
   }, [lessonComplete]);
 
   useEffect(() => {
@@ -130,7 +132,7 @@ function DressUpBuddyContent() {
 
     if (isDressUp) {
       if (parseClothingId(id).kind !== zone) {
-        recordAnswer('starter', false);
+        recordAnswer(false);
         setMessage({
           text: 'That goes somewhere else. · ใส่ผิดที่',
           ok: false,
@@ -142,7 +144,7 @@ function DressUpBuddyContent() {
     }
 
     if (!correctIds.includes(id)) {
-      recordAnswer('starter', false);
+      recordAnswer(false);
       setMessage({
         text: isDressUp
           ? 'Listen again. · ลองฟังอีกครั้ง'
@@ -153,7 +155,7 @@ function DressUpBuddyContent() {
     }
 
     const done = placed.length + 1 === correctIds.length;
-    recordAnswer('starter', true);
+    recordAnswer(true);
     setPlaced([...placed, id]);
     setSelectedId(null);
     setMessage(
@@ -235,7 +237,7 @@ function DressUpBuddyContent() {
 
   return (
     <main className={styles.page}>
-      <header className={lessonHeaderStyles.header} data-game="starter">
+      <header className={lessonHeaderStyles.header} data-game={zoneTheme}>
         <Link href="/zones/chiang-mai" className={lessonHeaderStyles.back}>
           <Image
             src="/assets/tinified/back.png"

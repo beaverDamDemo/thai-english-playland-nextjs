@@ -1007,12 +1007,12 @@ function EmptyGridContent() {
   }, [waterArrived, isLastRound, levelIndex, save]);
 
   useEffect(() => {
-    if (routeComplete) recordAnswer('starter', true);
+    if (routeComplete) recordAnswer(true);
   }, [routeComplete]);
 
   const hasWrongExit = Boolean(wrongExit);
   useEffect(() => {
-    if (hasWrongExit) recordAnswer('starter', false);
+    if (hasWrongExit) recordAnswer(false);
   }, [hasWrongExit]);
 
   // The countdown pauses while the tab is hidden.
@@ -1036,7 +1036,7 @@ function EmptyGridContent() {
           // this effect runs again once it stops (waterMoving is a dependency).
           return;
         } else {
-          recordAnswer('starter', false);
+          recordAnswer(false);
           // Keep the board visible for a moment; the reset effect below clears it.
           setTimedOut(true);
           setRoundStarted(false);
@@ -1076,7 +1076,7 @@ function EmptyGridContent() {
   }, [waterArrived, cheerText]);
 
   useEffect(() => {
-    pingLessonOpen('starter');
+    pingLessonOpen();
     const timeoutId = window.setTimeout(() => {
       setLayoutSeed(randomLayoutSeed());
       setLookIndex(pickPipeLook());

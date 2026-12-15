@@ -67,7 +67,7 @@ function DirectionsGame() {
     setPhase('play');
     setWalker({ pos: START, angle: 0 });
     savedRef.current = false;
-    pingLessonOpen('pattaya');
+    pingLessonOpen();
   }, []);
 
   // Random town and questions on the client only (Math.random would differ on the server).
@@ -130,7 +130,7 @@ function DirectionsGame() {
     (picked: SlotId) => {
       if (!question || answer) return;
       const correct = picked === question.target;
-      recordAnswer('pattaya', correct);
+      recordAnswer(correct);
       if (correct) setScore((s) => s + 1);
       setAnswer({ picked, correct });
 
@@ -153,7 +153,7 @@ function DirectionsGame() {
     if (phase !== 'done' || savedRef.current) return;
     savedRef.current = true;
     const passed = score >= PASS_SCORE;
-    void saveProgressDelta('pattaya', {
+    void saveProgressDelta({
       total_moves_earned: score,
       unlocked_lessons: passed ? 4 : undefined,
       completed: passed,
@@ -164,7 +164,7 @@ function DirectionsGame() {
     return (
       <div className={styles.page}>
         <div className={styles.container}>
-          <MazeHeader score={0} title={TITLE} backHref="/zones/pattaya" game="pattaya" />
+          <MazeHeader score={0} title={TITLE} backHref="/zones/pattaya" />
         </div>
       </div>
     );
@@ -175,7 +175,7 @@ function DirectionsGame() {
     return (
       <div className={styles.page}>
         <div className={styles.container}>
-          <MazeHeader score={score} title={TITLE} backHref="/zones/pattaya" game="pattaya" />
+          <MazeHeader score={score} title={TITLE} backHref="/zones/pattaya" />
           <div className={styles.endPanel}>
             <div className={styles.endIcon} aria-hidden="true">
               {passed ? '🗺️' : '🧭'}
@@ -225,7 +225,7 @@ function DirectionsGame() {
   return (
     <div className={styles.page}>
       <div className={styles.container}>
-        <MazeHeader score={score} title={TITLE} backHref="/zones/pattaya" game="pattaya" />
+        <MazeHeader score={score} title={TITLE} backHref="/zones/pattaya" />
 
         <div className={styles.hud}>
           <span className={styles.chip}>

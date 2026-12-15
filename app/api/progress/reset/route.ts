@@ -1,17 +1,16 @@
 import { NextResponse } from "next/server";
 import { db } from "@/app/_lib/server/db";
 import { getCurrentSessionUser } from "@/app/_lib/server/auth";
-import { curriculumZones, type CurriculumZoneId } from "@/app/_games/curriculum";
+import { curriculumZones, zoneProgressModes, type CurriculumZoneId } from "@/app/_games/curriculum";
 
 type ResetBody = { zone?: CurriculumZoneId | "all" };
 
 /**
  * Resets a learner's progress for one curriculum zone (or everything).
  *
- * Zone reset clears the per-lesson records that zones and lesson footers read:
- * lesson_progress rows and saved lesson_state (e.g. Color Mixing, Animals) for
- * every lesson in that zone. Legacy per-game-mode counters in user_progress are
- * keyed by code folder, not by zone, so they are only reset by "all".
+ * Zone reset clears the per-lesson records that zones and lesson footers read
+ * (lesson_progress rows and saved lesson_state, e.g. Color Mixing, Animals) for
+ * every lesson in that zone, and the zone's own totals in user_progress.
  */
 export async function POST(request: Request) {
   const user = await getCurrentSessionUser();
@@ -57,6 +56,13 @@ export async function POST(request: Request) {
         `DELETE FROM public.thai_english_playland_lesson_state
          WHERE user_id = $1 AND lesson_id = ANY($2::text[]);`,
         [user.id, lessonIds],
+      );
+      await sql.unsafe(
+        `UPDATE public.thai_english_playland_user_progress
+         SET unlocked_lessons = 1, correct_answers = 0, wrong_answers = 0,
+             quiz_attempts = 0, total_moves_earned = 0, updated_at = NOW()
+         WHERE user_id = $1 AND game_mode = $2;`,
+        [user.id, zoneProgressModes[target!.id]],
       );
     });
   } catch (err) {

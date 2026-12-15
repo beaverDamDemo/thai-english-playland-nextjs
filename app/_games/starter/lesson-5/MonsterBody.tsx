@@ -80,7 +80,7 @@ function MonsterBodyContent() {
   const praiseRef = useRef<string | null>(null);
 
   useEffect(() => {
-    pingLessonOpen('starter');
+    pingLessonOpen();
     return () => window.clearTimeout(danceTimerRef.current);
   }, []);
 
@@ -137,7 +137,7 @@ function MonsterBodyContent() {
   }, [english]);
 
   useEffect(() => {
-    if (levelIndex === 1 && roundComplete) recordAnswer('starter', true);
+    if (levelIndex === 1 && roundComplete) recordAnswer(true);
   }, [levelIndex, roundComplete]);
 
   // A level is saved as finished when its last round is done.
@@ -187,13 +187,13 @@ function MonsterBodyContent() {
   function handleTouch(part: PartId): void {
     if (!touchRound || roundComplete) return;
     if (part !== touchRound.parts[step]) {
-      recordAnswer('starter', false);
+      recordAnswer(false);
       setMisses((value) => value + 1);
       react('wrong');
       setMessage({ text: 'Try again. · ลองอีกครั้ง', ok: false });
       return;
     }
-    recordAnswer('starter', true);
+    recordAnswer(true);
     react(part);
     setMisses(0);
     setMessage(null);
@@ -228,13 +228,13 @@ function MonsterBodyContent() {
   function handlePick(index: number): void {
     if (!pickRound || roundComplete) return;
     if (index === pickRound.answer) {
-      recordAnswer('starter', true);
+      recordAnswer(true);
       setPicked(index);
       setMessage(null);
       setCardAction({ index, action: nextAction('dance') });
       speak('Great job!');
     } else {
-      recordAnswer('starter', false);
+      recordAnswer(false);
       setMisses((value) => value + 1);
       setCardAction({ index, action: nextAction('wrong') });
       setMessage({ text: 'Count again. · นับอีกครั้ง', ok: false });

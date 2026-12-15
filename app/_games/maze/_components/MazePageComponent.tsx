@@ -8,11 +8,8 @@ import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import dynamic from 'next/dynamic';
 import type { CSSProperties, FC, MouseEvent, ReactNode } from 'react';
-import {
-  pingLessonOpen,
-  saveProgressDelta,
-  type ProgressGameMode,
-} from '@/app/_lib/client/progress';
+import { pingLessonOpen, saveProgressDelta } from '@/app/_lib/client/progress';
+import type { FooterGame } from '@/app/_components/GameFooter';
 
 const TOTAL_LESSONS = 9;
 
@@ -79,8 +76,9 @@ const MazePageComponent: FC<MazePageProps> = ({
   const mobileHeight = mazeHeight + buttonsSpace;
   const desktopHeight = Math.max(800, mazeHeight + buttonsSpace);
 
+  // The look of the header and footer. Stats go to the lesson's zone (see saveProgressDelta).
   const gameMode = (gameModeOverride ??
-    (statsKey === 'englishCasinoStats' ? 'casino' : 'maze')) as ProgressGameMode;
+    (statsKey === 'englishCasinoStats' ? 'casino' : 'maze')) as FooterGame;
 
   const saveStats = (delta: {
     correctAnswers?: number;
@@ -90,7 +88,7 @@ const MazePageComponent: FC<MazePageProps> = ({
     unlockedLessons?: number;
     completed?: boolean;
   }) => {
-    void saveProgressDelta(gameMode, {
+    void saveProgressDelta({
       correct_answers: delta.correctAnswers,
       wrong_answers: delta.wrongAnswers,
       quiz_attempts: delta.quizAttempts,
@@ -101,8 +99,8 @@ const MazePageComponent: FC<MazePageProps> = ({
   };
 
   useEffect(() => {
-    pingLessonOpen(gameMode);
-  }, [gameMode, lessonNumber]);
+    pingLessonOpen();
+  }, [lessonNumber]);
 
   const handleQuizComplete = (finalScore: number, totalQuestions: number) => {
     setMaxMoves(finalScore);

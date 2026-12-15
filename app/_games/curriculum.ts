@@ -15,6 +15,27 @@ export const zoneThemeGames: Record<CurriculumZoneId, FooterTheme> = {
   'verbs-communication': 'pattaya-zone',
 };
 
+/**
+ * Each zone keeps its own totals (correct, wrong, attempts, moves) in user_progress,
+ * stored under this key. Starter, casino and pattaya keep their old keys so earlier
+ * totals still count. Rows with the old "maze" key (Phuket, the maze quizzes and one
+ * Chiang Mai lesson used to share it) stay in the database, but nothing writes to it.
+ */
+export const PROGRESS_MODES = ['starter', 'chiang-mai', 'casino', 'phuket', 'pattaya'] as const;
+export type ProgressMode = (typeof PROGRESS_MODES)[number];
+
+export const zoneProgressModes: Record<CurriculumZoneId, ProgressMode> = {
+  starter: 'starter',
+  'everyday-vocabulary': 'chiang-mai',
+  'basic-grammar': 'casino',
+  'building-sentences': 'phuket',
+  'verbs-communication': 'pattaya',
+};
+
+export function isProgressMode(value: unknown): value is ProgressMode {
+  return typeof value === 'string' && (PROGRESS_MODES as readonly string[]).includes(value);
+}
+
 export type CurriculumLesson = {
   id: string;
   number: number;
@@ -356,6 +377,12 @@ export function findLessonByHref(href: string): { zone: CurriculumZone; lesson: 
     if (lesson) return { zone, lesson };
   }
   return undefined;
+}
+
+/** The stats key of the zone a lesson belongs to (undefined for an unknown lesson id). */
+export function getProgressModeForLesson(lessonId: string): ProgressMode | undefined {
+  const zone = curriculumZones.find((z) => z.lessons.some((lesson) => lesson.id === lessonId));
+  return zone ? zoneProgressModes[zone.id] : undefined;
 }
 
 /** "2/4", or "4/4 🎉" when every playable lesson in the zone is completed. */

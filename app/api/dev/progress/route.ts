@@ -2,12 +2,9 @@ import { NextResponse } from "next/server";
 import { db } from "@/app/_lib/server/db";
 import { getCurrentSessionUser } from "@/app/_lib/server/auth";
 import { evaluateProgressAchievements } from "@/app/_lib/server/achievements";
-import { curriculumZones, DEV_UNLOCK_ALL, getPlayableLessons } from "@/app/_games/curriculum";
-import type { GameMode } from "@/app/api/progress/route";
+import { curriculumZones, DEV_UNLOCK_ALL, getPlayableLessons, PROGRESS_MODES } from "@/app/_games/curriculum";
 
 type DevAction = "unlock-all" | "complete-all";
-
-const GAME_MODES: GameMode[] = ["starter", "maze", "casino", "pattaya"];
 
 /**
  * Development-only shortcuts for testing, shown in Settings outside production.
@@ -42,7 +39,7 @@ export async function POST(request: Request) {
          ON CONFLICT (user_id, game_mode) DO UPDATE SET
            unlocked_lessons = GREATEST(p.unlocked_lessons, EXCLUDED.unlocked_lessons),
            updated_at = NOW();`,
-        [user.id, DEV_UNLOCK_ALL, GAME_MODES],
+        [user.id, DEV_UNLOCK_ALL, [...PROGRESS_MODES]],
       );
       return NextResponse.json({ ok: true });
     }

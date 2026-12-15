@@ -79,7 +79,7 @@ function MagnetBuilderContent() {
   const lessonComplete = stageDone && finishedLevels.every(Boolean);
 
   useEffect(() => {
-    pingLessonOpen('starter');
+    pingLessonOpen();
     return () => window.clearTimeout(timeoutRef.current);
   }, []);
 
@@ -168,7 +168,7 @@ function MagnetBuilderContent() {
     const button = magnetRefs.current.get(entry.value);
 
     if (entry.value !== question.target.value) {
-      recordAnswer('starter', false);
+      recordAnswer(false);
       setWrongCount((count) => count + 1);
       // Wrong magnets push away and spring back, like magnets that repel.
       if (button && !reducedMotion()) {
@@ -186,7 +186,7 @@ function MagnetBuilderContent() {
       return;
     }
 
-    recordAnswer('starter', true);
+    recordAnswer(true);
     setLocked(true);
     setWrongCount(0);
     speak(question.target.en);

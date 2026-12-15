@@ -964,6 +964,19 @@
 
 .mergeButton,
 .resetButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
   border: 2px solid rgba(255, 255, 255, 0.9);
   background: rgba(255, 255, 255, 0.72);
   box-shadow: 0 3px 0 rgba(60, 90, 66, 0.25);
@@ -981,10 +994,12 @@ a.mergeButton {
 }
 
 .mergeButton {
-  background: #2f7046;
+  margin-top: 8px;
+  background: linear-gradient(#45a066, #2f7046);
+  box-shadow: 0 4px 0 #1f4f30;
   color: #fff;
   transition:
-    background-color 140ms ease,
+    box-shadow 140ms ease,
     transform 140ms ease;
 }
 
@@ -1006,6 +1021,8 @@ a.mergeButton {
 
 .completion {
   text-align: center;
+  /* Room for the sticky stats bar when scrolled into view. */
+  scroll-margin-bottom: 110px;
 }
 
 .completion p {

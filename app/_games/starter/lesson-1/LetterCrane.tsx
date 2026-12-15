@@ -104,7 +104,7 @@ function LetterCraneContent() {
   const finished = progress.finishedGroups;
 
   useEffect(() => {
-    pingLessonOpen('starter');
+    pingLessonOpen();
     return () => stopSpeaking();
   }, []);
 
@@ -219,7 +219,7 @@ function LetterCraneContent() {
             }
             setRound({ round: nextRound, index });
           },
-          onAttempt: (correct) => recordAnswer('starter', correct),
+          onAttempt: (correct) => recordAnswer(correct),
           onPiecePlaced: (placed, total) => {
             setPlacedCount(placed);
             if (placed >= total && startRef.current !== null) {

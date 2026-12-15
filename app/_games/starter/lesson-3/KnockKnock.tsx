@@ -104,7 +104,7 @@ function KnockKnockContent() {
   const doorRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    pingLessonOpen('starter');
+    pingLessonOpen();
     const timer = window.setTimeout(() => {
       setVisits(makeDay());
       setHouse(pickHouse());
@@ -124,7 +124,7 @@ function KnockKnockContent() {
   useEffect(() => {
     if (!finished || savedRef.current) return;
     savedRef.current = true;
-    void saveProgressDelta('starter', { unlocked_lessons: UNLOCKS_LESSON, completed: true });
+    void saveProgressDelta({ unlocked_lessons: UNLOCKS_LESSON, completed: true });
   }, [finished]);
 
   const visit = visits?.[visitIndex] ?? null;
@@ -155,7 +155,7 @@ function KnockKnockContent() {
     if (id !== visit.answer) {
       setMisses((count) => count + 1);
       if (!wrong.includes(id)) {
-        recordAnswer('starter', false);
+        recordAnswer(false);
         setWrong((current) => [...current, id]);
       }
       wobble(event.currentTarget);
@@ -163,7 +163,7 @@ function KnockKnockContent() {
       return;
     }
 
-    recordAnswer('starter', true);
+    recordAnswer(true);
     setStep('happy');
     playSound('yay');
     speak([PHRASES[id].en, visit.reply.en]);
@@ -188,7 +188,7 @@ function KnockKnockContent() {
     if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
     stopSpeaking();
     savedRef.current = false;
-    pingLessonOpen('starter');
+    pingLessonOpen();
     setVisits(makeDay());
     setHouse(pickHouse(house.id));
     setVisitIndex(0);

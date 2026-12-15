@@ -2,10 +2,17 @@ import { NextResponse } from "next/server";
 import { db } from "@/app/_lib/server/db";
 import { getCurrentSessionUser } from "@/app/_lib/server/auth";
 import { evaluateProgressAchievements } from "@/app/_lib/server/achievements";
-import { curriculumZones } from "@/app/_games/curriculum";
+import {
+  curriculumZones,
+  getProgressModeForLesson,
+  isProgressMode,
+  PROGRESS_MODES,
+  type ProgressMode,
+} from "@/app/_games/curriculum";
 import { isStatefulLessonId } from "@/app/_games/starter/lessonState";
 
-export type GameMode = "maze" | "casino" | "pattaya" | "starter";
+/** The key a zone's totals are stored under (one per zone, see PROGRESS_MODES). */
+export type GameMode = ProgressMode;
 
 export type ProgressRow = {
   game_mode: GameMode;
@@ -31,36 +38,15 @@ export async function GET() {
     WHERE user_id = ${user.id};
   `;
 
-  const progress: Record<GameMode, Omit<ProgressRow, "game_mode">> = {
-    maze: {
+  const progress = Object.fromEntries(
+    PROGRESS_MODES.map((mode) => [mode, {
       unlocked_lessons: 1,
       correct_answers: 0,
       wrong_answers: 0,
       quiz_attempts: 0,
       total_moves_earned: 0,
-    },
-    casino: {
-      unlocked_lessons: 1,
-      correct_answers: 0,
-      wrong_answers: 0,
-      quiz_attempts: 0,
-      total_moves_earned: 0,
-    },
-    pattaya: {
-      unlocked_lessons: 1,
-      correct_answers: 0,
-      wrong_answers: 0,
-      quiz_attempts: 0,
-      total_moves_earned: 0,
-    },
-    starter: {
-      unlocked_lessons: 1,
-      correct_answers: 0,
-      wrong_answers: 0,
-      quiz_attempts: 0,
-      total_moves_earned: 0,
-    },
-  };
+    }]),
+  ) as Record<GameMode, Omit<ProgressRow, "game_mode">>;
 
   for (const row of rows) {
     if (row.game_mode in progress) {
@@ -106,7 +92,6 @@ export async function POST(request: Request) {
 
   const body = (await request.json().catch(() => ({}))) as SaveBody;
   const {
-    game_mode,
     unlocked_lessons,
     correct_answers,
     wrong_answers,
@@ -116,13 +101,6 @@ export async function POST(request: Request) {
 
   // console.log('POST /api/progress:', { user_id: user.id, game_mode, unlocked_lessons, correct_answers, wrong_answers, quiz_attempts, total_moves_earned });
 
-  const validModes: GameMode[] = ["maze", "casino", "pattaya", "starter"];
-  if (!game_mode || !validModes.includes(game_mode as GameMode)) {
-    return NextResponse.json(
-      { ok: false, error: "Invalid game_mode." },
-      { status: 400 },
-    );
-  }
   if (
     body.lesson_id !== undefined &&
     !curriculumZones.some((zone) =>
@@ -131,6 +109,15 @@ export async function POST(request: Request) {
   ) {
     return NextResponse.json(
       { ok: false, error: "Invalid lesson_id." },
+      { status: 400 },
+    );
+  }
+  // A lesson's numbers always count for its own zone, whatever game_mode says.
+  const game_mode =
+    body.lesson_id !== undefined ? getProgressModeForLesson(body.lesson_id) : body.game_mode;
+  if (!isProgressMode(game_mode)) {
+    return NextResponse.json(
+      { ok: false, error: "Invalid game_mode." },
       { status: 400 },
     );
   }

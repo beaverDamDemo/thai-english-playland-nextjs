@@ -133,7 +133,7 @@ function ColorsContent() {
   const thaiQuestion = useThaiQuestion(level.kind === 'think' ? (question?.q ?? '') : '');
 
   useEffect(() => {
-    pingLessonOpen('starter');
+    pingLessonOpen();
     return () => {
       window.clearTimeout(advanceTimerRef.current);
       stopSpeaking();
@@ -267,7 +267,7 @@ function ColorsContent() {
 
   function answer(key: string, isCorrect: boolean): void {
     if (!target || colouring || pictureDone) return;
-    recordAnswer('starter', isCorrect);
+    recordAnswer(isCorrect);
     tapIdRef.current += 1;
     setLastTap({ key, ok: isCorrect, id: tapIdRef.current });
 
