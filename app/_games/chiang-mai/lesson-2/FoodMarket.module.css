@@ -3,9 +3,26 @@
   display: flex;
   min-height: 100svh;
   flex-direction: column;
+  position: relative;
+  isolation: isolate;
   overflow-x: hidden;
-  background: linear-gradient(180deg, #fbf4e4, #e6f1e4);
+  background: var(--bg);
   color: #202d31;
+  transition: background 0.6s ease;
+
+  /* The morning market; the other markets change these below. */
+  --bg: linear-gradient(180deg, #bfe6ff 0%, #e8f6ff 38%, #fbf4e4 70%, #e6f1e4 100%);
+  --ink: #2a5236;
+  --accent: #3a8a4a;
+  --accent-dark: #1d5a2b;
+  --soft: #e4f3ea;
+  --error: #b4451f;
+  --panel-bg: rgba(255, 254, 250, 0.88);
+  --panel-edge: rgba(67, 91, 89, 0.28);
+  --item-bg: linear-gradient(180deg, #fffefa 0 70%, #f1e2c6 70% 100%);
+  --item-edge: #b89a6a;
+  --item-shadow: #9c7a45;
+  --stall-bg: #fffdf6;
 }
 
 .headerTitle {
@@ -36,8 +53,10 @@
   box-sizing: border-box;
   display: flex;
   flex: 1;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 12px;
   width: 100%;
   padding: 20px 16px max(28px, env(safe-area-inset-bottom));
 }
@@ -57,6 +76,8 @@
   gap: 12px;
 }
 
+/* Levels: the current one, finished ones, and buttons to replay any other. */
+
 .levels {
   display: grid;
   width: min(100%, 440px);
@@ -73,12 +94,38 @@
   align-items: center;
   gap: 3px;
   padding: 6px 2px;
-  border: 2px solid rgba(60, 120, 70, 0.35);
+  border: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.7);
-  color: #3d6b45;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--accent-dark);
   font-size: 0.7rem;
   font-weight: 800;
+  text-align: center;
+}
+
+.levelButton {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.level:has(.levelButton) {
+  background: #fff;
+  box-shadow: 0 3px 0 var(--accent);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.level:has(.levelButton):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 var(--accent);
 }
 
 .levelNumber {
@@ -87,63 +134,179 @@
   height: 24px;
   place-items: center;
   border-radius: 50%;
-  background: rgba(60, 120, 70, 0.2);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
   font-size: 0.8rem;
 }
 
 .levelCurrent {
-  border-color: #3a8a4a;
+  border-color: var(--accent);
   background: #fff;
 }
 
 .levelDone {
-  border-color: #1d704b;
-  background: #e4f3ea;
-  color: #1d704b;
+  border-color: var(--accent-dark);
+  background: var(--soft);
+  color: var(--accent-dark);
 }
 
 .levelDone .levelNumber {
-  background: #1d704b;
+  background: var(--accent-dark);
   color: #fff;
 }
 
-.heading {
-  text-align: center;
+/* Three dots: which order of the level this is. */
+
+.orderDots {
+  display: flex;
+  gap: 8px;
+}
+
+.orderDot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.orderDotCurrent {
+  scale: 1.25;
+}
+
+.orderDotDone {
+  background: var(--accent);
+}
+
+/* The stall: a striped awning over the customer and what they ask for. */
+
+.stall {
+  --stripe: #d9483b;
+  --stripe-2: #fff;
+  position: relative;
+  width: min(100%, 460px);
+  overflow: hidden;
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  border-radius: 16px;
+  background: var(--stall-bg);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.08);
+}
+
+.stall[data-awning='green'] {
+  --stripe: #2e9a55;
+}
+
+.stall[data-awning='blue'] {
+  --stripe: #2f74c9;
+}
+
+.stall[data-awning='orange'] {
+  --stripe: #e98a1c;
+}
+
+.stall[data-awning='purple'] {
+  --stripe: #8a4fc4;
+}
+
+.awning {
+  display: block;
+  height: 26px;
+  background:
+    radial-gradient(circle at 50% 0, transparent 9px, var(--stall-bg) 10px) 0 100% / 28px 10px repeat-x,
+    repeating-linear-gradient(90deg, var(--stripe) 0 28px, var(--stripe-2) 28px 56px);
+}
+
+.customerRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 14px;
+}
+
+.customer {
+  flex: 0 0 auto;
+  font-size: 3.2rem;
+  line-height: 1;
+  animation: customerIn 0.5s ease-out both;
+}
+
+@keyframes customerIn {
+  from {
+    transform: translateX(-40px);
+    opacity: 0;
+  }
+}
+
+.customerHappy {
+  animation: customerHop 0.6s ease-in-out 2;
+}
+
+@keyframes customerHop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-14px) rotate(-6deg);
+  }
+}
+
+.bubble {
+  position: relative;
+  min-width: 0;
+  flex: 1;
+  padding: 10px 12px;
+  border: 2px solid #c9d8c9;
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+}
+
+.bubble::before {
+  position: absolute;
+  top: 50%;
+  left: -9px;
+  width: 14px;
+  height: 14px;
+  border-bottom: 2px solid #c9d8c9;
+  border-left: 2px solid #c9d8c9;
+  background: #fff;
+  content: '';
+  translate: 0 -50%;
+  rotate: 45deg;
 }
 
 .instruction {
   margin: 0 0 4px;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   font-weight: 850;
 }
 
 .instructionThai {
   margin: 0;
-  color: #3d6b45;
+  color: var(--accent-dark);
   font-size: 0.9rem;
   font-weight: 700;
 }
 
 .status {
   min-height: 1.4rem;
-  margin: 6px 0 0;
-  color: #1d704b;
+  margin: 0;
+  color: var(--ink);
   font-size: 0.95rem;
   font-weight: 800;
+  text-align: center;
 }
 
 .statusError {
-  color: #b4451f;
+  color: var(--error);
 }
+
+/* What the customer carries the food in: a basket, a paper bag or a tray. */
 
 .basket {
   display: grid;
   width: min(100%, 380px);
   justify-items: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
 }
 
 .basketHandle {
@@ -165,13 +328,33 @@
   padding: 18px 14px;
   border: 4px solid #8a5a2b;
   border-radius: 6px 6px 28px 28px;
-  background: repeating-linear-gradient(
-    90deg,
-    #d9a566 0,
-    #d9a566 14px,
-    #c8934f 14px,
-    #c8934f 18px
-  );
+  background: repeating-linear-gradient(90deg, #d9a566 0, #d9a566 14px, #c8934f 14px, #c8934f 18px);
+}
+
+.basket[data-container='bag'] .basketHandle {
+  width: 40%;
+  height: 26px;
+  border-color: #a77b4b;
+  border-width: 5px;
+}
+
+.basket[data-container='bag'] .basketBody {
+  border-color: #a77b4b;
+  border-radius: 4px 4px 10px 10px;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.08) 0 10px, transparent 10px),
+    #d8b98c;
+}
+
+.basket[data-container='tray'] .basketHandle {
+  height: 12px;
+  border: 0;
+}
+
+.basket[data-container='tray'] .basketBody {
+  border-color: #5f7d8c;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at 50% 35%, #f4f8fa, #c6d5dc);
 }
 
 .basketSlot {
@@ -179,14 +362,35 @@
   width: 52px;
   height: 52px;
   place-items: center;
-  border: 2px dashed rgba(255, 255, 255, 0.7);
+  border: 2px dashed rgba(255, 255, 255, 0.8);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.25);
   font-size: 1.9rem;
 }
 
-.basketReady .basketBody {
-  box-shadow: 0 0 0 4px rgba(58, 138, 74, 0.5);
+.basket[data-container='tray'] .basketSlot {
+  border-color: rgba(95, 125, 140, 0.45);
+}
+
+.basketSlotFilled {
+  border-style: solid;
+  animation: slotPop 0.35s ease-out both;
+}
+
+@keyframes slotPop {
+  0% {
+    transform: translateY(-24px) scale(0.6);
+  }
+  70% {
+    transform: translateY(3px) scale(1.12);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.basketFull .basketBody {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
 .orderList {
@@ -213,27 +417,38 @@
 }
 
 .orderDone {
-  border-color: #1d704b;
-  background: #e4f3ea;
-  color: #1d704b;
+  border-color: var(--accent-dark);
+  background: var(--soft);
+  color: var(--accent-dark);
 }
+
+/* The shelf. */
 
 .toolPanel {
   display: grid;
   align-content: center;
   gap: 12px;
   padding: 16px;
-  border: 1px solid rgba(67, 91, 89, 0.28);
-  border-radius: 12px;
-  background: rgba(255, 254, 250, 0.8);
+  border: 1px solid var(--panel-edge);
+  border-radius: 16px;
+  background: var(--panel-bg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(4px);
 }
 
 .panelTitle {
   margin: 0;
-  color: #3d6b45;
+  color: var(--accent-dark);
   font-size: 0.86rem;
   font-weight: 900;
   text-transform: uppercase;
+}
+
+.panelHint {
+  margin: -6px 0 0;
+  color: #5a7571;
+  font-size: 0.75rem;
+  font-weight: 700;
 }
 
 .shelfGrid {
@@ -251,26 +466,62 @@
   justify-content: center;
   gap: 2px;
   padding: 6px 2px;
-  border: 1px solid #a7b9b1;
-  border-radius: 8px;
-  background: #fffefa;
+  border: 2px solid var(--item-edge);
+  border-radius: 12px;
+  background: var(--item-bg);
+  box-shadow: 0 4px 0 var(--item-shadow);
   color: #304745;
   font: inherit;
   font-weight: 800;
-  cursor: grab;
+  cursor: pointer;
   touch-action: manipulation;
+  transition: transform 0.1s ease;
 }
 
-.shelfItemSelected {
-  border-color: #2b7a3d;
-  background: #e8f5e9;
-  box-shadow: 0 0 0 2px rgba(43, 122, 61, 0.2);
+.shelfItem:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.shelfItem:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.shelfItem:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* A wrong tap wobbles for a moment. */
+.wrong {
+  border-color: #d06a45;
+  animation: wrongShake 420ms ease-in-out;
+}
+
+@keyframes wrongShake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20%,
+  60% {
+    translate: -5px 0;
+  }
+  40%,
+  80% {
+    translate: 5px 0;
+  }
 }
 
 .shelfEmoji {
-  font-size: 1.9rem;
+  font-size: 2.2rem;
   line-height: 1;
   pointer-events: none;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.18));
+  transition: transform 0.15s ease;
+}
+
+.shelfItem:hover:not(:disabled) .shelfEmoji {
+  transform: scale(1.15) rotate(-6deg);
 }
 
 .shelfLabel {
@@ -301,17 +552,108 @@
 }
 
 .nextButton {
-  border-color: #2b7a3d;
-  background: #2b7a3d;
+  min-height: 48px;
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 4px 0 var(--accent-dark);
   color: #fff;
+  font-size: 0.95rem;
 }
 
 .shelfItem:focus-visible,
-.basket:focus-visible,
+.levelButton:focus-visible,
 .secondaryButton:focus-visible,
 .nextButton:focus-visible {
   outline: 3px solid #a24a24;
   outline-offset: 2px;
+}
+
+/* Level-finished celebration: the level's food rains down. */
+
+.celebration {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fallingFood {
+  position: absolute;
+  top: -50px;
+  line-height: 1;
+  animation-name: foodFall;
+  animation-timing-function: cubic-bezier(0.35, 0.1, 0.6, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes foodFall {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift), 110vh) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+
+.burst {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  translate: -50% -50%;
+  animation: burstIn 3.2s ease-out both;
+}
+
+@keyframes burstIn {
+  0% {
+    transform: scale(0) rotate(-12deg);
+    opacity: 0;
+  }
+  12% {
+    transform: scale(1.18) rotate(3deg);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1) rotate(0);
+  }
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.85) translateY(-20px);
+    opacity: 0;
+  }
+}
+
+.burstText {
+  display: grid;
+  margin: 0;
+  padding: 14px 28px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(#fffdf3, #ffeeb0);
+  box-shadow:
+    0 6px 0 #d9a400,
+    0 14px 30px rgba(0, 0, 0, 0.25);
+  color: #2a5236;
+  font-size: clamp(1.4rem, 6vw, 1.9rem);
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.burstText span {
+  color: #5b7a63;
+  font-size: 0.55em;
+  font-weight: 800;
 }
 
 @media (max-width: 760px) {
@@ -341,9 +683,483 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .customer {
+    font-size: 2.6rem;
+  }
+
+  .instruction {
+    font-size: 1rem;
+  }
+
   .basketSlot {
     width: 44px;
     height: 44px;
     font-size: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .customer,
+  .customerHappy,
+  .basketSlotFilled,
+  .wrong,
+  .burst,
+  .shelfItem,
+  .level:has(.levelButton) {
+    transition: none;
+    animation: none;
+  }
+
+  .fallingFood {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* The scene behind the game: pictures that drift, bob, sway or twinkle. */
+
+.scene {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.decor {
+  position: absolute;
+  line-height: 1;
+  opacity: 0.8;
+  animation-iteration-count: infinite;
+}
+
+/* Across the sky, right to left, starting part-way across. */
+.decor-drift {
+  left: 100% !important;
+  animation-name: decorDrift;
+  animation-timing-function: linear;
+}
+
+@keyframes decorDrift {
+  from {
+    transform: translateX(10vw);
+  }
+  to {
+    transform: translateX(-120vw);
+  }
+}
+
+.decor-bob {
+  animation-name: decorBob;
+  animation-direction: alternate;
+  animation-timing-function: ease-in-out;
+}
+
+@keyframes decorBob {
+  to {
+    transform: translateY(-12px);
+  }
+}
+
+.decor-sway {
+  transform-origin: 50% 100%;
+  animation-name: decorSway;
+  animation-direction: alternate;
+  animation-timing-function: ease-in-out;
+}
+
+@keyframes decorSway {
+  from {
+    transform: rotate(-8deg);
+  }
+  to {
+    transform: rotate(8deg);
+  }
+}
+
+.decor-twinkle {
+  animation-name: decorTwinkle;
+  animation-direction: alternate;
+  animation-timing-function: ease-in-out;
+}
+
+@keyframes decorTwinkle {
+  from {
+    transform: scale(0.75);
+    opacity: 0.25;
+  }
+  to {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+}
+
+/* Order dots and the coins paid so far. */
+
+.progressRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.coinCount {
+  padding: 3px 10px;
+  border: 2px solid #e0b100;
+  border-radius: 999px;
+  background: #fff4c2;
+  color: #7a5a00;
+  font-size: 0.85rem;
+  font-weight: 900;
+  animation: coinCountPop 0.4s ease-out;
+}
+
+@keyframes coinCountPop {
+  50% {
+    transform: scale(1.25);
+  }
+}
+
+/* The name of the market this order happens at. */
+
+.marketSign {
+  margin: 0;
+  padding: 5px 14px;
+  border: 2px solid var(--accent);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 3px 0 var(--accent-dark);
+  color: var(--accent-dark);
+  font-size: 0.8rem;
+  font-weight: 900;
+  transform-origin: 50% -20px;
+  animation: signSwing 0.9s ease-out both;
+}
+
+@keyframes signSwing {
+  0% {
+    transform: translateY(-16px) rotate(-10deg);
+    opacity: 0;
+  }
+  40% {
+    transform: rotate(6deg);
+    opacity: 1;
+  }
+  70% {
+    transform: rotate(-3deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+/* Lanterns, lotus flowers or flags hung along the stall. */
+
+.garland {
+  position: absolute;
+  top: 18px;
+  right: 8px;
+  left: 8px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.garland span {
+  transform-origin: 50% 0;
+  animation: garlandSwing 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes garlandSwing {
+  from {
+    transform: rotate(-10deg);
+  }
+  to {
+    transform: rotate(10deg);
+  }
+}
+
+.stall:has(.garland) .customerRow {
+  padding-top: 28px;
+}
+
+/* The customer pays: coins jump out of the stall. */
+
+.payment {
+  position: absolute;
+  top: 34px;
+  right: 12px;
+  display: flex;
+  gap: 2px;
+  font-size: 1.3rem;
+}
+
+.payment span {
+  animation: coinUp 1.6s ease-out both;
+}
+
+@keyframes coinUp {
+  0% {
+    transform: translateY(16px) scale(0.4);
+    opacity: 0;
+  }
+  30% {
+    transform: translateY(-14px) scale(1.15);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+
+/* The street cart's wheels. */
+
+.wheels {
+  display: flex;
+  width: min(100%, 460px);
+  box-sizing: border-box;
+  justify-content: space-between;
+  margin-top: -18px;
+  padding: 0 56px;
+}
+
+.wheels span {
+  width: 34px;
+  height: 34px;
+  box-sizing: border-box;
+  border: 6px solid #3b3f46;
+  border-radius: 50%;
+  background: radial-gradient(circle, #c5ccd3 0 5px, #8a939c 5px 7px, #e3e7eb 7px);
+  animation: wheelRoll 0.8s ease-out;
+}
+
+@keyframes wheelRoll {
+  from {
+    transform: translateX(-40px) rotate(-360deg);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* The markets. Morning is the default above; it only adds the sun.   */
+
+.page[data-theme='morning'] .scene::before {
+  position: absolute;
+  top: 70px;
+  right: 6%;
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6b0 0 40%, #ffd23f 41% 62%, rgba(255, 210, 63, 0) 63%);
+  box-shadow: 0 0 60px 20px rgba(255, 214, 80, 0.45);
+  content: '';
+  animation: sunGlow 4s ease-in-out infinite alternate;
+}
+
+@keyframes sunGlow {
+  to {
+    box-shadow: 0 0 80px 34px rgba(255, 214, 80, 0.6);
+    transform: rotate(20deg) scale(1.05);
+  }
+}
+
+/* Floating market: water along the bottom and a stall like a wooden boat. */
+
+.page[data-theme='floating'] {
+  --bg: linear-gradient(180deg, #aee3f5 0%, #dff5f7 45%, #b9e6df 75%, #7fcfc7 100%);
+  --ink: #145e63;
+  --accent: #1f8a8a;
+  --accent-dark: #145e63;
+  --soft: #dff4f2;
+  --item-bg: linear-gradient(180deg, #fffaf0 0 68%, #d9b483 68% 100%);
+  --item-edge: #a77b4b;
+  --item-shadow: #7d5530;
+  --stall-bg: #fff8ec;
+}
+
+.page[data-theme='floating'] .scene::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 110px;
+  background:
+    radial-gradient(ellipse 40px 10px at 50% 0, rgba(255, 255, 255, 0.55) 60%, transparent 62%) 0 14px / 80px 30px repeat-x,
+    linear-gradient(180deg, #5cbcc0, #2f8f9c);
+  content: '';
+  animation: waves 6s linear infinite;
+}
+
+@keyframes waves {
+  to {
+    background-position: 80px 14px, 0 0;
+  }
+}
+
+.page[data-theme='floating'] .stall {
+  border-bottom: 10px solid #8a5a2b;
+  border-radius: 16px 16px 70px 70px;
+  --stripe: #c9a15a;
+  --stripe-2: #ecd59b;
+}
+
+/* Night market: stars, a dark sky and glowing lanterns. */
+
+.page[data-theme='night'] {
+  --bg: linear-gradient(180deg, #0f1433 0%, #241a4d 60%, #3a2350 100%);
+  --ink: #ffe3a8;
+  --accent: #e0812a;
+  --accent-dark: #a4541a;
+  --soft: #fff0dc;
+  --error: #ffb39b;
+  --panel-bg: rgba(42, 33, 84, 0.78);
+  --panel-edge: rgba(255, 200, 120, 0.4);
+  --item-bg: linear-gradient(180deg, #fff9ec, #ffe8c2);
+  --item-edge: #f0a63a;
+  --item-shadow: #a4541a;
+  --stall-bg: #fff6e6;
+}
+
+.page[data-theme='night'] .scene::before {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(1.5px 1.5px at 12% 18%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 32% 8%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 54% 22%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 72% 12%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 88% 30%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 22% 42%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 64% 48%, #fff 99%, transparent),
+    radial-gradient(2px 2px at 94% 58%, #fff 99%, transparent),
+    radial-gradient(1.5px 1.5px at 6% 66%, #fff 99%, transparent);
+  content: '';
+}
+
+.page[data-theme='night'] .stall {
+  --stripe: #b0302a;
+  --stripe-2: #f2c14e;
+  box-shadow: 0 0 30px rgba(255, 170, 60, 0.35);
+}
+
+.page[data-theme='night'] .garland span {
+  filter: drop-shadow(0 0 6px rgba(255, 120, 40, 0.9));
+}
+
+.page[data-theme='night'] .shelfItem:not(:disabled) {
+  box-shadow:
+    0 4px 0 var(--item-shadow),
+    0 0 14px rgba(255, 180, 80, 0.35);
+}
+
+.page[data-theme='night'] .panelTitle,
+.page[data-theme='night'] .panelHint,
+.page[data-theme='night'] .secondaryButton {
+  color: #ffd9a0;
+}
+
+.page[data-theme='night'] .secondaryButton {
+  border-color: rgba(255, 200, 120, 0.5);
+}
+
+/* Hill market: mountains, a woven-pattern awning and basket-weave shelves. */
+
+.page[data-theme='hill'] {
+  --bg: linear-gradient(180deg, #cdeee6 0%, #eef7e9 55%, #e3efd6 100%);
+  --ink: #2f5418;
+  --accent: #4d7d2c;
+  --accent-dark: #2f5418;
+  --soft: #eaf3dc;
+  --item-bg: repeating-linear-gradient(45deg, #fbf3df 0 6px, #f3e4c2 6px 12px);
+  --item-edge: #b48a4a;
+  --item-shadow: #8a6630;
+  --stall-bg: #fffbf0;
+}
+
+.page[data-theme='hill'] .scene::before,
+.page[data-theme='hill'] .scene::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  content: '';
+}
+
+.page[data-theme='hill'] .scene::before {
+  height: 46%;
+  background: #a9cfa0;
+  clip-path: polygon(0 60%, 14% 25%, 26% 50%, 42% 8%, 58% 45%, 72% 20%, 86% 48%, 100% 18%, 100% 100%, 0 100%);
+}
+
+.page[data-theme='hill'] .scene::after {
+  height: 28%;
+  background: #7fb26e;
+  clip-path: polygon(0 40%, 18% 10%, 34% 45%, 52% 15%, 70% 50%, 88% 12%, 100% 35%, 100% 100%, 0 100%);
+}
+
+.page[data-theme='hill'] .awning {
+  height: 22px;
+  background:
+    linear-gradient(135deg, #c0392b 25%, transparent 25%) -11px 0 / 22px 22px,
+    linear-gradient(225deg, #c0392b 25%, transparent 25%) -11px 0 / 22px 22px,
+    linear-gradient(315deg, #1f3a93 25%, transparent 25%) 0 0 / 22px 22px,
+    linear-gradient(45deg, #1f3a93 25%, #f5c542 25%) 0 0 / 22px 22px;
+}
+
+/* Street cart: a road, a big striped umbrella and a metal cart on wheels. */
+
+.page[data-theme='cart'] {
+  --bg: linear-gradient(180deg, #ffd9b3 0%, #fff1e0 50%, #efe6d8 82%, #cfc6b8 100%);
+  --ink: #9c3a17;
+  --accent: #d4572a;
+  --accent-dark: #9c3a17;
+  --soft: #ffe9dc;
+  --item-bg: linear-gradient(180deg, #f7fcff, #dceef7);
+  --item-edge: #8fb3c4;
+  --item-shadow: #6f8f9f;
+  --stall-bg: #fffaf3;
+}
+
+.page[data-theme='cart'] .scene::after {
+  position: absolute;
+  right: 0;
+  bottom: 30px;
+  left: 0;
+  height: 8px;
+  background: repeating-linear-gradient(90deg, #fff 0 40px, transparent 40px 80px);
+  content: '';
+  opacity: 0.8;
+}
+
+.page[data-theme='cart'] .awning {
+  height: 34px;
+  background:
+    radial-gradient(circle at 50% 0, transparent 15px, var(--stall-bg) 16px) 0 100% / 40px 14px repeat-x,
+    repeating-linear-gradient(90deg, var(--stripe) 0 40px, var(--stripe-2) 40px 80px);
+}
+
+.page[data-theme='cart'] .stall {
+  border-bottom: 8px solid #8796a0;
+  border-radius: 16px 16px 6px 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor,
+  .marketSign,
+  .coinCount,
+  .garland span,
+  .payment span,
+  .wheels span,
+  .page[data-theme='morning'] .scene::before,
+  .page[data-theme='floating'] .scene::after {
+    animation: none;
+  }
+
+  .decor-drift {
+    display: none;
   }
 }

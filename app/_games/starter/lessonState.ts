@@ -4,6 +4,7 @@ import { ANIMAL_LEVELS } from './lesson-4/animals';
 import { LEVELS as BODY_LEVELS } from './lesson-5/body';
 import { STAGE_COUNT as NUMBER_STAGES } from './lesson-6/rounds';
 import { COLOR_LEVELS } from './lesson-2/pictures';
+import { MARKET_LEVELS } from '../chiang-mai/lesson-2/market';
 
 export const COLORS = [
   'red', 'blue', 'yellow', 'green', 'orange', 'purple',
@@ -33,6 +34,8 @@ export type LessonStates = {
   'body-parts': { finishedLevels: boolean[] };
   /** Number Magnets: one flag per object (house, rocket, robot, castle). */
   numbers: { finishedLevels: boolean[] };
+  /** Food Market (Chiang Mai 2): one flag per level (Fruit, Veg & Drinks, Big Order). */
+  food: { finishedLevels: boolean[] };
   /**
    * Letter Crane: one flag and one best time per letter group (A–C ... V–Z), plus the
    * builds collected so far. The old five-building shape is still accepted on load.
@@ -54,7 +57,7 @@ export function activeColorsForLevel(level: number): ColorName[] {
 
 export function isStatefulLessonId(value: unknown): value is StatefulLessonId {
   return value === 'color-mixing' || value === 'animals' || value === 'alphabet' ||
-    value === 'body-parts' || value === 'numbers' || value === 'colors';
+    value === 'body-parts' || value === 'numbers' || value === 'colors' || value === 'food';
 }
 
 export function isValidLessonState<K extends StatefulLessonId>(
@@ -81,12 +84,14 @@ export function isValidLessonState<K extends StatefulLessonId>(
       bestMs.every((ms: unknown) => ms === null ||
         (typeof ms === 'number' && Number.isFinite(ms) && ms > 0 && ms < 86_400_000));
   }
-  if (lessonId === 'animals' || lessonId === 'body-parts' || lessonId === 'numbers' || lessonId === 'colors') {
+  if (lessonId === 'animals' || lessonId === 'body-parts' || lessonId === 'numbers' ||
+      lessonId === 'colors' || lessonId === 'food') {
     const levelCount =
       lessonId === 'animals' ? ANIMAL_LEVELS.length
         : lessonId === 'body-parts' ? BODY_LEVELS.length
           : lessonId === 'colors' ? COLOR_LEVELS.length
-            : NUMBER_STAGES;
+            : lessonId === 'food' ? MARKET_LEVELS.length
+              : NUMBER_STAGES;
     return Array.isArray(state.finishedLevels) &&
       state.finishedLevels.length === levelCount &&
       state.finishedLevels.every((flag: unknown) => typeof flag === 'boolean');
@@ -101,8 +106,7 @@ export function isValidLessonState<K extends StatefulLessonId>(
 }
 
 export function isLessonStateComplete(lessonId: StatefulLessonId, state: LessonStates[StatefulLessonId]): boolean {
-  if ((lessonId === 'animals' || lessonId === 'body-parts' || lessonId === 'numbers' || lessonId === 'colors') &&
-      'finishedLevels' in state) {
+  if ('finishedLevels' in state) {
     return state.finishedLevels.every(Boolean);
   }
   if (lessonId === 'alphabet' && 'finishedBuildings' in state) return state.finishedBuildings.every(Boolean);
