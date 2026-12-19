@@ -1,0 +1,649 @@
+.page {
+  box-sizing: border-box;
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  overflow-x: hidden;
+  background: var(--table);
+  color: #202d31;
+  transition: background 0.6s ease;
+
+  /* Teak wood; silk and a woven mat below. */
+  --table:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.05) 0 2px, transparent 2px 90px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0 3px, transparent 3px 11px),
+    linear-gradient(180deg, #b07a4a, #8d5c34);
+  --ink: #fff7e8;
+  --accent: #c9631f;
+  --accent-dark: #8a3e0e;
+}
+
+.page[data-table='silk'] {
+  --table:
+    radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.18), transparent 40%),
+    repeating-linear-gradient(45deg, rgba(255, 215, 120, 0.16) 0 6px, transparent 6px 22px),
+    linear-gradient(160deg, #7c2a6e, #4a1a5c);
+  --accent: #c2407a;
+  --accent-dark: #7c1f4f;
+}
+
+.page[data-table='mat'] {
+  --table:
+    repeating-linear-gradient(90deg, rgba(120, 80, 20, 0.22) 0 10px, transparent 10px 20px),
+    repeating-linear-gradient(0deg, rgba(120, 80, 20, 0.18) 0 10px, transparent 10px 20px),
+    linear-gradient(180deg, #e3c27e, #cfa45c);
+  --ink: #3e2a0a;
+  --accent: #3a8a4a;
+  --accent-dark: #1d5a2b;
+}
+
+.headerTitle {
+  min-width: 0;
+  margin: 0;
+  flex: 1;
+  overflow: hidden;
+  color: #fff;
+  font-size: clamp(1rem, 4.5vw, 1.35rem);
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lessonTag {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.workspace {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 18px 12px max(28px, env(safe-area-inset-bottom));
+}
+
+/* Levels: the current one, finished ones, and buttons to replay any other. */
+
+.levels {
+  display: grid;
+  width: min(100%, 460px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 2px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--accent-dark);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.levelButton {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.level:has(.levelButton) {
+  background: #fff;
+  box-shadow: 0 3px 0 var(--accent);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.level:has(.levelButton):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 var(--accent);
+}
+
+.levelNumber {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  font-size: 0.8rem;
+}
+
+.levelCurrent {
+  border-color: var(--accent);
+  background: #fff;
+}
+
+.levelDone {
+  border-color: #1d704b;
+  background: #e4f3ea;
+  color: #1d704b;
+}
+
+.levelDone .levelNumber {
+  background: #1d704b;
+  color: #fff;
+}
+
+/* Board dots, pairs found and tries. */
+
+.infoRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.boardDots {
+  display: flex;
+  gap: 8px;
+}
+
+.boardDot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.boardDotCurrent {
+  scale: 1.25;
+}
+
+.boardDotDone {
+  background: #fff;
+}
+
+.chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--accent-dark);
+  font-size: 0.85rem;
+  font-weight: 900;
+}
+
+.status {
+  min-height: 1.4rem;
+  max-width: 560px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--accent-dark);
+  font-size: 0.92rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.statusError {
+  color: #b4451f;
+}
+
+.statusOk {
+  color: #1d704b;
+}
+
+/* The board. Columns follow the number of cards, so it fits a phone. */
+
+.board {
+  position: relative;
+  display: grid;
+  width: min(100%, 560px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.12);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.2);
+}
+
+.board[data-count='6'] {
+  width: min(100%, 420px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.board[data-count='10'] {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+/* While the cards are shown at the start, a bar runs out. */
+.peekBar {
+  position: absolute;
+  top: -6px;
+  left: 12px;
+  height: 5px;
+  border-radius: 999px;
+  background: #ffd23f;
+  animation: peekRun var(--peek-ms) linear forwards;
+}
+
+@keyframes peekRun {
+  from {
+    width: calc(100% - 24px);
+  }
+  to {
+    width: 0;
+  }
+}
+
+.card {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  perspective: 800px;
+  touch-action: manipulation;
+  animation: deal 0.45s ease-out both;
+  animation-delay: var(--deal);
+}
+
+@keyframes deal {
+  from {
+    transform: translateY(-30px) rotate(-8deg) scale(0.7);
+    opacity: 0;
+  }
+}
+
+.card:disabled {
+  cursor: default;
+}
+
+.cardInner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.cardOpen .cardInner {
+  transform: rotateY(180deg);
+}
+
+.card:not(.cardOpen):hover .cardInner {
+  transform: translateY(-3px) rotate(-2deg);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 14px;
+  backface-visibility: hidden;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* The backs: Chiang Mai things. */
+
+.back {
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff;
+  background:
+    repeating-conic-gradient(from 0deg, #e8553e 0 15deg, #f6c445 15deg 30deg, #3fa3a0 30deg 45deg);
+}
+
+.backEmoji {
+  display: grid;
+  width: 52%;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  font-size: clamp(1.1rem, 5vw, 1.9rem);
+  line-height: 1;
+}
+
+.board[data-back='elephant'] .back {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.25) 2px, transparent 2.5px) 0 0 / 12px 12px,
+    linear-gradient(160deg, #6c7a89, #4a5866);
+}
+
+.board[data-back='lantern'] .back {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 200, 80, 0.55), transparent 60%),
+    linear-gradient(180deg, #b0302a, #7a1d1a);
+}
+
+.board[data-back='lotus'] .back {
+  background:
+    radial-gradient(circle at 0 0, rgba(255, 255, 255, 0.35) 18%, transparent 19%) 0 0 / 22px 22px,
+    linear-gradient(160deg, #f08bb4, #c2407a);
+}
+
+/* The fronts: picture, word, and for prices a tag; high and low sit high or low. */
+
+.front {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 4px;
+  border: 3px solid #fff;
+  background: linear-gradient(180deg, #fffdf6, #f5ecd9);
+  transform: rotateY(180deg);
+}
+
+.front[data-concept='height'] {
+  background: linear-gradient(180deg, #bfe6ff 0 68%, #8fcf6a 68% 100%);
+}
+
+.front[data-concept='exercise'] {
+  background: linear-gradient(180deg, #fff7d6, #ffe3a8);
+}
+
+.picture {
+  margin: auto 0;
+  font-size: clamp(1.6rem, 8vw, 2.6rem);
+  line-height: 1;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.18));
+}
+
+.placeHigh {
+  margin: 4% 0 auto;
+}
+
+.placeLow {
+  margin: auto 0 2%;
+}
+
+.priceTag {
+  position: absolute;
+  top: 6px;
+  right: -4px;
+  padding: 1px 8px 1px 6px;
+  border-radius: 4px 0 0 4px;
+  background: #2e9a55;
+  color: #fff;
+  font-size: clamp(0.5rem, 2.2vw, 0.68rem);
+  font-weight: 900;
+  rotate: 8deg;
+}
+
+.priceTag[data-side='1'] {
+  background: #c9302c;
+}
+
+.word {
+  display: grid;
+  max-width: 100%;
+  color: #2a2a2a;
+  font-size: clamp(0.62rem, 2.8vw, 0.85rem);
+  font-weight: 900;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.front[data-concept='height'] .word {
+  padding: 0 4px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.word span {
+  color: #5a6b6a;
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+/* A found pair glows and does a little hop; a wrong pair shakes. */
+
+.cardMatched .front {
+  border-color: #5fd38a;
+  box-shadow:
+    0 4px 0 #1d704b,
+    0 0 16px rgba(95, 211, 138, 0.8);
+}
+
+.cardMatched {
+  animation: matchHop 0.5s ease-out;
+}
+
+@keyframes matchHop {
+  40% {
+    transform: translateY(-10px) scale(1.06);
+  }
+}
+
+.cardWrong .front {
+  border-color: #f08a6a;
+  animation: wrongShake 420ms ease-in-out 0.45s;
+}
+
+@keyframes wrongShake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20%,
+  60% {
+    translate: -5px 0;
+  }
+  40%,
+  80% {
+    translate: 5px 0;
+  }
+}
+
+.boardPeeking .card {
+  cursor: default;
+}
+
+/* The pairs found so far. */
+
+.found {
+  display: flex;
+  max-width: 560px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.found li {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1d704b;
+  font-size: 0.8rem;
+  font-weight: 800;
+  animation: foundIn 0.4s ease-out both;
+}
+
+@keyframes foundIn {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+.nextButton {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent);
+  box-shadow: 0 4px 0 var(--accent-dark);
+  color: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.card:focus-visible,
+.levelButton:focus-visible,
+.nextButton:focus-visible {
+  outline: 3px solid #ffd23f;
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Level-finished celebration: the level's pictures rain down.        */
+
+.celebration {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fallingItem {
+  position: absolute;
+  top: -50px;
+  line-height: 1;
+  animation-name: itemFall;
+  animation-timing-function: cubic-bezier(0.35, 0.1, 0.6, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes itemFall {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift), 110vh) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+
+.burst {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  translate: -50% -50%;
+  animation: burstIn 3.2s ease-out both;
+}
+
+@keyframes burstIn {
+  0% {
+    transform: scale(0) rotate(-12deg);
+    opacity: 0;
+  }
+  12% {
+    transform: scale(1.18) rotate(3deg);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1) rotate(0);
+  }
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.85) translateY(-20px);
+    opacity: 0;
+  }
+}
+
+.burstText {
+  display: grid;
+  margin: 0;
+  padding: 14px 28px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(#fffdf3, #ffeeb0);
+  box-shadow:
+    0 6px 0 #d9a400,
+    0 14px 30px rgba(0, 0, 0, 0.25);
+  color: #2a5236;
+  font-size: clamp(1.4rem, 6vw, 1.9rem);
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.burstText span {
+  color: #5b7a63;
+  font-size: 0.55em;
+  font-weight: 800;
+}
+
+@media (max-width: 480px) {
+  .board {
+    gap: 7px;
+    padding: 8px;
+  }
+
+  /* Ten cards in four columns on a phone: the last two sit in the middle. */
+  .board[data-count='10'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .board[data-count='10'] .card:nth-child(9 of .card) {
+    grid-column: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .cardMatched,
+  .cardWrong .front,
+  .found li,
+  .burst,
+  .level:has(.levelButton) {
+    animation: none;
+    transition: none;
+  }
+
+  .cardInner {
+    transition: none;
+  }
+
+  .peekBar {
+    animation: none;
+    display: none;
+  }
+
+  .fallingItem {
+    display: none;
+  }
+}

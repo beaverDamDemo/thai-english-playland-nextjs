@@ -17,7 +17,7 @@ import { questions as futureForms } from './pattaya/lesson-6/Quiz';
 import { pastBeQuestions, presentBeQuestions } from './the-golden-baht-casino/beQuestions';
 import { LETTERS } from './starter/lesson-1/letters';
 import { ALL_QUESTIONS as colorQuestions } from './starter/lesson-2/colorQuestions';
-import { QUESTIONS as descriptiveChallenges } from './chiang-mai/lesson-4/challenges';
+import { OPPOSITES } from './chiang-mai/lesson-4/opposites';
 import { QUESTIONS as pastTenseQuestions } from './pattaya/lesson-2/questions';
 import { VERBS } from './pattaya/lesson-5/verbs';
 import { BEACH, PLACES, SLOTS } from './pattaya/lesson-3/town';
@@ -214,10 +214,17 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   'descriptive-vocabulary': {
     topicType: 'vocabulary',
     level: 2,
-    levelWhy: 'Common adjectives (hot, cheap, high) and two phrasal verbs (cool down, warm up).',
-    focus: 'adjectives (hot, cold, cheap…)',
-    questions: descriptiveChallenges.map(({ prompt, options, answer }) => ({ question: prompt, options, answer })),
-    sources: ['chiang-mai/lesson-4/challenges.ts'],
+    levelWhy: 'Common adjectives (hot, cheap, high) and two phrasal verbs (cool down, warm up), learned as pairs of opposites.',
+    focus: 'opposites: hot / cold, high / low, cheap / expensive, warm up / cool down',
+    words: Object.values(OPPOSITES).flatMap((pair) =>
+      pair.map((side, index) => ({
+        en: side.word,
+        th: side.thai,
+        emoji: side.pictures[0].emoji,
+        note: `opposite: ${pair[1 - index].word}`,
+      })),
+    ),
+    sources: ['chiang-mai/lesson-4/opposites.ts'],
   },
   'telling-time': {
     topicType: 'vocabulary',

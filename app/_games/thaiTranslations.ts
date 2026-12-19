@@ -69,18 +69,6 @@ export const THAI_TRANSLATIONS: Record<string, string> = {
   "Ben married Anna. Anna is Ben's _______.": 'เบนแต่งงานกับแอนนา แอนนาเป็น _______ ของเบน',
   "My mother is my father's _______.": 'แม่ของฉันเป็น _______ ของพ่อฉัน',
 
-  // ── 🐘 Chiang Mai · Descriptive Vocabulary ──
-  'Ice cream is usually _______.': 'ไอศกรีมมักจะ _______',
-  'A mountain is very _______.': 'ภูเขา _______ มาก',
-  'Tea can be very _______ right after you make it.': 'ชาอาจจะ _______ มากทันทีหลังจากชงเสร็จ',
-  'If the room is too warm, open the window to _______.': 'ถ้าห้องอุ่นเกินไป ให้เปิดหน้าต่างเพื่อ _______',
-  'This T-shirt is only 100 baht. It is _______.': 'เสื้อยืดตัวนี้ราคาแค่ 100 บาท มัน _______',
-  'After running, I need some water to _______.': 'หลังจากวิ่ง ฉันต้องดื่มน้ำเพื่อ _______',
-  'In the morning, I stretch first to _______ my body.': 'ตอนเช้า ฉันยืดเส้นก่อนเพื่อ _______ ร่างกาย',
-  'The phone costs 30,000 baht. It is _______.': 'โทรศัพท์เครื่องนี้ราคา 30,000 บาท มัน _______',
-  'The airplane is flying very _______ in the sky.': 'เครื่องบินกำลังบิน _______ มากบนท้องฟ้า',
-  'At night on the beach, the wind feels _______.': 'ตอนกลางคืนที่ชายหาด ลมรู้สึก _______',
-
   // ── 🐘 Chiang Mai · Telling Time ──
   '7 AM is _______ on the 24-hour clock.': '7 AM ในระบบ 24 ชั่วโมงคือ _______',
   '7 PM is _______ on the 24-hour clock.': '7 PM ในระบบ 24 ชั่วโมงคือ _______',

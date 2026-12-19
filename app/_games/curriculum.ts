@@ -177,7 +177,7 @@ export const curriculumZones: CurriculumZone[] = [
       { id: 'color-mixing', number: 1, title: 'Color Mixing', activity: 'Color merge', icon: '🌷', description: 'Match each color word to its tile and grow a colorful garden.', status: 'done', href: '/zones/chiang-mai/lesson-1' },
       { id: 'food', number: 2, title: 'Food', activity: 'Food market', icon: '🛒', description: 'Drag the food you hear from the shelf into your basket.', status: 'done', href: '/zones/chiang-mai/lesson-2' },
       { id: 'clothing', number: 3, title: 'Clothing', activity: 'Dress-up', icon: '👕', description: 'Dress up your buddy with the clothes you are asked for.', status: 'done', href: '/zones/chiang-mai/lesson-3' },
-      { id: 'descriptive-vocabulary', number: 4, title: 'Descriptive Vocabulary', activity: 'Match-3', icon: '💎', description: 'Swap tiles to make matches, then answer to keep the combo.', status: 'done', href: '/zones/chiang-mai/lesson-4' },
+      { id: 'descriptive-vocabulary', number: 4, title: 'Descriptive Vocabulary', activity: 'Memory', icon: '🃏', description: 'Flip the cards and find the opposites: hot and cold, high and low.', status: 'done', href: '/zones/chiang-mai/lesson-4' },
       { id: 'weather', number: 5, title: 'Weather', activity: 'No game', icon: '🌦️', description: 'Game coming soon.', status: 'blank' },
       { id: 'family-members', number: 6, title: 'Family Members', activity: 'Quiz', icon: '🧭', description: 'Name each family member to earn moves through a maze.', status: 'done', href: '/zones/chiang-mai/lesson-6' },
     ],
