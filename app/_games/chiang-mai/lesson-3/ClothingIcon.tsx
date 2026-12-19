@@ -1,6 +1,10 @@
+import { useId } from 'react';
 import type { ClothingKind } from './clothes';
 
 const OUTLINE = '#3f4448';
+
+export const CLOTHING_PATTERNS = ['plain', 'stripes', 'dots'] as const;
+export type ClothingPattern = (typeof CLOTHING_PATTERNS)[number];
 
 const SHAPES: Record<ClothingKind, string[]> = {
   hat: [
@@ -17,15 +21,23 @@ const SHAPES: Record<ClothingKind, string[]> = {
   ],
 };
 
+/**
+ * One piece of clothing. The pattern is only for looks: the color is what the
+ * child listens for, so stripes and dots are a soft white over it.
+ */
 export default function ClothingIcon({
   kind,
   color,
+  pattern = 'plain',
   className,
 }: {
   kind: ClothingKind;
   color: string;
+  pattern?: ClothingPattern;
   className?: string;
 }) {
+  const patternId = `cloth-${useId().replace(/:/g, '')}`;
+  const overlay = pattern === 'plain' ? null : `url(#${patternId})`;
   return (
     <svg
       className={className}
@@ -33,15 +45,24 @@ export default function ClothingIcon({
       aria-hidden="true"
       preserveAspectRatio="xMidYMid meet"
     >
+      {overlay && (
+        <defs>
+          {pattern === 'stripes' ? (
+            <pattern id={patternId} width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+              <rect width="5" height="12" fill="rgba(255,255,255,0.45)" />
+            </pattern>
+          ) : (
+            <pattern id={patternId} width="14" height="14" patternUnits="userSpaceOnUse">
+              <circle cx="7" cy="7" r="2.8" fill="rgba(255,255,255,0.6)" />
+            </pattern>
+          )}
+        </defs>
+      )}
       {SHAPES[kind].map((path) => (
-        <path
-          key={path}
-          d={path}
-          fill={color}
-          stroke={OUTLINE}
-          strokeWidth="3"
-          strokeLinejoin="round"
-        />
+        <g key={path}>
+          <path d={path} fill={color} stroke={OUTLINE} strokeWidth="3" strokeLinejoin="round" />
+          {overlay && <path d={path} fill={overlay} />}
+        </g>
       ))}
       {kind === 'hat' && (
         <circle cx="50" cy="24" r="7" fill={color} stroke={OUTLINE} strokeWidth="3" />
