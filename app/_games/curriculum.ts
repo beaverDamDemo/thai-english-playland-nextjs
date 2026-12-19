@@ -179,7 +179,7 @@ export const curriculumZones: CurriculumZone[] = [
       { id: 'clothing', number: 3, title: 'Clothing', activity: 'Dress-up', icon: '👕', description: 'Dress up your buddy with the clothes you are asked for.', status: 'done', href: '/zones/chiang-mai/lesson-3' },
       { id: 'descriptive-vocabulary', number: 4, title: 'Descriptive Vocabulary', activity: 'Memory', icon: '🃏', description: 'Flip the cards and find the opposites: hot and cold, high and low.', status: 'done', href: '/zones/chiang-mai/lesson-4' },
       { id: 'weather', number: 5, title: 'Weather', activity: 'Catch', icon: '🌦️', description: 'Move the basket and catch only the weather you are asked for.', status: 'done', href: '/zones/chiang-mai/lesson-5' },
-      { id: 'family-members', number: 6, title: 'Family Members', activity: 'Quiz', icon: '🧭', description: 'Name each family member to earn moves through a maze.', status: 'done', href: '/zones/chiang-mai/lesson-6' },
+      { id: 'family-members', number: 6, title: 'Family Members', activity: 'Family Tree', icon: '🌳', description: 'Build a family tree, then find who is who: grandmother, aunt, cousin.', status: 'done', href: '/zones/chiang-mai/lesson-6' },
     ],
   },
   {

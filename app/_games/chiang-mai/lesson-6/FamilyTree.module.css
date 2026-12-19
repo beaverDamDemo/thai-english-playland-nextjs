@@ -1,0 +1,781 @@
+.page {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  overflow-x: hidden;
+  background: var(--sky);
+  color: #202d31;
+  transition: background 0.6s ease;
+
+  /* Grandma's Garden; the other scenes below. */
+  --sky: linear-gradient(180deg, #bfe7ff 0%, #e6f7ff 55%, #b9e39b 55%, #8fcf6a 100%);
+  --leaves: radial-gradient(ellipse at 50% 45%, #9ad97a 0 55%, #6fbf55 56% 70%, transparent 71%);
+  --branch: #7a4f2a;
+  --accent: #3a8a4a;
+  --accent-dark: #1d5a2b;
+  --banner: #fffdf3;
+}
+
+.page[data-scene='songkran'] {
+  --sky: linear-gradient(180deg, #8fd8ff 0%, #d9f3ff 60%, #ffe39a 60%, #ffd06a 100%);
+  --leaves: radial-gradient(ellipse at 50% 45%, #a5e3c8 0 55%, #5fc3a3 56% 70%, transparent 71%);
+  --accent: #1f86c9;
+  --accent-dark: #0f5689;
+}
+
+.page[data-scene='yipeng'] {
+  --sky:
+    radial-gradient(circle at 80% 12%, #fff6c8 0 3%, transparent 3.5%),
+    linear-gradient(180deg, #1d2457 0%, #3b2f6e 60%, #2a2147 100%);
+  --leaves: radial-gradient(ellipse at 50% 45%, #3f7a55 0 55%, #2b5a3e 56% 70%, transparent 71%);
+  --branch: #e8b25a;
+  --accent: #d3542b;
+  --accent-dark: #8a2e12;
+  --banner: #fff4dc;
+}
+
+.page[data-scene='farm'] {
+  --sky: linear-gradient(180deg, #ffe0a8 0%, #fff3d6 55%, #e5c35a 55%, #c9a23a 100%);
+  --leaves: radial-gradient(ellipse at 50% 45%, #b5d46a 0 55%, #8cb04a 56% 70%, transparent 71%);
+  --accent: #b8691f;
+  --accent-dark: #7a3f0a;
+}
+
+/* Pictures of the place, behind everything. */
+.scene {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.decor {
+  position: absolute;
+  line-height: 1;
+  opacity: 0.75;
+  animation: bob 4s ease-in-out infinite alternate;
+}
+
+@keyframes bob {
+  to {
+    transform: translateY(-12px) rotate(6deg);
+  }
+}
+
+.page[data-scene='yipeng'] .decor {
+  animation: rise 6s ease-in-out infinite alternate;
+}
+
+@keyframes rise {
+  to {
+    transform: translateY(-26px);
+    opacity: 1;
+  }
+}
+
+.headerTitle {
+  min-width: 0;
+  margin: 0;
+  flex: 1;
+  overflow: hidden;
+  color: #fff;
+  font-size: clamp(1rem, 4.5vw, 1.35rem);
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lessonTag {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.workspace {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 18px 12px max(28px, env(safe-area-inset-bottom));
+}
+
+/* Levels: the current one, finished ones, and buttons to replay any other. */
+
+.levels {
+  display: grid;
+  width: min(100%, 460px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 2px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--accent-dark);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.levelButton {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.level:has(.levelButton) {
+  background: #fff;
+  box-shadow: 0 3px 0 var(--accent);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.level:has(.levelButton):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 var(--accent);
+}
+
+.levelNumber {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  font-size: 0.8rem;
+}
+
+.levelCurrent {
+  border-color: var(--accent);
+  background: #fff;
+}
+
+.levelDone {
+  border-color: #1d704b;
+  background: #e4f3ea;
+  color: #1d704b;
+}
+
+.levelDone .levelNumber {
+  background: #1d704b;
+  color: #fff;
+}
+
+/* Scene sign, family dots and the count. */
+
+.infoRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.sign {
+  padding: 4px 12px;
+  border: 2px solid #fff;
+  border-radius: 8px;
+  background: var(--accent);
+  box-shadow: 0 3px 0 var(--accent-dark);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 900;
+  animation: signSwing 0.6s ease-out;
+  transform-origin: 50% 0;
+}
+
+@keyframes signSwing {
+  0% {
+    transform: rotate(-10deg) scale(0.8);
+    opacity: 0;
+  }
+  60% {
+    transform: rotate(4deg);
+  }
+}
+
+.familyDots {
+  display: flex;
+  gap: 8px;
+}
+
+.familyDot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: #fff;
+}
+
+.familyDotCurrent {
+  scale: 1.25;
+}
+
+.familyDotDone {
+  background: var(--accent);
+}
+
+.chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--accent-dark);
+  font-size: 0.85rem;
+  font-weight: 900;
+}
+
+.status {
+  min-height: 1.4rem;
+  max-width: 560px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--accent-dark);
+  font-size: 0.92rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.statusError {
+  color: #b4451f;
+}
+
+.statusOk {
+  color: #1d704b;
+}
+
+/* What to do now: always on screen, so the game works without sound. */
+
+.banner {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  width: min(100%, 520px);
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 52px;
+  border: 3px solid #fff;
+  border-radius: 18px;
+  background: var(--banner);
+  box-shadow: 0 5px 0 var(--accent);
+  text-align: center;
+  animation: bannerIn 0.35s ease-out;
+}
+
+@keyframes bannerIn {
+  from {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}
+
+.bannerSmall {
+  color: #5a6b6a;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.bannerBig {
+  color: var(--accent-dark);
+  font-size: clamp(1.2rem, 5.5vw, 1.7rem);
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.bannerThai {
+  color: #3d4f4c;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.sayButton {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+  translate: 0 -50%;
+}
+
+/* The tree: a big crown of leaves, a trunk, branches between people. */
+
+.tree {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, 520px);
+  aspect-ratio: 1 / 1.02;
+  border: 3px solid #fff;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.tree[data-tree='home'] {
+  aspect-ratio: 1 / 0.82;
+}
+
+.tree::before {
+  content: '';
+  position: absolute;
+  inset: -8% -12% 10%;
+  background: var(--leaves);
+  opacity: 0.55;
+}
+
+.trunk {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 16%;
+  height: 26%;
+  border-radius: 40% 40% 0 0;
+  background: linear-gradient(90deg, #6b4423, #8a5a30, #6b4423);
+  opacity: 0.45;
+  translate: -50% 0;
+}
+
+.treeDropping {
+  outline: 4px dashed var(--accent);
+  outline-offset: -8px;
+}
+
+.lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.branch,
+.marriage {
+  fill: none;
+  stroke: var(--branch);
+  stroke-linecap: round;
+  stroke-width: 4;
+}
+
+.marriage {
+  stroke: #e0566b;
+  stroke-dasharray: 2 7;
+}
+
+.heart {
+  position: absolute;
+  font-size: 0.9rem;
+  line-height: 1;
+  translate: -50% -50%;
+}
+
+.person {
+  position: absolute;
+  display: flex;
+  width: clamp(54px, 17%, 84px);
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  translate: -50% -38%;
+  --size: clamp(46px, 13vw, 66px);
+}
+
+button.person {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.face {
+  display: grid;
+  width: var(--size);
+  height: var(--size);
+  box-sizing: border-box;
+  place-items: center;
+  border: 4px solid var(--frame);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+  font-size: calc(var(--size) * 0.56);
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+button.person:hover .face {
+  transform: translateY(-3px) scale(1.05);
+}
+
+.personEmpty .face {
+  border: 3px dashed rgba(60, 60, 60, 0.35);
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: none;
+}
+
+.personTarget .face {
+  border: 4px dashed var(--accent);
+  background: #fff8d6;
+  color: var(--accent-dark);
+  font-weight: 900;
+  animation: targetPulse 1s ease-in-out infinite alternate;
+}
+
+@keyframes targetPulse {
+  to {
+    transform: scale(1.1);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+}
+
+.personMe .face {
+  border-width: 5px;
+  box-shadow:
+    0 3px 0 rgba(0, 0, 0, 0.2),
+    0 0 12px rgba(255, 210, 63, 0.9);
+}
+
+.personPop .face {
+  animation: pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.3) rotate(-15deg);
+  }
+}
+
+.personWrong .face {
+  animation: wrongShake 420ms ease-in-out;
+}
+
+.tag {
+  display: grid;
+  max-width: 120%;
+  margin-top: 3px;
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #2a2a2a;
+  font-size: clamp(0.58rem, 2.5vw, 0.78rem);
+  font-weight: 900;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+  animation: foundIn 0.35s ease-out both;
+}
+
+.tag span {
+  color: #5a6b6a;
+  font-size: 0.85em;
+  font-weight: 700;
+}
+
+@keyframes foundIn {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+
+/* The finished tree: a camera flash and everybody hops. */
+
+.treeDone .face {
+  animation: hop 0.6s ease-out both;
+  animation-delay: var(--hop);
+}
+
+@keyframes hop {
+  40% {
+    transform: translateY(-12px) scale(1.08);
+  }
+}
+
+.flash {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  pointer-events: none;
+  animation: flash 0.7s ease-out forwards;
+}
+
+@keyframes flash {
+  from {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* The tray of people to put in the tree. */
+
+.tray {
+  display: flex;
+  max-width: 520px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.card {
+  display: grid;
+  width: 70px;
+  height: 70px;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 0;
+  border: 4px solid var(--frame);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  animation: deal 0.4s ease-out both;
+}
+
+@keyframes deal {
+  from {
+    transform: translateY(20px) scale(0.6);
+    opacity: 0;
+  }
+}
+
+.card:hover {
+  translate: 0 -3px;
+}
+
+.cardFace {
+  font-size: 2.3rem;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.cardDragging {
+  position: relative;
+  z-index: 20;
+  cursor: grabbing;
+  box-shadow: 0 12px 22px rgba(0, 0, 0, 0.3);
+  animation: none;
+}
+
+.cardWrong {
+  animation: wrongShake 420ms ease-in-out;
+  border-color: #f08a6a;
+}
+
+@keyframes wrongShake {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20%,
+  60% {
+    translate: -6px 0;
+  }
+  40%,
+  80% {
+    translate: 6px 0;
+  }
+}
+
+.nextButton {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent);
+  box-shadow: 0 4px 0 var(--accent-dark);
+  color: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.card:focus-visible,
+button.person:focus-visible,
+.sayButton:focus-visible,
+.levelButton:focus-visible,
+.nextButton:focus-visible {
+  outline: 3px solid #ffd23f;
+  outline-offset: 2px;
+}
+
+.page[data-scene='yipeng'] .levelNumber {
+  color: inherit;
+}
+
+/* ------------------------------------------------------------------ */
+/* Level-finished celebration: the level's pictures rain down.        */
+
+.celebration {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fallingItem {
+  position: absolute;
+  top: -50px;
+  line-height: 1;
+  animation-name: itemFall;
+  animation-timing-function: cubic-bezier(0.35, 0.1, 0.6, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes itemFall {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift), 110vh) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+
+.burst {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  translate: -50% -50%;
+  animation: burstIn 3.2s ease-out both;
+}
+
+@keyframes burstIn {
+  0% {
+    transform: scale(0) rotate(-12deg);
+    opacity: 0;
+  }
+  12% {
+    transform: scale(1.18) rotate(3deg);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1) rotate(0);
+  }
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.85) translateY(-20px);
+    opacity: 0;
+  }
+}
+
+.burstText {
+  display: grid;
+  margin: 0;
+  padding: 14px 28px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(#fffdf3, #ffeeb0);
+  box-shadow:
+    0 6px 0 #d9a400,
+    0 14px 30px rgba(0, 0, 0, 0.25);
+  color: #2a5236;
+  font-size: clamp(1.4rem, 6vw, 1.9rem);
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.burstText span {
+  color: #5b7a63;
+  font-size: 0.55em;
+  font-weight: 800;
+}
+
+@media (max-width: 480px) {
+  .workspace {
+    gap: 10px;
+    padding-top: 12px;
+  }
+
+  .banner {
+    padding: 8px 46px 8px 12px;
+  }
+
+  .card {
+    width: 62px;
+    height: 62px;
+  }
+
+  .cardFace {
+    font-size: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decor,
+  .sign,
+  .banner,
+  .personTarget .face,
+  .personPop .face,
+  .personWrong .face,
+  .treeDone .face,
+  .tag,
+  .card,
+  .cardWrong,
+  .burst,
+  .flash {
+    animation: none;
+  }
+
+  .fallingItem {
+    display: none;
+  }
+}

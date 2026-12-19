@@ -3,7 +3,6 @@
 // When you add a lesson, add one entry here (lesson id -> its content).
 
 import { questions as tellingTime } from './pattaya/lesson-1/Quiz';
-import { questions as familyMembers } from './chiang-mai/lesson-6/Quiz';
 import { questions as questionWords } from './pattaya/lesson-4/Quiz';
 import { questions as pronouns } from './phuket/lesson-2/Quiz';
 import { questions as heSheHisHer } from './phuket/lesson-4/Quiz';
@@ -19,6 +18,7 @@ import { LETTERS } from './starter/lesson-1/letters';
 import { ALL_QUESTIONS as colorQuestions } from './starter/lesson-2/colorQuestions';
 import { OPPOSITES } from './chiang-mai/lesson-4/opposites';
 import { WEATHER } from './chiang-mai/lesson-5/weather';
+import { MEMBERS } from './chiang-mai/lesson-6/family';
 import { QUESTIONS as pastTenseQuestions } from './pattaya/lesson-2/questions';
 import { VERBS } from './pattaya/lesson-5/verbs';
 import { BEACH, PLACES, SLOTS } from './pattaya/lesson-3/town';
@@ -207,10 +207,15 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   'family-members': {
     topicType: 'vocabulary',
     level: 3,
-    levelWhy: "Family words described through others: my mother's sister → aunt (possessive 's).",
-    focus: 'family words',
-    questions: fromQuiz(familyMembers),
-    sources: ['chiang-mai/lesson-6/Quiz.tsx'],
+    levelWhy: "Family words, then described through others: my mother's sister → aunt (possessive 's).",
+    focus: "mother, father, brother, sister, grandmother, grandfather, aunt, uncle, cousin; Who is my mother's sister?",
+    words: Object.values(MEMBERS).map((member) => ({
+      en: member.word,
+      th: member.thai,
+      emoji: member.emoji,
+      note: member.note,
+    })),
+    sources: ['chiang-mai/lesson-6/family.ts'],
   },
   'descriptive-vocabulary': {
     topicType: 'vocabulary',

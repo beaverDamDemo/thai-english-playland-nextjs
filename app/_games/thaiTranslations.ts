@@ -47,28 +47,6 @@ export const THAI_TRANSLATIONS: Record<string, string> = {
   'What color is a frog? 🐸': 'กบมีสีอะไร 🐸',
   'What color are your teeth?': 'ฟันของเรามีสีอะไร',
 
-  // ── 🐘 Chiang Mai · Family Members ──
-  "My mother's mother is my _______.": 'แม่ของแม่ฉันคือ _______ ของฉัน',
-  "My father's father is my _______.": 'พ่อของพ่อฉันคือ _______ ของฉัน',
-  "My father's mother is my _______.": 'แม่ของพ่อฉันคือ _______ ของฉัน',
-  "My mother's sister is my _______.": 'พี่สาวหรือน้องสาวของแม่ฉันคือ _______ ของฉัน',
-  "My father's brother is my _______.": 'พี่ชายหรือน้องชายของพ่อฉันคือ _______ ของฉัน',
-  'My grandfather has two sons: my father and my _______.': 'คุณปู่ของฉันมีลูกชายสองคน คือพ่อของฉันและ _______ ของฉัน',
-  "My cousin's mother is my _______.": 'แม่ของลูกพี่ลูกน้องฉันคือ _______ ของฉัน',
-  "My aunt's son is my _______.": 'ลูกชายของป้าฉันคือ _______ ของฉัน',
-  "My uncle's daughter is my _______.": 'ลูกสาวของลุงฉันคือ _______ ของฉัน',
-  "Tom's parents have a daughter too. She is Tom's _______.": 'พ่อแม่ของทอมมีลูกสาวด้วย เธอเป็น _______ ของทอม',
-  "Mai's parents have a son too. He is Mai's _______.": 'พ่อแม่ของใหม่มีลูกชายด้วย เขาเป็น _______ ของใหม่',
-  'My mother and my father are my _______.': 'แม่และพ่อของฉันคือ _______ ของฉัน',
-  'My brothers and sisters are my _______.': 'พี่ชาย น้องชาย พี่สาว และน้องสาวของฉันคือ _______ ของฉัน',
-  'My grandmother and grandfather are my _______.': 'คุณย่าและคุณปู่ของฉันคือ _______ ของฉัน',
-  '"Do you have any brothers or sisters?" "No, I don\'t have any _______."': '"คุณมีพี่น้องผู้ชายหรือผู้หญิงไหม" "ไม่มี ฉันไม่มี _______ เลย"',
-  'Mr. Somchai has a baby boy. The boy is his _______.': 'คุณสมชายมีลูกเป็นเด็กผู้ชายตัวเล็ก ๆ เด็กคนนั้นเป็น _______ ของเขา',
-  'Mrs. Nok has a little girl. The girl is her _______.': 'คุณนกมีลูกเป็นเด็กผู้หญิงตัวเล็ก ๆ เด็กคนนั้นเป็น _______ ของเธอ',
-  "Anna married Ben. Ben is Anna's _______.": 'แอนนาแต่งงานกับเบน เบนเป็น _______ ของแอนนา',
-  "Ben married Anna. Anna is Ben's _______.": 'เบนแต่งงานกับแอนนา แอนนาเป็น _______ ของเบน',
-  "My mother is my father's _______.": 'แม่ของฉันเป็น _______ ของพ่อฉัน',
-
   // ── 🐘 Chiang Mai · Telling Time ──
   '7 AM is _______ on the 24-hour clock.': '7 AM ในระบบ 24 ชั่วโมงคือ _______',
   '7 PM is _______ on the 24-hour clock.': '7 PM ในระบบ 24 ชั่วโมงคือ _______',
