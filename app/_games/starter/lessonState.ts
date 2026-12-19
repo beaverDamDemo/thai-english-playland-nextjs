@@ -7,6 +7,7 @@ import { COLOR_LEVELS } from './lesson-2/pictures';
 import { MARKET_LEVELS } from '../chiang-mai/lesson-2/market';
 import { LEVELS as CLOTHES_LEVELS } from '../chiang-mai/lesson-3/clothes';
 import { LEVELS as OPPOSITE_LEVELS } from '../chiang-mai/lesson-4/opposites';
+import { LEVELS as WEATHER_LEVELS } from '../chiang-mai/lesson-5/weather';
 
 export const COLORS = [
   'red', 'blue', 'yellow', 'green', 'orange', 'purple',
@@ -42,6 +43,8 @@ export type LessonStates = {
   clothing: { finishedLevels: boolean[] };
   /** Opposites Memory (Chiang Mai 4): one flag per level (Hot & High, Prices, All Opposites). */
   'descriptive-vocabulary': { finishedLevels: boolean[] };
+  /** Catch the Weather (Chiang Mai 5): one flag per level (Look, Read, Weather Report). */
+  weather: { finishedLevels: boolean[] };
   /**
    * Letter Crane: one flag and one best time per letter group (A–C ... V–Z), plus the
    * builds collected so far. The old five-building shape is still accepted on load.
@@ -64,7 +67,7 @@ export function activeColorsForLevel(level: number): ColorName[] {
 export function isStatefulLessonId(value: unknown): value is StatefulLessonId {
   return value === 'color-mixing' || value === 'animals' || value === 'alphabet' ||
     value === 'body-parts' || value === 'numbers' || value === 'colors' || value === 'food' ||
-    value === 'clothing' || value === 'descriptive-vocabulary';
+    value === 'clothing' || value === 'descriptive-vocabulary' || value === 'weather';
 }
 
 export function isValidLessonState<K extends StatefulLessonId>(
@@ -93,7 +96,7 @@ export function isValidLessonState<K extends StatefulLessonId>(
   }
   if (lessonId === 'animals' || lessonId === 'body-parts' || lessonId === 'numbers' ||
       lessonId === 'colors' || lessonId === 'food' || lessonId === 'clothing' ||
-      lessonId === 'descriptive-vocabulary') {
+      lessonId === 'descriptive-vocabulary' || lessonId === 'weather') {
     const levelCount =
       lessonId === 'animals' ? ANIMAL_LEVELS.length
         : lessonId === 'body-parts' ? BODY_LEVELS.length
@@ -101,7 +104,8 @@ export function isValidLessonState<K extends StatefulLessonId>(
             : lessonId === 'food' ? MARKET_LEVELS.length
               : lessonId === 'clothing' ? CLOTHES_LEVELS.length
                 : lessonId === 'descriptive-vocabulary' ? OPPOSITE_LEVELS.length
-                  : NUMBER_STAGES;
+                  : lessonId === 'weather' ? WEATHER_LEVELS.length
+                    : NUMBER_STAGES;
     return Array.isArray(state.finishedLevels) &&
       state.finishedLevels.length === levelCount &&
       state.finishedLevels.every((flag: unknown) => typeof flag === 'boolean');

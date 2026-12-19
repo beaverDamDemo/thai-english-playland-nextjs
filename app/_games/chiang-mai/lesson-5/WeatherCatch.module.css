@@ -1,0 +1,848 @@
+.page {
+  box-sizing: border-box;
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  overflow-x: hidden;
+  background: linear-gradient(180deg, #e6f3fb, #f4f7ee);
+  color: #202d31;
+}
+
+.headerTitle {
+  min-width: 0;
+  margin: 0;
+  flex: 1;
+  overflow: hidden;
+  color: #fff;
+  font-size: clamp(1rem, 4.5vw, 1.35rem);
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lessonTag {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.workspace {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 16px 10px max(28px, env(safe-area-inset-bottom));
+}
+
+/* Levels: the current one, finished ones, and buttons to replay any other. */
+
+.levels {
+  display: grid;
+  width: min(100%, 460px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 2px;
+  border: 2px solid rgba(47, 116, 201, 0.35);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.8);
+  color: #1f4f8a;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.levelButton {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.level:has(.levelButton) {
+  background: #fff;
+  box-shadow: 0 3px 0 #2f74c9;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.level:has(.levelButton):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 #2f74c9;
+}
+
+.levelNumber {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(47, 116, 201, 0.18);
+  font-size: 0.8rem;
+}
+
+.levelCurrent {
+  border-color: #2f74c9;
+  background: #fff;
+}
+
+.levelDone {
+  border-color: #1d704b;
+  background: #e4f3ea;
+  color: #1d704b;
+}
+
+.levelDone .levelNumber {
+  background: #1d704b;
+  color: #fff;
+}
+
+/* The banner: what to catch, big enough to read with the sound off. */
+
+.banner {
+  display: flex;
+  width: min(100%, 520px);
+  box-sizing: border-box;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 3px solid #2f74c9;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 4px 0 #1f4f8a;
+  animation: bannerIn 0.5s ease-out both;
+}
+
+@keyframes bannerIn {
+  from {
+    transform: translateY(-12px) scale(0.95);
+    opacity: 0;
+  }
+}
+
+.bannerPicture {
+  flex: 0 0 auto;
+  font-size: 2.6rem;
+  line-height: 1;
+  animation: bannerBob 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes bannerBob {
+  to {
+    transform: translateY(-4px) rotate(-6deg);
+  }
+}
+
+.bannerText {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+
+.bannerText strong {
+  color: #1f4f8a;
+  font-size: clamp(1.2rem, 5.5vw, 1.6rem);
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.bannerSub {
+  color: #3b5f86;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.bannerThai {
+  color: #5a6f86;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.hearButton {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border: 2px solid #9bb6d6;
+  border-radius: 50%;
+  background: #eef5fc;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+/* Round dots and the catches so far. */
+
+.infoRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.roundDots {
+  display: flex;
+  gap: 8px;
+}
+
+.roundDot {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #2f74c9;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.roundDotCurrent {
+  scale: 1.25;
+}
+
+.roundDotDone {
+  background: #2f74c9;
+}
+
+.catches {
+  display: flex;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catches li {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 2px dashed #9bb6d6;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 1.1rem;
+}
+
+.catches .catchFilled {
+  border-style: solid;
+  border-color: #2e9a55;
+  background: #e4f3ea;
+  animation: catchPop 0.35s ease-out;
+}
+
+@keyframes catchPop {
+  50% {
+    transform: scale(1.3);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* The sky: where the weather falls. Time of day and place change it. */
+
+.sky {
+  --sky: linear-gradient(180deg, #9fd6ff 0%, #d9f0ff 70%);
+  position: relative;
+  width: min(100%, 520px);
+  height: min(54svh, 480px);
+  min-height: 320px;
+  overflow: hidden;
+  border: 3px solid #fff;
+  border-radius: 20px;
+  background: var(--sky);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  user-select: none;
+  touch-action: none;
+}
+
+.skyPlaying {
+  cursor: grab;
+}
+
+.sky[data-time='noon'] {
+  --sky: linear-gradient(180deg, #5fb6f5 0%, #bfe4ff 70%);
+}
+
+.sky[data-time='sunset'] {
+  --sky: linear-gradient(180deg, #ffb37a 0%, #ffd8a0 45%, #f6c3d8 75%);
+}
+
+.placeName {
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  left: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #3b4f60;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+/* The landscape along the bottom. */
+
+.landscape {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 28%;
+}
+
+.landscape::before,
+.landscape::after {
+  position: absolute;
+  content: '';
+}
+
+/* Doi Suthep: a green hill with a golden chedi on top. */
+.sky[data-place='temple'] .landscape {
+  background: linear-gradient(180deg, #7fb26e, #5c9450);
+  clip-path: polygon(0 55%, 20% 30%, 42% 8%, 58% 8%, 80% 30%, 100% 50%, 100% 100%, 0 100%);
+}
+
+.sky[data-place='temple'] .landscape::before {
+  bottom: 88%;
+  left: 50%;
+  width: 34px;
+  height: 46px;
+  translate: -50% 0;
+  background: linear-gradient(90deg, #d9a400, #ffd23f 45%, #d9a400);
+  clip-path: polygon(50% 0, 62% 45%, 78% 70%, 100% 100%, 0 100%, 22% 70%, 38% 45%);
+}
+
+/* Rice fields: green terraces. */
+.sky[data-place='rice'] .landscape {
+  background:
+    repeating-linear-gradient(170deg, #8fd16a 0 16px, #6fb84f 16px 20px),
+    #7cc45a;
+  clip-path: polygon(0 25%, 30% 15%, 60% 22%, 100% 10%, 100% 100%, 0 100%);
+}
+
+.sky[data-place='rice'] .landscape::before {
+  bottom: 70%;
+  left: 12%;
+  font-size: 22px;
+  content: '🌾🌾';
+}
+
+/* Tha Phae Gate: an old brick wall with its gate. */
+.sky[data-place='gate'] .landscape {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 12px),
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 2px, transparent 2px 24px),
+    #b5603d;
+  clip-path: polygon(
+    0 30%, 6% 30%, 6% 20%, 12% 20%, 12% 30%, 30% 30%, 30% 20%, 36% 20%, 36% 30%,
+    42% 30%, 42% 100%, 58% 100%, 58% 30%, 64% 30%, 64% 20%, 70% 20%, 70% 30%,
+    88% 30%, 88% 20%, 94% 20%, 94% 30%, 100% 30%, 100% 100%, 0 100%
+  );
+}
+
+/* Ping River: water with a long-tail boat. */
+.sky[data-place='river'] .landscape {
+  background:
+    radial-gradient(ellipse 30px 6px at 50% 50%, rgba(255, 255, 255, 0.45) 60%, transparent 62%) 0 30% / 70px 24px repeat-x,
+    linear-gradient(180deg, #5cbcc0, #2f8f9c);
+  clip-path: polygon(0 35%, 100% 35%, 100% 100%, 0 100%);
+}
+
+.sky[data-place='river'] .landscape::before {
+  bottom: 52%;
+  left: 14%;
+  font-size: 26px;
+  content: '🛶';
+  animation: boatBob 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes boatBob {
+  to {
+    transform: translate(10px, -3px) rotate(3deg);
+  }
+}
+
+/* When a round is cleared, the whole scene becomes that weather. */
+
+.weatherLayer {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.sky[data-weather] .weatherLayer {
+  opacity: 1;
+}
+
+.sky[data-weather='sunny'] .weatherLayer {
+  background:
+    radial-gradient(circle at 80% 15%, rgba(255, 240, 150, 0.9) 0 40px, rgba(255, 220, 80, 0.35) 41px 120px, transparent 121px),
+    repeating-conic-gradient(from 0deg at 80% 15%, rgba(255, 230, 120, 0.25) 0 8deg, transparent 8deg 20deg);
+  animation: sunTurn 12s linear infinite;
+}
+
+@keyframes sunTurn {
+  to {
+    filter: hue-rotate(15deg) brightness(1.1);
+  }
+}
+
+.sky[data-weather='rainy'] .weatherLayer,
+.sky[data-weather='stormy'] .weatherLayer {
+  background:
+    repeating-linear-gradient(105deg, transparent 0 18px, rgba(80, 120, 170, 0.55) 18px 20px),
+    rgba(90, 110, 130, 0.35);
+  background-size: 120px 120px, auto;
+  animation: rainFall 0.5s linear infinite;
+}
+
+@keyframes rainFall {
+  to {
+    background-position: -30px 120px, 0 0;
+  }
+}
+
+.sky[data-weather='stormy'] .weatherLayer {
+  animation:
+    rainFall 0.4s linear infinite,
+    lightning 3s steps(1) infinite;
+}
+
+@keyframes lightning {
+  0%,
+  100% {
+    background-color: rgba(40, 50, 70, 0.55);
+  }
+  60% {
+    background-color: rgba(255, 255, 255, 0.85);
+  }
+  63% {
+    background-color: rgba(40, 50, 70, 0.55);
+  }
+  66% {
+    background-color: rgba(255, 255, 255, 0.7);
+  }
+}
+
+.sky[data-weather='cloudy'] .weatherLayer {
+  background:
+    radial-gradient(ellipse 90px 40px at 20% 20%, #fff 70%, transparent 72%),
+    radial-gradient(ellipse 110px 46px at 70% 14%, #f1f4f7 70%, transparent 72%),
+    radial-gradient(ellipse 80px 34px at 45% 32%, #e6ebf0 70%, transparent 72%),
+    rgba(150, 160, 170, 0.35);
+  animation: cloudsMove 8s ease-in-out infinite alternate;
+}
+
+@keyframes cloudsMove {
+  to {
+    background-position: 30px 0, -30px 0, 20px 0, 0 0;
+  }
+}
+
+.sky[data-weather='windy'] .weatherLayer {
+  background: repeating-linear-gradient(0deg, transparent 0 34px, rgba(255, 255, 255, 0.6) 34px 36px, transparent 36px 70px);
+  background-size: 200px 70px;
+  animation: windBlow 0.8s linear infinite;
+}
+
+@keyframes windBlow {
+  to {
+    background-position: -200px 0;
+  }
+}
+
+.sky[data-weather='snowy'] .weatherLayer {
+  background:
+    radial-gradient(circle, #fff 2px, transparent 2.5px) 0 0 / 30px 30px,
+    radial-gradient(circle, #fff 1.5px, transparent 2px) 15px 15px / 22px 22px,
+    rgba(220, 235, 250, 0.35);
+  animation: snowFall 3s linear infinite;
+}
+
+@keyframes snowFall {
+  to {
+    background-position: 10px 60px, 5px 44px, 0 0;
+  }
+}
+
+/* The falling pictures. */
+
+.drop {
+  position: absolute;
+  z-index: 2;
+  font-size: clamp(2rem, 9vw, 2.6rem);
+  line-height: 1;
+  translate: -50% -50%;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.2));
+  pointer-events: none;
+}
+
+.dropShine {
+  border-radius: 50%;
+}
+
+/* The kid with the basket, bucket or net. */
+
+.catcher {
+  position: absolute;
+  z-index: 3;
+  bottom: 2%;
+  display: grid;
+  width: 22%;
+  justify-items: center;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.catcherBump {
+  animation: catcherShake 0.4s ease-in-out;
+}
+
+@keyframes catcherShake {
+  20%,
+  60% {
+    transform: translateX(-6px) rotate(-4deg);
+  }
+  40%,
+  80% {
+    transform: translateX(6px) rotate(4deg);
+  }
+}
+
+.kid {
+  margin-bottom: -6px;
+  font-size: clamp(1.6rem, 7vw, 2.1rem);
+  line-height: 1;
+}
+
+.container {
+  width: 100%;
+  height: clamp(22px, 7vw, 34px);
+  box-sizing: border-box;
+  border: 3px solid #7a4c22;
+  border-radius: 4px 4px 18px 18px;
+  background: repeating-linear-gradient(90deg, #d9a566 0 8px, #c08440 8px 11px);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+}
+
+.catcher[data-catcher='bucket'] .container {
+  border-color: #1f4f8a;
+  border-radius: 2px 2px 10px 10px;
+  background: linear-gradient(90deg, #4f8fd6, #7fb2ec 50%, #4f8fd6);
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%);
+}
+
+.catcher[data-catcher='net'] .container {
+  border-color: #2e9a55;
+  border-radius: 4px 4px 50% 50%;
+  background:
+    repeating-linear-gradient(45deg, rgba(46, 154, 85, 0.5) 0 2px, transparent 2px 8px),
+    repeating-linear-gradient(-45deg, rgba(46, 154, 85, 0.5) 0 2px, transparent 2px 8px),
+    rgba(255, 255, 255, 0.7);
+}
+
+/* Floating labels after a catch: what was caught, readable with no sound. */
+
+.popup {
+  position: absolute;
+  z-index: 5;
+  bottom: 18%;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 900;
+  white-space: nowrap;
+  translate: -50% 0;
+  pointer-events: none;
+  animation: popupUp 1.3s ease-out forwards;
+}
+
+.popupOk {
+  background: #2e9a55;
+  color: #fff;
+}
+
+.popupBad {
+  background: #c9302c;
+  color: #fff;
+}
+
+@keyframes popupUp {
+  0% {
+    transform: translateY(10px) scale(0.7);
+    opacity: 0;
+  }
+  15% {
+    transform: translateY(0) scale(1.05);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-50px);
+    opacity: 0;
+  }
+}
+
+/* Start and round-cleared overlays. */
+
+.overlay {
+  position: absolute;
+  z-index: 6;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.35);
+  text-align: center;
+}
+
+.startButton {
+  min-height: 56px;
+  padding: 0 32px;
+  border: 0;
+  border-radius: 999px;
+  background: #2e9a55;
+  box-shadow: 0 5px 0 #1d6b3a;
+  color: #fff;
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 900;
+  cursor: pointer;
+  animation: startPulse 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes startPulse {
+  to {
+    transform: scale(1.06);
+  }
+}
+
+.overlayHint {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #3b4f60;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.doneText {
+  display: grid;
+  margin: 0;
+  padding: 12px 24px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+  color: #1f4f8a;
+  font-size: 1.5rem;
+  font-weight: 900;
+  animation: bannerIn 0.5s ease-out both;
+}
+
+.doneText span[lang='th'] {
+  color: #5a6f86;
+  font-size: 0.6em;
+}
+
+.status {
+  min-height: 1.4rem;
+  margin: 0;
+  color: #3b4f60;
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.statusHint {
+  color: #a36a00;
+}
+
+/* Big left and right buttons under the sky, for thumbs. */
+
+.moveButtons {
+  display: flex;
+  width: min(100%, 520px);
+  gap: 12px;
+}
+
+.moveButton {
+  flex: 1;
+  min-height: 56px;
+  border: 2px solid #9bb6d6;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 4px 0 #9bb6d6;
+  color: #1f4f8a;
+  font-size: 1.6rem;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.moveButton:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #9bb6d6;
+}
+
+.nextButton {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 10px;
+  background: #2f74c9;
+  box-shadow: 0 4px 0 #1f4f8a;
+  color: #fff;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.levelButton:focus-visible,
+.hearButton:focus-visible,
+.startButton:focus-visible,
+.moveButton:focus-visible,
+.nextButton:focus-visible {
+  outline: 3px solid #a24a24;
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Level-finished celebration: the level's weather rains down.        */
+
+.celebration {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fallingItem {
+  position: absolute;
+  top: -50px;
+  line-height: 1;
+  animation-name: itemFall;
+  animation-timing-function: cubic-bezier(0.35, 0.1, 0.6, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes itemFall {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift), 110vh) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+
+.burst {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  translate: -50% -50%;
+  animation: burstIn 3.2s ease-out both;
+}
+
+@keyframes burstIn {
+  0% {
+    transform: scale(0) rotate(-12deg);
+    opacity: 0;
+  }
+  12% {
+    transform: scale(1.18) rotate(3deg);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1) rotate(0);
+  }
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.85) translateY(-20px);
+    opacity: 0;
+  }
+}
+
+.burstText {
+  display: grid;
+  margin: 0;
+  padding: 14px 28px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(#fffdf3, #ffeeb0);
+  box-shadow:
+    0 6px 0 #d9a400,
+    0 14px 30px rgba(0, 0, 0, 0.25);
+  color: #2a5236;
+  font-size: clamp(1.4rem, 6vw, 1.9rem);
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.burstText span {
+  color: #5b7a63;
+  font-size: 0.55em;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner,
+  .bannerPicture,
+  .catches .catchFilled,
+  .catcherBump,
+  .popup,
+  .startButton,
+  .doneText,
+  .burst,
+  .weatherLayer,
+  .sky[data-place='river'] .landscape::before {
+    animation: none !important;
+  }
+
+  .fallingItem {
+    display: none;
+  }
+}

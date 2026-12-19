@@ -18,6 +18,7 @@ import { pastBeQuestions, presentBeQuestions } from './the-golden-baht-casino/be
 import { LETTERS } from './starter/lesson-1/letters';
 import { ALL_QUESTIONS as colorQuestions } from './starter/lesson-2/colorQuestions';
 import { OPPOSITES } from './chiang-mai/lesson-4/opposites';
+import { WEATHER } from './chiang-mai/lesson-5/weather';
 import { QUESTIONS as pastTenseQuestions } from './pattaya/lesson-2/questions';
 import { VERBS } from './pattaya/lesson-5/verbs';
 import { BEACH, PLACES, SLOTS } from './pattaya/lesson-3/town';
@@ -352,5 +353,17 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     sources: ['pattaya/lesson-3/town.ts'],
   },
   'days-months': { topicType: 'vocabulary', level: 1, levelWhy: 'Day and month names.', focus: 'days of the week, months', sources: [] },
-  weather: { topicType: 'vocabulary', level: 2, levelWhy: 'Weather words (sunny, rainy) in short sentences.', focus: 'sunny, rainy, hot, cold…', sources: [] },
+  weather: {
+    topicType: 'vocabulary',
+    level: 2,
+    levelWhy: 'Weather words (sunny, rainy), then read in a short sentence: "It\'s rainy today!"',
+    focus: 'sunny, rainy, cloudy, windy, stormy, snowy; It\'s … today',
+    words: Object.values(WEATHER).map((weather) => ({
+      en: weather.word,
+      th: weather.thai,
+      emoji: weather.pictures[0],
+      note: `It's ${weather.word} today.`,
+    })),
+    sources: ['chiang-mai/lesson-5/weather.ts'],
+  },
 };
