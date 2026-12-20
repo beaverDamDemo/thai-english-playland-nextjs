@@ -5,9 +5,11 @@
   grid-template-columns: var(--header-control-size) minmax(0, 1fr) var(--header-control-size);
   align-items: center;
   gap: 0.75rem;
-  padding-top: 10px;
-  padding-right: var(--mobile-page-gutter, 16px);
-  padding-left: var(--mobile-page-gutter, 16px);
+  /* Divided by the page scale (maze pages are scaled to fit), so BACK sits at 16, 10 like
+     every lesson header. */
+  padding-top: calc(10px / var(--header-scale, 1));
+  padding-right: calc(var(--mobile-page-gutter, 16px) / var(--header-scale, 1));
+  padding-left: calc(var(--mobile-page-gutter, 16px) / var(--header-scale, 1));
   font-size: 18px;
 }
 
