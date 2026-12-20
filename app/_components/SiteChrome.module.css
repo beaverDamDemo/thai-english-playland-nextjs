@@ -11,7 +11,7 @@
 
 .headerInner {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 64px;
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
   align-items: center;
   gap: 12px;
   max-width: var(--site-width, 1200px);
@@ -20,17 +20,6 @@
 
 .back {
   composes: backButton from './PlayChrome.module.css';
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 52px;
-  text-decoration: none;
-}
-
-.back img {
-  width: 58px;
-  height: auto;
 }
 
 .titleGroup {
@@ -177,14 +166,6 @@
   .headerInner {
     grid-template-columns: 52px minmax(0, 1fr) 52px;
     gap: 8px;
-  }
-
-  .back {
-    width: 52px;
-  }
-
-  .back img {
-    width: 48px;
   }
 
   .badge {

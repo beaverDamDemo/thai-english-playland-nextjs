@@ -53,8 +53,30 @@
     0 4px 10px rgba(0, 0, 0, 0.22);
 }
 
-/* The cartoon BACK sign gets a soft shadow and a little wiggle on hover. */
+/*
+ * The cartoon BACK sign: one size on every page and screen. 48px is a comfortable tap
+ * target on phones (Android asks 48, Apple 44); the sign fills its width (48 x 34).
+ * Pages only place it. A scaled page (the maze) sets --back-size so it still shows at 48px.
+ */
+.backButton {
+  --back-size: 48px;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--back-size);
+  height: var(--back-size);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-decoration: none;
+}
+
+/* It gets a soft shadow and a little wiggle on hover. */
 .backButton img {
+  display: block;
+  width: 100%;
+  height: auto;
   filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.18));
   transition: transform 0.2s ease;
 }

@@ -27,19 +27,7 @@
 
 .backArrow {
   composes: backButton from '../../../_components/PlayChrome.module.css';
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--header-control-size);
-  height: var(--header-control-size);
+  /* The maze page is scaled to fit the screen; undo it so the sign shows at 48px. */
+  --back-size: calc(48px / var(--header-scale, 1));
   margin-right: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-decoration: none;
-}
-
-.homeLinkImg {
-  width: auto;
-  height: auto;
 }

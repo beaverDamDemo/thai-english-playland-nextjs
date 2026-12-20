@@ -33,7 +33,6 @@ export default function CurriculumZonePage({
             alt="Home"
             width={34}
             height={34}
-            className={styles.homeLinkImg}
           />
         </Link>
       </header>

@@ -430,12 +430,6 @@ function ColorsContent() {
                 />
               ))}
             </div>
-            {process.env.NODE_ENV !== 'production' && (
-              <aside className={styles.debugOverlay} aria-label="Lesson debug information">
-                <span>Picture: {picture?.id ?? '…'}</span>
-                <span>Now: {target ?? '—'}</span>
-              </aside>
-            )}
           </div>
 
           <aside className={styles.toolPanel} aria-label="Controls">

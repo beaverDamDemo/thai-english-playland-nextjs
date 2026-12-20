@@ -7,7 +7,7 @@
   composes: header from '../../../_components/PlayChrome.module.css';
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
   align-items: center;
   gap: 0.4rem 0.75rem;
   padding-top: 10px;
@@ -43,13 +43,4 @@
 
 .back {
   composes: backButton from '../../../_components/PlayChrome.module.css';
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  text-decoration: none;
-  background: transparent;
-  border: 0;
-  padding: 0;
 }

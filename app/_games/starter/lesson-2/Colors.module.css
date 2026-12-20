@@ -221,21 +221,6 @@
   border-color: #1d704b;
 }
 
-.debugOverlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  display: grid;
-  gap: 2px;
-  padding: 4px 6px;
-  border-radius: 6px;
-  background: rgba(15, 25, 48, 0.75);
-  color: #fff;
-  font-family: monospace;
-  font-size: 0.7rem;
-  pointer-events: none;
-}
-
 .toolPanel {
   display: grid;
   align-content: center;

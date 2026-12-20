@@ -34,18 +34,10 @@
 .headerHomeLink {
   composes: backButton from '../app/_components/PlayChrome.module.css';
   position: absolute;
-  left: 12px;
+  left: var(--mobile-page-gutter, 16px);
   top: 50%;
   transform: translateY(-50%);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 62px;
-  height: 62px;
   border-radius: 999px;
-  background: transparent;
-  border: 0;
-  text-decoration: none;
   box-shadow: none;
   transition:
     transform 0.15s ease,
@@ -55,13 +47,6 @@
 .headerHomeLink:hover {
   transform: translateY(-50%) scale(1.06);
   opacity: 0.9;
-}
-
-.homeLinkImg {
-  display: block;
-  width: 41px;
-  height: 41px;
-  object-fit: contain;
 }
 
 .appTitle {

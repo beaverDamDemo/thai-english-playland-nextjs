@@ -31,7 +31,12 @@ export default function MazeHeader({
     <header
       className={styles.header}
       data-game={theme}
-      style={{ '--header-control-size': `${45 / Math.min(scale, 1)}px` } as CSSProperties}
+      style={
+        {
+          '--header-control-size': `${Math.max(45 / Math.min(scale, 1), 48 / scale)}px`,
+          '--header-scale': scale,
+        } as CSSProperties
+      }
     >
       <Link href={backHref} className={styles.backArrow}>
         <Image
@@ -39,7 +44,6 @@ export default function MazeHeader({
           alt="Home"
           width={34}
           height={34}
-          className={styles.homeLinkImg}
         />
       </Link>
       <h1 className={styles.title}>{title}</h1>
