@@ -1,7 +1,38 @@
 # Thai English Playland
 
-English-learning games for Thai beginners (children and adult beginners), organised into 5 zones:
-Starter, Chiang Mai, The Golden Baht Casino, Phuket and Pattaya.
+**Short English games for Thai beginners, made for the phone.** Players travel through five zones
+of Thailand, and every lesson is a small game: build letters with a crane, dress a buddy, shop at a
+floating market, put chips on a casino table, sink ships with past-tense verbs.
+
+<p align="center">
+  <img src=".github/assets/playland-tour.gif" width="300" alt="A tour of the app on a phone: the zone menu, the Starter map, Letter Crane, Colors, Body Builder, the Chiang Mai map, Food Market, Dress-Up Buddy, Catch the Weather, the Casino map, Chip Table, a have / has quiz, a Phuket maze quiz and the Pattaya naval battle">
+</p>
+
+## What makes it different
+
+- **Starts from zero English.** Every instruction, question and hint also comes in Thai.
+- **Mobile first.** Almost everyone plays on a phone, so every screen is built and checked at phone size.
+- **Nobody gets stuck.** After two wrong taps the right answer starts to shine. Sentences are read aloud,
+  with a 🔊 button to hear them again, but every game also works with the sound off.
+- **Something new each time.** Questions, pictures, places and looks are picked at random on every visit,
+  and harder questions come after the easy ones.
+- **Progress is saved** per account: finished levels, stats per zone and achievements. Finishing a lesson
+  opens the next one.
+
+## The five zones
+
+| Zone | Teaches | Games |
+|---|---|---|
+| 🌱 **Starter** | first words | Letter Crane (alphabet), Colors, Knock Knock (greetings), Animal Pipes, Body Builder, Number Magnets |
+| 🐘 **Chiang Mai** | everyday words | Color Merge Garden, Food Market, Dress-Up Buddy, Opposites Memory, Catch the Weather, Family Tree |
+| 🎰 **The Golden Baht Casino** | basic grammar | Chip Table (is / am / are), Poker (have / has), Maze (was / were), Roulette (there is / are), Slot machine (this / that / these / those), Article slots (a / an / the) |
+| 🏝️ **Phuket** | pronouns and sentences | Maze quizzes: me / my, prepositions of place, he / she / his / her, present simple |
+| 🌊 **Pattaya** | verbs and questions | Telling time maze, Naval battle (past tense), Find your way (directions), Questions maze, Tank game (irregular verbs), Future forms maze |
+
+## Built with
+
+Next.js (React) and TypeScript, Phaser for some games, SVG and CSS for the rest, and PostgreSQL. It is
+hosted on Vercel. The sections below are for developers.
 
 ## How it's built
 
