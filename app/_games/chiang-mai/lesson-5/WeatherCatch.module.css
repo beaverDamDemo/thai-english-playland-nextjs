@@ -105,6 +105,36 @@
   font-size: 0.8rem;
 }
 
+/* Level tab text: English on one line, Thai under it (no wrapping mid-phrase on phones). */
+.levelName {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  line-height: 1.15;
+}
+
+.levelName [lang='th'] {
+  font-size: 0.62rem;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.level .levelNumber {
+  width: 20px;
+  height: 20px;
+  font-size: 0.72rem;
+}
+
+.level,
+.levelButton {
+  gap: 2px;
+}
+
+.level {
+  padding: 5px 2px;
+}
+
 .levelCurrent {
   border-color: #2f74c9;
   background: #fff;

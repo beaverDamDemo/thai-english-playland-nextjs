@@ -17,7 +17,7 @@ import { HINT_TEXT, showsHint } from '@/app/_games/starter/_components/hint';
 import hintStyles from '@/app/_games/starter/_components/hint.module.css';
 import { speak } from '@/app/_lib/client/speech';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
-import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
+import { CHIANG_MAI_LESSON_COUNT } from '@/app/_games/curriculum';
 import ClothingIcon, { CLOTHING_PATTERNS, type ClothingPattern } from './ClothingIcon';
 import styles from './DressUpBuddy.module.css';
 import {
@@ -471,8 +471,8 @@ function DressUpBuddyContent() {
                 const label = (
                   <>
                     <span className={styles.levelNumber}>{done ? '✓' : index + 1}</span>
-                    <span>
-                      {item.title} · <span lang="th">{item.titleTh}</span>
+                    <span className={styles.levelName}>
+                      {item.title} <span lang="th">{item.titleTh}</span>
                     </span>
                   </>
                 );
@@ -658,7 +658,7 @@ export default function DressUpBuddy() {
   return (
     <>
       <DressUpBuddyContent />
-      <GameStatsFooter game="starter" totalLessons={STARTER_LESSON_COUNT} />
+      <GameStatsFooter game="maze" totalLessons={CHIANG_MAI_LESSON_COUNT} />
     </>
   );
 }

@@ -408,3 +408,6 @@ export function getZoneBySlug(slug: string): CurriculumZone | undefined {
 
 /** How many lessons the Starter zone has (shown as "unlocked N/6" in the stats footer). */
 export const STARTER_LESSON_COUNT = getCurriculumZone('starter')?.lessons.length ?? 0;
+
+/** How many lessons Chiang Mai has (its footer's "unlocked N/6" outside lesson pages). */
+export const CHIANG_MAI_LESSON_COUNT = getCurriculumZone('everyday-vocabulary')?.lessons.length ?? 0;

@@ -25,7 +25,7 @@ import { HINT_TEXT, showsHint } from '@/app/_games/starter/_components/hint';
 import hintStyles from '@/app/_games/starter/_components/hint.module.css';
 import { speak } from '@/app/_lib/client/speech';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
-import { STARTER_LESSON_COUNT } from '@/app/_games/curriculum';
+import { CHIANG_MAI_LESSON_COUNT } from '@/app/_games/curriculum';
 
 type Tile =
   | { id: number; color: ColorName; representation: 'word'; word: string }
@@ -603,7 +603,7 @@ export default function ColorMergeGarden() {
   return (
     <>
       <ColorMergeGardenContent />
-      <GameStatsFooter game="starter" totalLessons={STARTER_LESSON_COUNT} />
+      <GameStatsFooter game="maze" totalLessons={CHIANG_MAI_LESSON_COUNT} />
     </>
   );
 }
