@@ -18,6 +18,12 @@ type BetButton = {
   chipInner: Phaser.GameObjects.Arc;
 };
 
+/**
+ * Luck cap: after this many lost spins in a row, the next spin lands on the bet, so 3 wins
+ * never take more than 9 spins. Learners earn spins with English, not luck.
+ */
+const MAX_SPINS_WITHOUT_WIN = 2;
+
 export class MazeScene extends Phaser.Scene {
   credits!: number;
   maxCredits!: number;
@@ -43,6 +49,8 @@ export class MazeScene extends Phaser.Scene {
 
   selectedBet: BetType = 'RED';
   wins = 0;
+  /** Lost spins in a row (see MAX_SPINS_WITHOUT_WIN). */
+  spinsWithoutWin = 0;
   targetWins = 3;
   won = false;
   finishTriggered = false;
@@ -347,7 +355,14 @@ export class MazeScene extends Phaser.Scene {
     this.credits -= 1;
     this.clearWheelHighlight();
 
-    const number = Phaser.Math.Between(0, 36);
+    let number = Phaser.Math.Between(0, 36);
+    if (this.spinsWithoutWin >= MAX_SPINS_WITHOUT_WIN && !this.isWinningBet(number, this.selectedBet)) {
+      const winning: number[] = [];
+      for (let n = 1; n <= 36; n += 1) {
+        if (this.isWinningBet(n, this.selectedBet)) winning.push(n);
+      }
+      number = Phaser.Utils.Array.GetRandom(winning);
+    }
     const resultColor = this.getRouletteColor(number);
     const targetRotation = this.getTargetWheelRotation(number);
     const currentRotation = Phaser.Math.Angle.Wrap(this.wheelContainer.rotation);
@@ -383,6 +398,7 @@ export class MazeScene extends Phaser.Scene {
 
   private finishSpin(number: number, resultColor: 'Green' | 'Red' | 'Black') {
     const win = this.isWinningBet(number, this.selectedBet);
+    this.spinsWithoutWin = win ? 0 : this.spinsWithoutWin + 1;
     this.highlightResultSegment(number, resultColor);
 
     if (win) {

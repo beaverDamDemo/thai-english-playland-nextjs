@@ -15,6 +15,12 @@ const SYMBOLS: Array<{ key: ArticleSymbol; icon: string; name: string; }> = [
   { key: 'NONE', icon: '➖', name: 'none' },
 ];
 
+/**
+ * Luck cap: after this many spins in a row without a line win, the next spin always wins,
+ * so 3 wins never take more than 9 spins. Learners earn spins with English, not luck.
+ */
+const MAX_SPINS_WITHOUT_WIN = 2;
+
 export class MazeScene extends Phaser.Scene {
   credits!: number;
   maxCredits!: number;
@@ -36,6 +42,8 @@ export class MazeScene extends Phaser.Scene {
   reelVisuals: ReelVisual[] = [];
 
   wins = 0;
+  /** Spins in a row without a line win (see MAX_SPINS_WITHOUT_WIN). */
+  spinsWithoutWin = 0;
   targetWins = 3;
   won = false;
   finishTriggered = false;
@@ -270,7 +278,8 @@ export class MazeScene extends Phaser.Scene {
       this.getRandomSymbol(),
       this.getRandomSymbol(),
     ];
-    const shouldForceWin = Phaser.Math.Between(0, 100) < 28;
+    const shouldForceWin =
+      this.spinsWithoutWin >= MAX_SPINS_WITHOUT_WIN || Phaser.Math.Between(0, 100) < 28;
     if (shouldForceWin) {
       const forced = this.getRandomSymbol();
       // Force 3 or 4 matching symbols
@@ -336,11 +345,10 @@ export class MazeScene extends Phaser.Scene {
       symbolCounts.set(sym, (symbolCounts.get(sym) || 0) + 1);
     });
 
-    // Add a new line to log the symbol counts for debugging purposes
-    console.log('Symbol counts:', symbolCounts);
     const maxCount = Math.max(...symbolCounts.values());
     const isFourOfAKind = maxCount === 4;
     const isThreeOfAKind = maxCount === 3;
+    this.spinsWithoutWin = maxCount >= 3 ? 0 : this.spinsWithoutWin + 1;
     const isTwoOfAKind = maxCount === 2;
 
     const lineIcons = centerLine.map((sym) => this.getSymbolByKey(sym).icon).join(' | ');

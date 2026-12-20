@@ -16,6 +16,12 @@ const SYMBOLS: Array<{ key: ReelSymbol; icon: string; name: string; }> = [
   { key: 'SEVEN', icon: '7️⃣', name: 'Seven' },
 ];
 
+/**
+ * Luck cap: after this many spins in a row without a line win, the next spin always wins,
+ * so 3 wins never take more than 9 spins. Learners earn spins with English, not luck.
+ */
+const MAX_SPINS_WITHOUT_WIN = 2;
+
 export class MazeScene extends Phaser.Scene {
   credits!: number;
   maxCredits!: number;
@@ -37,6 +43,8 @@ export class MazeScene extends Phaser.Scene {
   reelVisuals: ReelVisual[] = [];
 
   wins = 0;
+  /** Spins in a row without a line win (see MAX_SPINS_WITHOUT_WIN). */
+  spinsWithoutWin = 0;
   targetWins = 3;
   won = false;
   finishTriggered = false;
@@ -265,7 +273,8 @@ export class MazeScene extends Phaser.Scene {
     });
 
     const finalSymbols = [this.getRandomSymbol(), this.getRandomSymbol(), this.getRandomSymbol()];
-    const shouldForceWin = Phaser.Math.Between(0, 100) < 28;
+    const shouldForceWin =
+      this.spinsWithoutWin >= MAX_SPINS_WITHOUT_WIN || Phaser.Math.Between(0, 100) < 28;
     if (shouldForceWin) {
       const forced = this.getRandomSymbol();
       finalSymbols[0] = forced;
@@ -325,6 +334,7 @@ export class MazeScene extends Phaser.Scene {
   private finishSpin(centerLine: ReelSymbol[]) {
     const [left, middle, right] = centerLine;
     const isJackpot = left === middle && middle === right;
+    this.spinsWithoutWin = isJackpot ? 0 : this.spinsWithoutWin + 1;
     const isNearWin = left === middle || middle === right || left === right;
     const lineIcons = `${this.getSymbolByKey(left).icon} | ${this.getSymbolByKey(middle).icon} | ${this.getSymbolByKey(right).icon}`;
 

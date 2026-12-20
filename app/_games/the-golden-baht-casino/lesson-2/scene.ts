@@ -40,6 +40,13 @@ const RANKS: Array<{ value: number; label: string; }> = [
   { value: 14, label: 'A' },
 ];
 
+/**
+ * Luck cap: the first cards are random; from this card on, the dealer helps. It deals a
+ * card that wins if there is one, else one that makes a pair, so the hand is won by the
+ * 7th card at the latest. Learners earn cards with English, not luck.
+ */
+const HELP_FROM_CARD = 6;
+
 export class MazeScene extends Phaser.Scene {
   credits!: number;
   maxCredits!: number;
@@ -275,7 +282,7 @@ export class MazeScene extends Phaser.Scene {
       return null;
     }
 
-    const pick = Phaser.Utils.Array.GetRandom(available);
+    const pick = Phaser.Utils.Array.GetRandom(this.helpfulCards(available));
     const rarity = this.rollRarity();
 
     return {
@@ -285,6 +292,19 @@ export class MazeScene extends Phaser.Scene {
       suit: pick.suit,
       rarity,
     };
+  }
+
+  /** The cards worth dealing next (see HELP_FROM_CARD): all of them before the help starts. */
+  private helpfulCards(available: DeckCard[]): DeckCard[] {
+    if (this.cards.length + 1 < HELP_FROM_CARD) return available;
+    const withCard = (card: DeckCard): Card[] => [
+      ...this.cards,
+      { ...card, id: -1, rarity: 'Common' },
+    ];
+    const winners = available.filter((card) => this.evaluateBestHand(withCard(card)).isWinning);
+    if (winners.length > 0) return winners;
+    const pairs = available.filter((card) => this.cards.some((held) => held.rank === card.rank));
+    return pairs.length > 0 ? pairs : available;
   }
 
   private rollRarity(): Rarity {
