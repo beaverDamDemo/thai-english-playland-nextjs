@@ -4,7 +4,8 @@ import Quiz from './Quiz';
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import type { FC } from 'react';
-import { casinoLessonThemes, lessonMapButtons } from '../lessonMapConfig';
+import { casinoLessonThemes } from '../lessonMapConfig';
+import { CASINO_LESSON_COUNT } from '../../curriculum';
 
 const MazePageComponent = dynamic(
   () => import('../../maze/_components/MazePageComponent'),
@@ -38,12 +39,12 @@ const CasinoLessonPage: FC = () => {
     <MazePageComponent
       MazeScene={Scene}
       Quiz={QuizWrapper}
-      lessonNumber={1}
+      lessonNumber={2}
       lessonTitle="Have / Has"
       themeColor={themeColor}
       themeColorDark={themeColorDark}
       backgroundGradient={backgroundGradient}
-      totalLessons={lessonMapButtons.length}
+      totalLessons={CASINO_LESSON_COUNT}
       statsKey="englishCasinoStats"
       unlockedKey="englishCasinoUnlockedLessons"
       pendingUnlockKey="englishCasinoPendingUnlockLesson"

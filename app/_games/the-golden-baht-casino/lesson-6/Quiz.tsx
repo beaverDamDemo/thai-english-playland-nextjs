@@ -1,328 +1,85 @@
 'use client';
 
-import { useState } from 'react';
-// The in-a-row count and the Flawless check run for the whole lesson visit (reset once by
-// pingLessonOpen in MazePageComponent), not per 5-question round.
-import { recordAnswer } from '@/app/_lib/client/quizStreak';
-import { useThaiQuestion } from '../../maze/_components/useThaiQuestion';
-import styles from '../../maze/_components/QuizButtons.module.css';
-import type { Question } from '../types';
+// Articles a / an / the (Golden Baht Casino lesson 6): five questions earn credits for the
+// article slots. Thai has no articles, so every question has one clear reason: first time
+// (a / an), we know which one (the), or things in general (no word). Each question has a
+// Thai line and a short "why". The right answer is always options[0]; MazeQuiz shuffles them.
+// Also read by the Lesson Content page.
+import MazeQuiz, { type QuizQuestion } from '@/app/_games/maze/_components/MazeQuiz';
+import type { QuizRule } from '@/app/_games/maze/_components/QuizRules';
 
-export const questions: Question[] = [
-  {
-    q: 'I saw ___ cat in the garden.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 1,
-  },
-  {
-    q: 'She ate ___ apple after school.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 2,
-  },
-  {
-    q: 'Please close ___ door when you leave.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 3,
-  },
-  {
-    q: '___ water in this bottle is cold.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 3,
-  },
-  {
-    q: 'He wants to buy ___ new phone.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 1,
-  },
-  {
-    q: 'Can I have ___ orange, please?',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 2,
-  },
-  {
-    q: '___ sun is bright today.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 3,
-  },
-  {
-    q: 'I need ___ pen to write this note.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 1,
-  },
-  {
-    q: 'She is ___ teacher at my school.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 1,
-  },
-  {
-    q: '___ dogs are friendly pets.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 0,
-  },
+/** The "no word" choice: MazeQuiz closes the gap when it is the answer. */
+const NONE = '— (no word)';
 
-  {
-    q: 'He bought ___ umbrella because it was raining.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 2,
-  },
-  {
-    q: 'Can you turn off ___ TV, please?',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 3,
-  },
-  {
-    q: 'I have ___ idea for the project.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 2,
-  },
-  {
-    q: 'She drinks ___ coffee every morning.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 0,
-  },
-  {
-    q: 'Put ___ book on the table, please.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 3,
-  },
-  {
-    q: 'He wants to be ___ engineer when he grows up.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 2,
-  },
-  {
-    q: '___ Eiffel Tower is in Paris.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 3,
-  },
-  {
-    q: 'I need ___ egg for the recipe.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 2,
-  },
-  {
-    q: '___ children are playing in the park.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 0,
-  },
-  {
-    q: 'She found ___ wallet on the street.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 1,
-  },
+const A = 'One thing, first time, before a consonant sound (c, p, n, w…) → a\nสิ่งเดียว พูดถึงครั้งแรก เสียงแรกไม่ใช่สระ ใช้ a';
+const AN = 'One thing, first time, before a vowel sound (a, e, i, o, u) → an\nสิ่งเดียว พูดถึงครั้งแรก เสียงแรกเป็นสระ (a, e, i, o, u) ใช้ an';
+const THE_KNOWN = 'We both know which one (the door of this room) → the\nทั้งคนพูดและคนฟังรู้ว่าอันไหน ใช้ the';
+const THE_AGAIN = 'Said before: "a cat … the cat" → the\nพูดถึงไปแล้วครั้งหนึ่ง ครั้งต่อไปใช้ the';
+const THE_ONE = 'There is only one (the sun, the moon) → the\nมีอยู่สิ่งเดียว (ดวงอาทิตย์ ดวงจันทร์) ใช้ the';
+const NO_WORD = 'Things in general (dogs, coffee, rice, football) → no word\nพูดถึงสิ่งต่าง ๆ โดยทั่วไป ไม่ต้องใส่ a, an, the';
 
-  { q: 'Please pass ___ salt.', options: ['—', 'a', 'an', 'the'], answer: 3 },
-  {
-    q: 'He wants ___ orange juice, not water.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 0,
-  },
-  {
-    q: 'I saw ___ old man sitting on the bench.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 1,
-  },
-  {
-    q: '___ moon looks beautiful tonight.',
-    options: ['—', 'a', 'an', 'the'],
-    answer: 3,
-  },
+export const rules: QuizRule[] = [
+  { form: 'a', uses: 'one thing, first time: a cat, a pen (…หนึ่ง)' },
+  { form: 'an', uses: 'the same, before a e i o u: an apple, an egg' },
+  { form: 'the', uses: 'we know which one: said before, only one (the sun)' },
+  { form: '—', uses: 'no word for things in general: Dogs are…, I drink coffee' },
+];
+
+export const questions: QuizQuestion[] = [
+  // a
+  { q: 'I saw ___ cat in the garden.', thai: 'ฉันเห็นแมวตัวหนึ่งในสวน', options: ['a', 'an', 'the'], answer: 0, why: A },
+  { q: 'He wants to buy ___ new phone.', thai: 'เขาอยากซื้อโทรศัพท์เครื่องใหม่', options: ['a', 'an', 'the'], answer: 0, why: A },
+  { q: 'I need ___ pen to write this note.', thai: 'ฉันต้องการปากกาสักด้ามเพื่อเขียนโน้ตนี้', options: ['a', 'an', 'the'], answer: 0, why: A },
+  { q: 'She is ___ teacher at my school.', thai: 'เธอเป็นครูที่โรงเรียนของฉัน', options: ['a', 'an', NONE], answer: 0, why: A, level: 2 },
+  { q: 'She found ___ wallet on the street.', thai: 'เธอเจอกระเป๋าสตางค์ใบหนึ่งบนถนน', options: ['a', 'an', 'the'], answer: 0, why: A },
+  { q: 'We stayed in ___ small hotel in Krabi.', thai: 'เราพักที่โรงแรมเล็ก ๆ แห่งหนึ่งในกระบี่', options: ['a', 'an', 'the'], answer: 0, why: A, level: 2 },
+  // an
+  { q: 'She ate ___ apple after school.', thai: 'เธอกินแอปเปิลหนึ่งลูกหลังเลิกเรียน', options: ['an', 'a', 'the'], answer: 0, why: AN },
+  { q: 'Can I have ___ orange, please?', thai: 'ขอส้มหนึ่งลูกได้ไหม', options: ['an', 'a', 'the'], answer: 0, why: AN },
+  { q: 'He bought ___ umbrella because it was raining.', thai: 'เขาซื้อร่มหนึ่งคันเพราะฝนตก', options: ['an', 'a', 'the'], answer: 0, why: AN },
+  { q: 'I have ___ idea for the project.', thai: 'ฉันมีไอเดียหนึ่งสำหรับโปรเจกต์นี้', options: ['an', 'a', 'the'], answer: 0, why: AN },
+  { q: 'He wants to be ___ engineer.', thai: 'เขาอยากเป็นวิศวกร', options: ['an', 'a', NONE], answer: 0, why: AN, level: 2 },
+  { q: 'I need ___ egg for the recipe.', thai: 'ฉันต้องใช้ไข่หนึ่งฟองสำหรับสูตรนี้', options: ['an', 'a', 'the'], answer: 0, why: AN },
+  { q: 'I saw ___ old man on the bench.', thai: 'ฉันเห็นชายแก่คนหนึ่งนั่งอยู่บนม้านั่ง', options: ['an', 'a', 'the'], answer: 0, why: AN, level: 2 },
+  // the
+  { q: 'Please close ___ door when you leave.', thai: 'ช่วยปิดประตูตอนออกไปด้วย', options: ['the', 'a', 'an'], answer: 0, why: THE_KNOWN, level: 2 },
+  { q: 'Can you turn off ___ TV, please?', thai: 'ช่วยปิดทีวีหน่อยได้ไหม', options: ['the', 'a', 'an'], answer: 0, why: THE_KNOWN, level: 2 },
+  { q: 'Please pass ___ salt.', thai: 'ช่วยส่งเกลือให้หน่อย', options: ['the', 'a', NONE], answer: 0, why: THE_KNOWN, level: 2 },
+  { q: 'Excuse me, where is ___ toilet?', thai: 'ขอโทษค่ะ ห้องน้ำอยู่ที่ไหน', options: ['the', 'a', 'an'], answer: 0, why: THE_KNOWN, level: 2 },
+  { q: '___ water in this bottle is cold.', thai: 'น้ำในขวดนี้เย็น', options: ['the', 'a', NONE], answer: 0, why: THE_KNOWN, level: 2 },
+  { q: 'I have a cat. ___ cat is black.', thai: 'ฉันมีแมวตัวหนึ่ง แมวตัวนั้นสีดำ', options: ['the', 'a', 'an'], answer: 0, why: THE_AGAIN, level: 3 },
+  { q: 'I bought a shirt and a hat. ___ hat is red.', thai: 'ฉันซื้อเสื้อเชิ้ตกับหมวก หมวกใบนั้นสีแดง', options: ['the', 'a', 'an'], answer: 0, why: THE_AGAIN, level: 3 },
+  { q: '___ sun is very hot today.', thai: 'วันนี้แดดร้อนมาก', options: ['the', 'a', 'an'], answer: 0, why: THE_ONE, level: 2 },
+  { q: '___ moon looks beautiful tonight.', thai: 'คืนนี้พระจันทร์สวย', options: ['the', 'a', NONE], answer: 0, why: THE_ONE, level: 2 },
+  // no word
+  { q: '___ dogs are friendly pets.', thai: 'สุนัขเป็นสัตว์เลี้ยงที่เป็นมิตร', options: [NONE, 'the', 'a'], answer: 0, why: NO_WORD, level: 3 },
+  { q: 'She drinks ___ coffee every morning.', thai: 'เธอดื่มกาแฟทุกเช้า', options: [NONE, 'a', 'the'], answer: 0, why: NO_WORD, level: 3 },
+  { q: 'He wants ___ orange juice, not water.', thai: 'เขาอยากได้น้ำส้ม ไม่ใช่น้ำเปล่า', options: [NONE, 'an', 'the'], answer: 0, why: NO_WORD, level: 3 },
+  { q: 'Thai people eat ___ rice every day.', thai: 'คนไทยกินข้าวทุกวัน', options: [NONE, 'a', 'the'], answer: 0, why: NO_WORD, level: 3 },
+  { q: 'My brother likes ___ football.', thai: 'น้องชายของฉันชอบฟุตบอล', options: [NONE, 'a', 'the'], answer: 0, why: NO_WORD, level: 3 },
 ];
 
 export default function Quiz({
   onComplete,
+  round,
   primaryColor = '#9C27B0',
 }: {
   onComplete: (score: number, total: number) => void;
+  /** Quiz round of this visit (MazePageComponent), for question levels. */
+  round?: number;
   primaryColor?: string;
 }) {
-  const [selectedQuestions] = useState(() => {
-    const shuffled = [...questions].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, 5);
-  });
-
-  const [current, setCurrent] = useState(0);
-  const [score, setScore] = useState(0);
-  const [finished, setFinished] = useState(false);
-  const [feedbackIcon, setFeedbackIcon] = useState<'✓' | '✗' | null>(null);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const thaiQuestion = useThaiQuestion(selectedQuestions[current]?.q ?? '');
-
-  function handleAnswer(index: number) {
-    if (selectedIndex !== null) return;
-    let newScore = score;
-    const isCorrect = index === selectedQuestions[current].answer;
-    recordAnswer(isCorrect);
-    if (isCorrect) {
-      newScore = score + 1;
-      setScore(newScore);
-    }
-    setFeedbackIcon(isCorrect ? '✓' : '✗');
-    setSelectedIndex(index);
-    const nextQuestion = current + 1;
-
-    setTimeout(
-      () => {
-        setFeedbackIcon(null);
-        setSelectedIndex(null);
-        if (nextQuestion >= selectedQuestions.length) {
-          setFinished(true);
-          onComplete(newScore, selectedQuestions.length);
-        } else {
-          setCurrent(nextQuestion);
-        }
-      },
-      isCorrect ? 300 : 800,
-    );
-  }
-
-  if (finished) {
-    return (
-      <div style={{ padding: '20px', textAlign: 'center' }}>
-        <h2
-          style={{
-            color: primaryColor,
-            fontSize: '24px',
-            margin: '0 0 15px 0',
-          }}
-        >
-          Quiz Complete!
-        </h2>
-        <p style={{ fontSize: '16px', color: '#333', margin: '10px 0' }}>
-          You got {score} out of {selectedQuestions.length} correct answers.
-        </p>
-        <p
-          style={{
-            fontSize: '16px',
-            color: primaryColor,
-            margin: '10px 0',
-            fontWeight: 'bold',
-          }}
-        >
-          You will have {score} move{score !== 1 ? 's' : ''} to continue the
-          game!
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <div
-      key={current}
-      className={styles.questionSlide}
-      style={{ padding: '0', position: 'relative' }}
-    >
-      {feedbackIcon && (
-        <div
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            fontSize: '80px',
-            fontWeight: 'bold',
-            zIndex: 2000,
-            animation: 'feedbackFadeOut 0.3s ease-out forwards',
-            color: feedbackIcon === '✓' ? '#4CAF50' : '#F44336',
-            textShadow: '0 2px 8px rgba(0,0,0,0.3)',
-          }}
-        >
-          {feedbackIcon}
-        </div>
-      )}
-      <style>{`
-        @keyframes feedbackFadeOut {
-          0% {
-            opacity: 1;
-            transform: translate(-50%, -50%) scale(1);
-          }
-          100% {
-            opacity: 0;
-            transform: translate(-50%, -50%) scale(1.5);
-          }
-        }
-      `}</style>
-      <div style={{ marginBottom: '20px' }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '25px',
-          }}
-        >
-          <p
-            style={{
-              margin: 0,
-              fontWeight: 'bold',
-              fontSize: '14px',
-              color: '#666',
-            }}
-          >
-            Question {current + 1} of {selectedQuestions.length}
-          </p>
-          <div className={styles.progressTrack}>
-            <div
-              className={styles.progressFill}
-              style={{
-                backgroundColor: primaryColor,
-                width: `${(current / selectedQuestions.length) * 100}%`,
-              }}
-            />
-          </div>
-        </div>
-        <p
-          style={{
-            margin: '15px 0',
-            fontSize: '18px',
-            fontWeight: '500',
-            color: '#333',
-          }}
-        >
-          {selectedQuestions[current].q}
-        </p>
-        {thaiQuestion && thaiQuestion !== selectedQuestions[current].q && (
-          <p
-            style={{
-              margin: '5px 0 15px 0',
-              fontSize: '14px',
-              fontWeight: '400',
-              color: '#666',
-              fontStyle: 'italic',
-            }}
-          >
-            ({thaiQuestion})
-          </p>
-        )}
-      </div>
-      <div style={{ display: 'flex', gap: '10px', flexDirection: 'column' }}>
-        {selectedQuestions[current].options.map((opt: string, i: number) => (
-          <button
-            key={i}
-            onClick={() => handleAnswer(i)}
-            className={`${styles.quizOptionButton} ${
-              selectedIndex !== null && i === selectedQuestions[current].answer
-                ? styles.quizOptionCorrectFlash
-                : ''
-            }`}
-            style={{
-              backgroundColor:
-                selectedIndex === null
-                  ? primaryColor
-                  : i === selectedQuestions[current].answer
-                    ? '#4CAF50'
-                    : primaryColor,
-              fontStyle:
-                selectedIndex !== null &&
-                i === selectedQuestions[current].answer
-                  ? 'italic'
-                  : undefined,
-            }}
-          >
-            {opt}
-          </button>
-        ))}
-      </div>
-    </div>
+    <MazeQuiz
+      questions={questions}
+      onComplete={onComplete}
+      primaryColor={primaryColor}
+      shuffleOptions
+      round={round}
+      starterRules
+      rules={rules}
+      rewardWord="credit"
+      rewardUse="to spin the article slots"
+    />
   );
 }

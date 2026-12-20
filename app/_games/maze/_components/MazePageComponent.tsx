@@ -58,6 +58,8 @@ const MazePageComponent: FC<MazePageProps> = ({
 }) => {
   const [score, setScore] = useState(0);
   const [maxMoves, setMaxMoves] = useState(0);
+  // Quiz rounds finished this visit; a quiz with levels opens up harder questions as it grows.
+  const [roundsDone, setRoundsDone] = useState(0);
   const [showQuizOverlay, setShowQuizOverlay] = useState(false);
   const [overlayVisible, setOverlayVisible] = useState(false);
   const [gameWon, setGameWon] = useState(false);
@@ -102,16 +104,26 @@ const MazePageComponent: FC<MazePageProps> = ({
     pingLessonOpen();
   }, [lessonNumber]);
 
-  const handleQuizComplete = (finalScore: number, totalQuestions: number) => {
+  const handleQuizComplete = (
+    finalScore: number,
+    totalQuestions: number,
+    info?: { answersSaved: boolean },
+  ) => {
+    setRoundsDone((count) => count + 1);
     setMaxMoves(finalScore);
     setScore(finalScore);
-    const wrongCount = Math.max(0, totalQuestions - finalScore);
-    saveStats({
-      correctAnswers: finalScore,
-      wrongAnswers: wrongCount,
-      quizAttempts: totalQuestions,
-      totalMovesEarned: finalScore,
-    });
+    if (info?.answersSaved) {
+      // The quiz saved every tap already (MazeQuiz starterRules): only the moves are new.
+      saveStats({ totalMovesEarned: finalScore });
+    } else {
+      const wrongCount = Math.max(0, totalQuestions - finalScore);
+      saveStats({
+        correctAnswers: finalScore,
+        wrongAnswers: wrongCount,
+        quizAttempts: totalQuestions,
+        totalMovesEarned: finalScore,
+      });
+    }
 
     // fade out the overlay, then unmount it
     setOverlayVisible(false);
@@ -478,6 +490,7 @@ const MazePageComponent: FC<MazePageProps> = ({
                 <Quiz
                   onComplete={handleQuizComplete}
                   primaryColor={themeColor}
+                  round={roundsDone + 1}
                 />
               </div>
             </div>

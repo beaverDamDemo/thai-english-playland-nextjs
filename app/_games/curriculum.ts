@@ -212,7 +212,7 @@ export const curriculumZones: CurriculumZone[] = [
       ],
     },
     lessons: [
-      { id: 'be-present', number: 1, title: 'Forms of be (is / am / are)', activity: 'Quiz', icon: '🧭', description: 'Choose is / am / are to earn moves through a maze.', status: 'done', href: '/zones/the-golden-baht-casino/lesson-1' },
+      { id: 'be-present', number: 1, title: 'Forms of be (is / am / are)', activity: 'Chip Table', icon: '🎰', description: 'Put the right chip on the table: I am, she is, they are.', status: 'done', href: '/zones/the-golden-baht-casino/lesson-1' },
       { id: 'have-has', number: 2, title: 'Have / Has', activity: 'Poker cards', icon: '🃏', description: 'Answer correctly to draw cards and build a winning poker hand.', status: 'done', href: '/zones/the-golden-baht-casino/lesson-2' },
       { id: 'be-past', number: 3, title: 'Forms of be (was / were)', activity: 'Quiz', icon: '🧭', description: 'Choose was / were to earn moves through a maze.', status: 'done', href: '/zones/the-golden-baht-casino/lesson-3' },
       { id: 'there-is-there-are', number: 4, title: 'There Is / There Are', activity: 'Roulette', icon: '🎡', description: 'Answer correctly to earn spins on the roulette wheel.', status: 'done', href: '/zones/the-golden-baht-casino/lesson-4' },
@@ -411,3 +411,6 @@ export const STARTER_LESSON_COUNT = getCurriculumZone('starter')?.lessons.length
 
 /** How many lessons Chiang Mai has (its footer's "unlocked N/6" outside lesson pages). */
 export const CHIANG_MAI_LESSON_COUNT = getCurriculumZone('everyday-vocabulary')?.lessons.length ?? 0;
+
+/** How many lessons the Golden Baht Casino has. */
+export const CASINO_LESSON_COUNT = getCurriculumZone('basic-grammar')?.lessons.length ?? 0;

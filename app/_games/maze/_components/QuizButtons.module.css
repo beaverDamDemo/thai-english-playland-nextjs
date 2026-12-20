@@ -113,3 +113,72 @@
     filter: brightness(1);
   }
 }
+
+/* Starter rules (MazeQuiz starterRules): a wrong tap shakes, 🔊 hears the sentence again. */
+.quizOptionWrong {
+  background-color: #d64545 !important;
+  animation: quizShake 0.45s ease;
+}
+
+.hearButton {
+  flex: none;
+  margin-top: 8px;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  line-height: 1;
+  border: 2px solid #d9d9d9;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+
+.hearButton:hover {
+  background: #f3f3f3;
+}
+
+.hearButton:focus-visible {
+  outline: 3px solid #111;
+  outline-offset: 2px;
+}
+
+.hintLine {
+  margin: 14px 0 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1d704b;
+  text-align: center;
+}
+
+@keyframes quizShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quizOptionWrong {
+    animation: none;
+  }
+}
+
+/* MazeQuiz `clue`: where the thing is (near / far), above the sentence. */
+.clueLine {
+  display: inline-block;
+  margin: 0 0 4px 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f1efe8;
+  color: #4a4535;
+  font-size: 15px;
+  font-weight: 600;
+}

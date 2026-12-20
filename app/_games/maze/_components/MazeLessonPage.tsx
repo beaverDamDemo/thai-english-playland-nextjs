@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import type { ComponentType, FC } from 'react';
+import type { FooterGame } from '@/app/_components/GameFooter';
 import { getMazeTheme, MAZE_COLUMNS, randomMazeTheme, type MazeThemeId } from '../mazeThemes';
 
 const MazePageComponent = dynamic(() => import('./MazePageComponent'), {
@@ -22,13 +23,25 @@ type Props = {
   Quiz: QuizComponent;
   returnHref: string;
   returnLabel: string;
+  /** The header and stats footer look (default: the maze look). */
+  game?: FooterGame;
+  /** How many lessons the zone has, for the footer's "unlocked N/M". */
+  totalLessons?: number;
 };
 
 /**
  * A quiz lesson played on the shared maze. The maze opens in a random theme; the 🎲 button
  * on the maze swaps it for another one without restarting.
  */
-const MazeLessonPage: FC<Props> = ({ lessonNumber, lessonTitle, Quiz, returnHref, returnLabel }) => {
+const MazeLessonPage: FC<Props> = ({
+  lessonNumber,
+  lessonTitle,
+  Quiz,
+  returnHref,
+  returnLabel,
+  game,
+  totalLessons,
+}) => {
   const [Scene, setScene] = useState<unknown>(null);
   const [themeId, setThemeId] = useState<MazeThemeId>(() => randomMazeTheme());
 
@@ -52,6 +65,8 @@ const MazeLessonPage: FC<Props> = ({ lessonNumber, lessonTitle, Quiz, returnHref
       Quiz={Quiz as unknown as ComponentType<Record<string, unknown>>}
       lessonNumber={lessonNumber}
       lessonTitle={lessonTitle}
+      gameModeOverride={game}
+      totalLessons={totalLessons}
       themeColor={theme.color}
       themeColorDark={theme.colorDark}
       backgroundGradient={theme.pageGradient}

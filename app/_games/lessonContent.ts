@@ -13,7 +13,8 @@ import { questions as thereIsThereAre } from './the-golden-baht-casino/lesson-4/
 import { questions as demonstratives } from './the-golden-baht-casino/lesson-5/Quiz';
 import { questions as articles } from './the-golden-baht-casino/lesson-6/Quiz';
 import { questions as futureForms } from './pattaya/lesson-6/Quiz';
-import { pastBeQuestions, presentBeQuestions } from './the-golden-baht-casino/beQuestions';
+import { questions as wasWere } from './the-golden-baht-casino/lesson-3/Quiz';
+import { FORMS as BE_FORMS, LEVELS as BE_PRESENT_LEVELS } from './the-golden-baht-casino/lesson-1/be';
 import { LETTERS } from './starter/lesson-1/letters';
 import { ALL_QUESTIONS as colorQuestions } from './starter/lesson-2/colorQuestions';
 import { OPPOSITES } from './chiang-mai/lesson-4/opposites';
@@ -73,9 +74,15 @@ export type LessonContent = {
   sources: string[];
 };
 
-type QuizLike = { q: string; options: string[]; answer: number; thai?: string };
+type QuizLike = { q: string; options: string[]; answer: number; thai?: string; clue?: string };
+// A clue ("☕ in my hand") goes after the sentence, since the answer depends on it.
 const fromQuiz = (items: QuizLike[]): ContentQuestion[] =>
-  items.map(({ q, options, answer, thai }) => ({ question: q, options, answer, thai }));
+  items.map(({ q, options, answer, thai, clue }) => ({
+    question: clue ? `${q} (${clue})` : q,
+    options,
+    answer,
+    thai,
+  }));
 
 const uniqueBy = <T,>(items: T[], key: (item: T) => string): T[] => {
   const seen = new Set<string>();
@@ -247,16 +254,21 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     level: 2,
     levelWhy: 'One rule: I am, he / she / it is, you / we / they are. Thai has no verb "be" to match.',
     focus: 'is / am / are',
-    questions: fromQuiz(presentBeQuestions),
-    sources: ['the-golden-baht-casino/beQuestions.ts'],
+    questions: BE_PRESENT_LEVELS.flatMap((level) => level.cards).map((card) => ({
+      question: [card.before, '_______', card.after].filter(Boolean).join(' '),
+      options: [...BE_FORMS],
+      answer: BE_FORMS.indexOf(card.answer),
+      thai: card.th,
+    })),
+    sources: ['the-golden-baht-casino/lesson-1/be.ts'],
   },
   'be-past': {
     topicType: 'grammar',
     level: 3,
     levelWhy: 'Choose present or past from a time word, then was or were.',
     focus: 'was / were',
-    questions: fromQuiz(pastBeQuestions),
-    sources: ['the-golden-baht-casino/beQuestions.ts'],
+    questions: fromQuiz(wasWere),
+    sources: ['the-golden-baht-casino/lesson-3/Quiz.tsx'],
   },
   'have-has': { topicType: 'grammar', level: 2, levelWhy: 'One agreement rule: he / she / it has, others have.', focus: 'have / has', questions: fromQuiz(haveHas), sources: ['the-golden-baht-casino/lesson-2/Quiz.tsx'] },
   'there-is-there-are': {

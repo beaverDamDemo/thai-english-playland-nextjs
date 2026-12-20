@@ -1,394 +1,86 @@
 'use client';
 
-import { useState } from 'react';
-// The in-a-row count and the Flawless check run for the whole lesson visit (reset once by
-// pingLessonOpen in MazePageComponent), not per 5-question round.
-import { recordAnswer } from '@/app/_lib/client/quizStreak';
-import { useThaiQuestion } from '../../maze/_components/useThaiQuestion';
-import styles from '../../maze/_components/QuizButtons.module.css';
-import type { Question } from '../types';
+// Have / Has (Golden Baht Casino lesson 2): five questions earn credits for the poker table.
+// Every question has exactly one right answer, a Thai line and a short "why". The right
+// answer is always options[0]; MazeQuiz shuffles them. Also read by the Lesson Content page.
+import MazeQuiz, { type QuizQuestion } from '@/app/_games/maze/_components/MazeQuiz';
+import type { QuizRule } from '@/app/_games/maze/_components/QuizRules';
 
-export const questions: Question[] = [
-  { q: 'I _______ a cat.', options: ['dog', 'has', 'have', 'is'], answer: 2 },
-  {
-    q: 'She _______ a new phone.',
-    options: ['car', 'has', 'have', 'is'],
-    answer: 1,
-  },
-  {
-    q: 'They _______ two children.',
-    options: ['are', 'do', 'has', 'have'],
-    answer: 3,
-  },
-  {
-    q: 'He _______ a blue backpack.',
-    options: ['book', 'has', 'have', 'is'],
-    answer: 1,
-  },
-  {
-    q: 'We _______ a big house.',
-    options: ['are', 'has', 'have', 'home'],
-    answer: 2,
-  },
-  {
-    q: 'My sister _______ long hair.',
-    options: ['has', 'have', 'is', 'short'],
-    answer: 0,
-  },
-  {
-    q: 'Do you _______ a pen?',
-    options: ['do', 'has', 'have', 'is'],
-    answer: 2,
-  },
-  {
-    q: 'The dog _______ a red collar.',
-    options: ['bark', 'has', 'have', 'is'],
-    answer: 1,
-  },
-  {
-    q: 'I _______ two brothers.',
-    options: ['am', 'has', 'have', 'sister'],
-    answer: 2,
-  },
-  {
-    q: 'She _______ a lot of homework today.',
-    options: ['does', 'has', 'have', 'play'],
-    answer: 1,
-  },
+const HAVE = 'I / you / we / they → have\nใช้ have กับ I, you, we, they';
+const HAS = 'He / she / it (one person or one thing) → has\nใช้ has กับ he, she, it (คนเดียวหรือสิ่งเดียว)';
+const TWO = 'Two or more people or things = they → have\nสองคนหรือสองสิ่งขึ้นไป = they จึงใช้ have';
+const AFTER_DO = "After do / does / don't / doesn't → always have, never has\nหลัง do, does, don't, doesn't ใช้ have เสมอ ไม่ใช้ has";
+const DO_Q = 'I / you / we / they → Do … have …?\nถามกับ I, you, we, they ขึ้นต้นด้วย Do';
+const DOES_Q = 'He / she / it → Does … have …?\nถามกับ he, she, it ขึ้นต้นด้วย Does';
 
-  // negative-form items where the correct answer is the negative (slot 1)
-  {
-    q: 'He _______ a car. He uses the bus.',
-    options: ["doesn't have", 'has', 'is', 'walks'],
-    answer: 0,
-  },
-  {
-    q: 'I _______ a bicycle; I walk to work.',
-    options: ['am', "don't have", 'drive', 'have'],
-    answer: 1,
-  },
-  {
-    q: 'They _______ a dog; they are allergic.',
-    options: ['are', "don't have", 'have', 'play'],
-    answer: 1,
-  },
+export const rules: QuizRule[] = [
+  { form: 'have', uses: 'I · you · we · they · two people (มี)' },
+  { form: 'has', uses: 'he · she · it · one person or thing (มี)' },
+  { form: 'do / does', uses: "Does he have…? · She doesn't have… → have" },
+];
 
-  // mixed controlled practice
-  {
-    q: 'My parents _______ a garden.',
-    options: ['are', 'do', 'has', 'have'],
-    answer: 3,
-  },
-  {
-    q: 'The teacher _______ many books.',
-    options: ['has', 'have', 'having', 'is'],
-    answer: 0,
-  },
-  {
-    q: 'We _______ a meeting at 3 PM.',
-    options: ['go', 'has', 'have', 'will'],
-    answer: 2,
-  },
-  {
-    q: 'She _______ a cold, so she stays home.',
-    options: ['feels', 'has', 'have', 'is'],
-    answer: 1,
-  },
-  {
-    q: 'Do they _______ a problem with the test?',
-    options: ['do', 'has', 'have', 'is'],
-    answer: 2,
-  },
-  {
-    q: 'I _______ a question about the homework.',
-    options: ['am', 'has', 'have', 'is'],
-    answer: 2,
-  },
-  {
-    q: 'He _______ a new job. He starts on Monday.',
-    options: ['has', 'have', 'is', 'works'],
-    answer: 0,
-  },
-
-  // 20 additional examples (keeps the same option ordering logic)
-  {
-    q: 'The shop _______ many toys for children.',
-    options: ['are', 'has', 'have', 'is'],
-    answer: 1,
-  },
-  {
-    q: 'My brother and I _______ the same birthday.',
-    options: ['am', 'has', 'have', 'is'],
-    answer: 2,
-  },
-  {
-    q: 'She _______ three cats at home.',
-    options: ['are', 'has', 'have', 'is'],
-    answer: 1,
-  },
-  {
-    q: 'This room _______ two windows.',
-    options: ['are', 'has', 'have', 'is'],
-    answer: 1,
-  },
-  {
-    q: 'He _______ a cold, so he stays in bed.',
-    options: ["doesn't have", 'has', 'is', 'sleeps'],
-    answer: 1,
-  },
-  {
-    q: 'Do you _______ a map of the city?',
-    options: ['do', 'has', 'have', 'is'],
-    answer: 2,
-  },
-  {
-    q: 'They _______ a small apartment in the city.',
-    options: ['are', 'has', 'have', 'is'],
-    answer: 2,
-  },
-  {
-    q: 'My friend _______ a new bicycle last week.',
-    options: ['bought', 'did', "don't have", 'has'],
-    answer: 0,
-  },
-  {
-    q: 'I _______ no idea what to do next.',
-    options: ['am', "don't have", 'have', 'know'],
-    answer: 2,
-  },
-  {
-    q: 'My grandfather _______ white hair.',
-    options: ['has', 'have', 'is', 'white'],
-    answer: 0,
-  },
-  {
-    q: 'We _______ a table for four at the restaurant tonight.',
-    options: ['are', 'has', 'have', 'is'],
-    answer: 2,
-  },
-  {
-    q: 'He _______ a lot of experience in this job.',
-    options: ['are', 'has', 'have', 'is'],
-    answer: 1,
-  },
-  {
-    q: 'I _______ a small garden behind my house.',
-    options: ['am', 'has', 'have', 'is'],
-    answer: 2,
-  },
-  {
-    q: 'They _______ a problem with the computer yesterday.',
-    options: ['are', 'had', 'has', 'have'],
-    answer: 1,
-  },
-  {
-    q: 'She _______ a passport, so she can travel.',
-    options: ["doesn't have", 'has', 'is', 'travels'],
-    answer: 1,
-  },
-  {
-    q: 'I _______ a meeting every Monday morning.',
-    options: ['am', 'go', 'has', 'have'],
-    answer: 3,
-  },
-  {
-    q: 'The car _______ a flat tire and cannot move.',
-    options: ["doesn't have", 'has', 'is', 'stops'],
-    answer: 1,
-  },
-  {
-    q: 'Do they _______ any questions about the lesson?',
-    options: ['are', 'do', 'has', 'have'],
-    answer: 3,
-  },
-  {
-    q: 'He _______ no brothers; he is an only child.',
-    options: ["doesn't have", 'has', 'is', 'lives'],
-    answer: 1,
-  },
-  {
-    q: 'We _______ enough chairs for everyone.',
-    options: ['are', 'has', 'have', 'is'],
-    answer: 2,
-  },
+export const questions: QuizQuestion[] = [
+  // I / you / we / they → have
+  { q: 'I _______ a cat.', thai: 'ฉันมีแมวหนึ่งตัว', options: ['have', 'has', 'am'], answer: 0, why: HAVE },
+  { q: 'I _______ two brothers.', thai: 'ฉันมีพี่ชายสองคน', options: ['have', 'has', 'am'], answer: 0, why: HAVE },
+  { q: 'You _______ a nice smile.', thai: 'คุณมีรอยยิ้มที่สวย', options: ['have', 'has', 'are'], answer: 0, why: HAVE },
+  { q: 'We _______ a big house.', thai: 'เรามีบ้านหลังใหญ่', options: ['have', 'has', 'are'], answer: 0, why: HAVE },
+  { q: 'We _______ a meeting at 3 PM.', thai: 'เรามีประชุมตอนบ่ายสามโมง', options: ['have', 'has', 'are'], answer: 0, why: HAVE },
+  { q: 'They _______ two children.', thai: 'พวกเขามีลูกสองคน', options: ['have', 'has', 'are'], answer: 0, why: HAVE },
+  { q: 'They _______ a small apartment in the city.', thai: 'พวกเขามีอพาร์ตเมนต์เล็ก ๆ ในเมือง', options: ['have', 'has', 'are'], answer: 0, why: HAVE },
+  // two people → have
+  { q: 'My parents _______ a garden.', thai: 'พ่อแม่ของฉันมีสวน', options: ['have', 'has', 'are'], answer: 0, why: TWO, level: 2 },
+  { q: 'My brother and I _______ the same birthday.', thai: 'ฉันกับพี่ชายมีวันเกิดวันเดียวกัน', options: ['have', 'has', 'am'], answer: 0, why: TWO, level: 2 },
+  { q: 'Tom and Anna _______ a small car.', thai: 'ทอมกับแอนนามีรถคันเล็ก', options: ['have', 'has', 'are'], answer: 0, why: TWO, level: 2 },
+  // he / she / it → has
+  { q: 'She _______ a new phone.', thai: 'เธอมีโทรศัพท์เครื่องใหม่', options: ['has', 'have', 'is'], answer: 0, why: HAS },
+  { q: 'He _______ a blue backpack.', thai: 'เขามีกระเป๋าเป้สีน้ำเงิน', options: ['has', 'have', 'is'], answer: 0, why: HAS },
+  { q: 'She _______ three cats at home.', thai: 'เธอมีแมวสามตัวที่บ้าน', options: ['has', 'have', 'is'], answer: 0, why: HAS },
+  { q: 'She _______ a cold, so she stays home.', thai: 'เธอเป็นหวัด เลยอยู่บ้าน', options: ['has', 'have', 'is'], answer: 0, why: HAS },
+  { q: 'He _______ a new job. He starts on Monday.', thai: 'เขามีงานใหม่ เขาเริ่มงานวันจันทร์', options: ['has', 'have', 'is'], answer: 0, why: HAS },
+  { q: 'My sister _______ long hair.', thai: 'น้องสาวของฉันมีผมยาว', options: ['has', 'have', 'is'], answer: 0, why: HAS, level: 2 },
+  { q: 'My grandfather _______ white hair.', thai: 'คุณตาของฉันมีผมสีขาว', options: ['has', 'have', 'is'], answer: 0, why: HAS, level: 2 },
+  { q: 'The teacher _______ many books.', thai: 'คุณครูมีหนังสือหลายเล่ม', options: ['has', 'have', 'is'], answer: 0, why: HAS, level: 2 },
+  { q: 'The dog _______ a red collar.', thai: 'สุนัขมีปลอกคอสีแดง', options: ['has', 'have', 'is'], answer: 0, why: HAS, level: 2 },
+  { q: 'This room _______ two windows.', thai: 'ห้องนี้มีหน้าต่างสองบาน', options: ['has', 'have', 'is'], answer: 0, why: HAS, level: 2 },
+  { q: 'The table _______ four legs.', thai: 'โต๊ะตัวนี้มีสี่ขา', options: ['has', 'have', 'is'], answer: 0, why: HAS, level: 2 },
+  { q: 'The shop _______ many toys for children.', thai: 'ร้านนี้มีของเล่นมากมายสำหรับเด็ก', options: ['has', 'have', 'is'], answer: 0, why: HAS, level: 2 },
+  // after do / does / don't / doesn't → have
+  { q: 'Do you _______ a pen?', thai: 'คุณมีปากกาไหม', options: ['have', 'has', 'are'], answer: 0, why: AFTER_DO, level: 3 },
+  { q: 'Do they _______ any questions?', thai: 'พวกเขามีคำถามไหม', options: ['have', 'has', 'are'], answer: 0, why: AFTER_DO, level: 3 },
+  { q: 'Does he _______ a car?', thai: 'เขามีรถไหม', options: ['have', 'has', 'is'], answer: 0, why: AFTER_DO, level: 3 },
+  { q: 'Does your sister _______ a job?', thai: 'น้องสาวของคุณมีงานทำไหม', options: ['have', 'has', 'is'], answer: 0, why: AFTER_DO, level: 3 },
+  { q: "I don't _______ a bicycle.", thai: 'ฉันไม่มีจักรยาน', options: ['have', 'has', 'am'], answer: 0, why: AFTER_DO, level: 3 },
+  { q: "She doesn't _______ a passport.", thai: 'เธอไม่มีหนังสือเดินทาง', options: ['have', 'has', 'is'], answer: 0, why: AFTER_DO, level: 3 },
+  { q: "He doesn't _______ a car. He takes the bus.", thai: 'เขาไม่มีรถ เขานั่งรถเมล์', options: ['have', 'has', 'is'], answer: 0, why: AFTER_DO, level: 3 },
+  // Do or Does?
+  { q: '_______ you have a map?', thai: 'คุณมีแผนที่ไหม', options: ['Do', 'Does', 'Are'], answer: 0, why: DO_Q, level: 3 },
+  { q: '_______ they have a dog?', thai: 'พวกเขามีสุนัขไหม', options: ['Do', 'Does', 'Are'], answer: 0, why: DO_Q, level: 3 },
+  { q: '_______ she have a brother?', thai: 'เธอมีพี่ชายไหม', options: ['Does', 'Do', 'Is'], answer: 0, why: DOES_Q, level: 3 },
+  { q: '_______ the hotel have a pool?', thai: 'โรงแรมนี้มีสระว่ายน้ำไหม', options: ['Does', 'Do', 'Is'], answer: 0, why: DOES_Q, level: 3 },
 ];
 
 export default function Quiz({
   onComplete,
+  round,
   primaryColor = '#4CAF50',
 }: {
   onComplete: (score: number, total: number) => void;
+  /** Quiz round of this visit (MazePageComponent), for question levels. */
+  round?: number;
   primaryColor?: string;
 }) {
-  const [selectedQuestions] = useState(() => {
-    const shuffled = [...questions].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, 5);
-  });
-
-  const [current, setCurrent] = useState(0);
-  const [score, setScore] = useState(0);
-  const [finished, setFinished] = useState(false);
-  const [feedbackIcon, setFeedbackIcon] = useState<'✓' | '✗' | null>(null);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const thaiQuestion = useThaiQuestion(selectedQuestions[current]?.q ?? '');
-
-  function handleAnswer(index: number) {
-    if (selectedIndex !== null) return;
-    let newScore = score;
-    const isCorrect = index === selectedQuestions[current].answer;
-    recordAnswer(isCorrect);
-    if (isCorrect) {
-      newScore = score + 1;
-      setScore(newScore);
-    }
-    setFeedbackIcon(isCorrect ? '✓' : '✗');
-    setSelectedIndex(index);
-    const nextQuestion = current + 1;
-
-    setTimeout(
-      () => {
-        setFeedbackIcon(null);
-        setSelectedIndex(null);
-        if (nextQuestion >= selectedQuestions.length) {
-          setFinished(true);
-          onComplete(newScore, selectedQuestions.length);
-        } else {
-          setCurrent(nextQuestion);
-        }
-      },
-      isCorrect ? 300 : 800,
-    );
-  }
-
-  if (finished) {
-    return (
-      <div style={{ padding: '20px', textAlign: 'center' }}>
-        <h2
-          style={{
-            color: primaryColor,
-            fontSize: '24px',
-            margin: '0 0 15px 0',
-          }}
-        >
-          Quiz Complete!
-        </h2>
-        <p style={{ fontSize: '16px', color: '#333', margin: '10px 0' }}>
-          You got {score} out of {selectedQuestions.length} correct answers.
-        </p>
-        <p
-          style={{
-            fontSize: '16px',
-            color: primaryColor,
-            margin: '10px 0',
-            fontWeight: 'bold',
-          }}
-        >
-          You will have {score} move{score !== 1 ? 's' : ''} to continue the
-          maze!
-        </p>
-      </div>
-    );
-  }
-
   return (
-    <div
-      key={current}
-      className={styles.questionSlide}
-      style={{ padding: '0', position: 'relative' }}
-    >
-      {feedbackIcon && (
-        <div
-          style={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            fontSize: '80px',
-            fontWeight: 'bold',
-            zIndex: 2000,
-            animation: 'feedbackFadeOut 0.3s ease-out forwards',
-            color: feedbackIcon === '✓' ? '#4CAF50' : '#F44336',
-            textShadow: '0 2px 8px rgba(0,0,0,0.3)',
-          }}
-        >
-          {feedbackIcon}
-        </div>
-      )}
-      <style>{`
-        @keyframes feedbackFadeOut {
-          0% {
-            opacity: 1;
-            transform: translate(-50%, -50%) scale(1);
-          }
-          100% {
-            opacity: 0;
-            transform: translate(-50%, -50%) scale(1.5);
-          }
-        }
-      `}</style>
-      <div style={{ marginBottom: '20px' }}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: '25px',
-          }}
-        >
-          <p
-            style={{
-              margin: 0,
-              fontWeight: 'bold',
-              fontSize: '14px',
-              color: '#666',
-            }}
-          >
-            Question {current + 1} of {selectedQuestions.length}
-          </p>
-          <div className={styles.progressTrack}>
-            <div
-              className={styles.progressFill}
-              style={{
-                backgroundColor: primaryColor,
-                width: `${(current / selectedQuestions.length) * 100}%`,
-              }}
-            />
-          </div>
-        </div>
-
-        <h2 className={styles.englishPrompt}>{selectedQuestions[current].q}</h2>
-        <p className={styles.thaiPrompt}>{thaiQuestion || '\u00a0'}</p>
-      </div>
-
-      <div style={{ display: 'flex', gap: '10px', flexDirection: 'column' }}>
-        {selectedQuestions[current].options.map((option, idx) => (
-          <button
-            key={idx}
-            onClick={() => handleAnswer(idx)}
-            className={`${styles.quizOptionButton} ${
-              selectedIndex !== null &&
-              idx === selectedQuestions[current].answer
-                ? styles.quizOptionCorrectFlash
-                : ''
-            }`}
-            style={{
-              backgroundColor:
-                selectedIndex === null
-                  ? primaryColor
-                  : idx === selectedQuestions[current].answer
-                    ? '#4CAF50'
-                    : primaryColor,
-              fontStyle:
-                selectedIndex !== null &&
-                idx === selectedQuestions[current].answer
-                  ? 'italic'
-                  : undefined,
-            }}
-          >
-            {option}
-          </button>
-        ))}
-      </div>
-    </div>
+    <MazeQuiz
+      questions={questions}
+      onComplete={onComplete}
+      primaryColor={primaryColor}
+      shuffleOptions
+      round={round}
+      starterRules
+      rules={rules}
+      rewardWord="credit"
+      rewardUse="to draw cards"
+    />
   );
 }

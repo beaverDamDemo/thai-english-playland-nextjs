@@ -1,6 +1,7 @@
 'use client';
 
 import MazeLessonPage from '@/app/_games/maze/_components/MazeLessonPage';
+import { CASINO_LESSON_COUNT } from '@/app/_games/curriculum';
 import Quiz from './Quiz';
 
 export default function Page() {
@@ -11,6 +12,8 @@ export default function Page() {
       Quiz={Quiz}
       returnHref="/zones/the-golden-baht-casino"
       returnLabel="Return to The Golden Baht Casino"
+      game="casino"
+      totalLessons={CASINO_LESSON_COUNT}
     />
   );
 }
