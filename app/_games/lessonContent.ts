@@ -6,7 +6,7 @@ import { questions as tellingTime } from './pattaya/lesson-1/Quiz';
 import { questions as questionWords } from './pattaya/lesson-4/Quiz';
 import { BE_ITEMS as PARROT_BE_ITEMS, DO_ITEMS as PARROT_DO_ITEMS, negativeSentence as parrotNegative } from './phuket/lesson-6/negatives';
 import { ALL_FACTS as BEACH_TALK_FACTS } from './phuket/lesson-1/talk';
-import { questions as pronouns } from './phuket/lesson-2/Quiz';
+import { ALL_SENTENCES as PICNIC_SENTENCES } from './phuket/lesson-2/picnic';
 import { questions as heSheHisHer } from './phuket/lesson-4/Quiz';
 import { ALL_SPOTS as MONKEY_SPOTS, placeText, placeThai } from './phuket/lesson-3/places';
 import { questions as presentSimple } from './phuket/lesson-5/Quiz';
@@ -329,8 +329,8 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     level: 2,
     levelWhy: 'me vs my, you vs your: who gets the action vs who owns the thing.',
     focus: 'me / my, you / your',
-    questions: fromQuiz(pronouns),
-    sources: ['phuket/lesson-2/Quiz.tsx'],
+    words: PICNIC_SENTENCES,
+    sources: ['phuket/lesson-2/picnic.ts'],
   },
   'he-she-his-her': {
     topicType: 'grammar',
