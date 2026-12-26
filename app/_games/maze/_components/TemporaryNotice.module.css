@@ -1,0 +1,32 @@
+/* Sits inside the scaled maze page (about 0.75x on phones), so the text is set large. */
+.notice {
+  display: flex;
+  height: 56px;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 4px 14px;
+  border-bottom: 3px solid #b7791f;
+  background: #ffe9a8;
+  color: #4a3000;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.notice p {
+  margin: 0;
+}
+
+.notice [lang='th'] {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.icon {
+  font-size: 26px;
+}

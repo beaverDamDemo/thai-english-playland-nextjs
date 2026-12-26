@@ -4,6 +4,7 @@
 
 import { questions as tellingTime } from './pattaya/lesson-1/Quiz';
 import { questions as questionWords } from './pattaya/lesson-4/Quiz';
+import { BE_ITEMS as PARROT_BE_ITEMS, DO_ITEMS as PARROT_DO_ITEMS, negativeSentence as parrotNegative } from './phuket/lesson-6/negatives';
 import { ALL_FACTS as BEACH_TALK_FACTS } from './phuket/lesson-1/talk';
 import { questions as pronouns } from './phuket/lesson-2/Quiz';
 import { questions as heSheHisHer } from './phuket/lesson-4/Quiz';
@@ -13,6 +14,7 @@ import { questions as haveHas } from './the-golden-baht-casino/lesson-2/Quiz';
 import { questions as thereIsThereAre } from './the-golden-baht-casino/lesson-4/Quiz';
 import { questions as demonstratives } from './the-golden-baht-casino/lesson-5/Quiz';
 import { questions as articles } from './the-golden-baht-casino/lesson-6/Quiz';
+import { questions as daysMonths } from './pattaya/lesson-7/Quiz';
 import { questions as futureForms } from './pattaya/lesson-6/Quiz';
 import { questions as wasWere } from './the-golden-baht-casino/lesson-3/Quiz';
 import { FORMS as BE_FORMS, LEVELS as BE_PRESENT_LEVELS } from './the-golden-baht-casino/lesson-1/be';
@@ -306,7 +308,14 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     questions: fromQuiz(presentSimple),
     sources: ['phuket/lesson-5/Quiz.tsx'],
   },
-  'negative-sentences': { topicType: 'grammar', level: 3, levelWhy: "don't / doesn't / isn't: pick the helper verb for the subject and tense.", focus: "don't / doesn't / isn't", sources: [] },
+  'negative-sentences': {
+    topicType: 'grammar',
+    level: 3,
+    levelWhy: "Thai has one word (ไม่); English needs not after be, or don't / doesn't + the plain verb.",
+    focus: "is not / isn't, don't / doesn't",
+    words: [...PARROT_BE_ITEMS, ...PARROT_DO_ITEMS].map((item) => ({ en: `${parrotNegative(item)} ${item.truth}`, th: `${item.th} ${item.truthTh}`, emoji: item.emoji })),
+    sources: ['phuket/lesson-6/negatives.ts'],
+  },
   questions: {
     topicType: 'grammar',
     level: 4,
@@ -377,7 +386,14 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     ],
     sources: ['pattaya/lesson-3/town.ts'],
   },
-  'days-months': { topicType: 'vocabulary', level: 1, levelWhy: 'Day and month names.', focus: 'days of the week, months', sources: [] },
+  'days-months': {
+    topicType: 'vocabulary',
+    level: 1,
+    levelWhy: 'Day and month names and their order; the last questions add on + day, in + month.',
+    focus: 'days of the week, months',
+    questions: fromQuiz(daysMonths),
+    sources: ['pattaya/lesson-7/Quiz.tsx'],
+  },
   weather: {
     topicType: 'vocabulary',
     level: 2,

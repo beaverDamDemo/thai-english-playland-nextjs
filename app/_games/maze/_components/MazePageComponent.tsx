@@ -3,7 +3,10 @@
 import Link from 'next/link';
 import { useEffect, useState, useRef } from 'react';
 import * as Phaser from 'phaser';
+import { usePathname } from 'next/navigation';
+import { getLessonByHref } from '@/app/_games/curriculum';
 import MazeHeader from './MazeHeader';
+import TemporaryNotice, { TEMPORARY_NOTICE_HEIGHT } from './TemporaryNotice';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import dynamic from 'next/dynamic';
@@ -68,6 +71,10 @@ const MazePageComponent: FC<MazePageProps> = ({
   const [minBoxHeight, setMinBoxHeight] = useState(0);
   const gameRef = useRef<Phaser.Game | null>(null);
 
+  // Lessons marked "change" in curriculum.ts will get their own game: say so above the maze.
+  const isTemporary = getLessonByHref(usePathname())?.status === 'change';
+  const noticeHeight = isTemporary ? TEMPORARY_NOTICE_HEIGHT : 0;
+
   const desktopWidth = 1200;
   const mobileWidth = 504;
 
@@ -76,7 +83,7 @@ const MazePageComponent: FC<MazePageProps> = ({
   const mazeHeight = 21 * tileSize;
   const buttonsSpace = columns < 19 ? 250 : 200;
   const mobileHeight = mazeHeight + buttonsSpace;
-  const desktopHeight = Math.max(800, mazeHeight + buttonsSpace);
+  const desktopHeight = Math.max(800, mazeHeight + buttonsSpace) + noticeHeight;
 
   // The look of the header and footer. Stats go to the lesson's zone (see saveProgressDelta).
   const gameMode = (gameModeOverride ??
@@ -297,6 +304,7 @@ const MazePageComponent: FC<MazePageProps> = ({
         <div style={sizerStyle}>
         <div style={scaledBoxStyle}>
           <MazeHeader score={score} title={lessonTitle} scale={scale} backHref={backHref} game={gameMode} />
+        {isTemporary && <TemporaryNotice />}
           <div
             style={{
               flex: 1,
@@ -388,6 +396,7 @@ const MazePageComponent: FC<MazePageProps> = ({
       <div style={sizerStyle}>
       <div style={{ ...scaledBoxStyle, position: 'relative' }}>
         <MazeHeader score={score} title={lessonTitle} scale={scale} backHref={backHref} game={gameMode} />
+        {isTemporary && <TemporaryNotice />}
 
         <div style={{ flex: 1, position: 'relative' }}>
           <div
