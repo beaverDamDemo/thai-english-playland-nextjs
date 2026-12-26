@@ -1,0 +1,416 @@
+/* Only what is special here. Page colours, level tabs, status, buttons and the celebration
+   come from Beach Talk (../lesson-1/BeachTalk.module.css). */
+
+/* The four parts of the day: grey until they are planned. */
+.times {
+  display: flex;
+  gap: 4px;
+}
+
+.time {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 2px solid var(--accent-dark);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 0.9rem;
+  line-height: 1;
+}
+
+.time span {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.timeDone span,
+.timeNow span {
+  filter: none;
+  opacity: 1;
+}
+
+.timeDone {
+  border-color: #1d704b;
+  background: #d9f7e3;
+}
+
+.timeNow {
+  border-color: var(--rim);
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.talk {
+  display: flex;
+  width: min(100%, 460px);
+  align-items: center;
+  gap: 12px;
+}
+
+.guide {
+  flex: 0 0 auto;
+  font-size: 2.7rem;
+  line-height: 1;
+}
+
+.bubble {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  /* Room for two lines and the Thai one, so nothing below ever moves. */
+  min-height: 100px;
+  flex: 1;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border: 3px solid var(--accent-dark);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.bubble::before {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  border: 9px solid transparent;
+  border-right-color: #fff;
+  border-left: 0;
+  translate: 0 -50%;
+  content: '';
+}
+
+.bubbleRight {
+  border-color: #1d704b;
+  background: #e9f9ef;
+}
+
+.sentence {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 850;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.sentence [lang='th'] {
+  display: block;
+  color: #48616a;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.gap {
+  display: inline-block;
+  min-width: 44px;
+  padding: 0 6px;
+  border: 2px dashed var(--accent);
+  border-radius: 9px;
+  color: var(--accent);
+}
+
+.gapFilled {
+  border-style: solid;
+  background: var(--accent);
+  color: #fff;
+}
+
+.hear {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 2px solid var(--accent-dark);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.verb {
+  text-decoration: underline;
+  text-decoration-color: var(--rim);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 3px;
+}
+
+/* The island, seen from above; its light follows the time of day. */
+.stage {
+  position: relative;
+  display: grid;
+  width: min(100%, 460px);
+  min-height: 214px;
+  box-sizing: border-box;
+  align-content: center;
+  overflow: hidden;
+  padding: 12px;
+  border: 4px solid #fff;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse 53% 56% at 50% 50%, #7cc17a 0 62%, #f3dca2 63% 84%, #fff9 85% 90%, transparent 91%),
+    linear-gradient(#39b6cf, #1d8fb0);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
+.stage::before {
+  position: absolute;
+  inset: 0;
+  background: var(--light, transparent);
+  transition: background-color 0.8s ease;
+  content: '';
+}
+
+.stage[data-time='morning'] {
+  --light: #ffd7a047;
+}
+
+.stage[data-time='evening'] {
+  --light: #f2683c57;
+}
+
+.stage[data-time='night'] {
+  --light: #0d1748a3;
+}
+
+.places {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.place {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 86px;
+  align-content: start;
+  justify-items: center;
+  padding: 2px;
+  border: 3px solid #b98d4e;
+  border-radius: 14px;
+  background: rgba(255, 253, 244, 0.94);
+  color: #2d2113;
+  font: inherit;
+}
+
+.placeOpen {
+  border-color: var(--rim);
+  box-shadow: 0 3px 0 #a86a10;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.placeEmoji {
+  font-size: 1.45rem;
+  line-height: 1.15;
+}
+
+.placeLabel {
+  font-size: 0.78rem;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+/* People who are busy here. */
+.visitors {
+  position: absolute;
+  right: 0;
+  bottom: -3px;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  animation: arrive 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+
+.visitors span {
+  width: 32px;
+  margin: 0 -2px;
+}
+
+.visitors svg,
+.face svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.placeLive {
+  z-index: 1;
+  border-color: #2ca567;
+  box-shadow: 0 0 0 4px #2ca56766;
+}
+
+.placeLive .placeEmoji {
+  animation: busy 0.45s ease-in-out infinite alternate;
+}
+
+.placeLive .visitors span {
+  animation: busy 0.45s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes arrive {
+  from {
+    transform: translateY(30px) scale(0.4);
+    opacity: 0;
+  }
+}
+
+@keyframes busy {
+  to {
+    transform: rotate(5deg);
+  }
+}
+
+/* The picture of a question: who, what and when. */
+.picture {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.card {
+  display: grid;
+  min-width: 0;
+  box-sizing: border-box;
+  justify-items: center;
+  padding: 6px 8px 4px;
+  border: 3px solid #fff;
+  border-radius: 14px;
+  background: #eef6fa;
+  color: #1f3340;
+  font: inherit;
+}
+
+.faces {
+  display: flex;
+  justify-content: center;
+}
+
+.face {
+  width: 74px;
+}
+
+.faces .face + .face {
+  margin-left: -10px;
+}
+
+.name {
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.thing {
+  display: grid;
+  width: 88px;
+  height: 88px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 18px;
+  background: #fff;
+  font-size: 3rem;
+  line-height: 1;
+}
+
+/* Who does it? */
+.groups {
+  display: grid;
+  width: min(100%, 460px);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+.group {
+  padding: 3px 2px;
+  border-color: var(--accent-dark);
+  background: #fff;
+}
+
+.group:not(:disabled) {
+  box-shadow: 0 4px 0 var(--accent-dark);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.group .face {
+  width: 46px;
+}
+
+.group .name {
+  font-size: 0.8rem;
+}
+
+.groupPicked {
+  border-color: #2ca567;
+  background: #d6f6e2;
+}
+
+.groupOther {
+  opacity: 0.35;
+}
+
+.hear:focus-visible,
+.group:focus-visible,
+.place:focus-visible {
+  outline: 3px solid #b3261e;
+  outline-offset: 2px;
+}
+
+.choices {
+  display: grid;
+  width: min(100%, 420px);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+.choices button {
+  min-width: 0;
+  padding: 0 2px;
+}
+
+@media (max-height: 760px) {
+  .bubble {
+    min-height: 92px;
+  }
+
+  .sentence {
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  .stage {
+    min-height: 196px;
+    padding: 8px;
+  }
+
+  .place {
+    min-height: 80px;
+  }
+
+  .placeEmoji {
+    font-size: 1.3rem;
+  }
+
+  .visitors span {
+    width: 29px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visitors,
+  .placeLive .placeEmoji,
+  .placeLive .visitors span {
+    animation: none;
+  }
+}

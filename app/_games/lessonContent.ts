@@ -9,7 +9,7 @@ import { ALL_FACTS as BEACH_TALK_FACTS } from './phuket/lesson-1/talk';
 import { ALL_SENTENCES as PICNIC_SENTENCES } from './phuket/lesson-2/picnic';
 import { ALL_SENTENCES as DETECTIVE_SENTENCES } from './phuket/lesson-4/suspects';
 import { ALL_SPOTS as MONKEY_SPOTS, placeText, placeThai } from './phuket/lesson-3/places';
-import { questions as presentSimple } from './phuket/lesson-5/Quiz';
+import { ALL_SENTENCES as ISLAND_SENTENCES } from './phuket/lesson-5/routines';
 import { questions as haveHas } from './the-golden-baht-casino/lesson-2/Quiz';
 import { questions as thereIsThereAre } from './the-golden-baht-casino/lesson-4/Quiz';
 import { questions as demonstratives } from './the-golden-baht-casino/lesson-5/Quiz';
@@ -303,10 +303,10 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   'present-simple': {
     topicType: 'grammar',
     level: 3,
-    levelWhy: "He / she / it + -s / -es / -ies and don't / doesn't. Thai verbs never change.",
+    levelWhy: "He / she / it + -s / -es / -ies. Thai verbs never change.",
     focus: 'present simple (I work / she works)',
-    questions: fromQuiz(presentSimple),
-    sources: ['phuket/lesson-5/Quiz.tsx'],
+    words: ISLAND_SENTENCES,
+    sources: ['phuket/lesson-5/routines.ts'],
   },
   'negative-sentences': {
     topicType: 'grammar',
