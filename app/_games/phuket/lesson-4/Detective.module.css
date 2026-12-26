@@ -1,0 +1,333 @@
+/* Only what is special here. Page colours, level tabs, status, buttons and the celebration
+   come from Beach Talk (../lesson-1/BeachTalk.module.css). */
+
+.talk {
+  display: flex;
+  width: min(100%, 460px);
+  align-items: center;
+  gap: 12px;
+}
+
+.detective {
+  flex: 0 0 auto;
+  font-size: 2.7rem;
+  line-height: 1;
+}
+
+.bubble {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  /* Room for two lines and the Thai one, so nothing below ever moves. */
+  min-height: 90px;
+  flex: 1;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border: 3px solid var(--accent-dark);
+  border-radius: 18px;
+  background: #fff;
+}
+
+.bubble::before {
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  border: 9px solid transparent;
+  border-right-color: #fff;
+  border-left: 0;
+  translate: 0 -50%;
+  content: '';
+}
+
+.bubbleRight {
+  border-color: #1d704b;
+  background: #e9f9ef;
+}
+
+.sentence {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 850;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.sentence [lang='th'] {
+  display: block;
+  color: #48616a;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.gap {
+  display: inline-block;
+  min-width: 44px;
+  padding: 0 6px;
+  border: 2px dashed var(--accent);
+  border-radius: 9px;
+  color: var(--accent);
+}
+
+.gapFilled {
+  border-style: solid;
+  background: var(--accent);
+  color: #fff;
+}
+
+.hear {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 2px solid var(--accent-dark);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+/* The board with the photos of the suspects. */
+.board {
+  display: grid;
+  width: min(100%, 460px);
+  min-height: 232px;
+  box-sizing: border-box;
+  align-content: center;
+  padding: 8px;
+  border: 5px solid #8a5a34;
+  border-radius: 16px;
+  background: radial-gradient(#0000001a 1.5px, transparent 2px) 0 0 / 11px 11px, var(--board, #d9a870);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
+.board[data-board='1'] {
+  --board: #8fb5a2;
+}
+
+.board[data-board='2'] {
+  --board: #a9b6d6;
+}
+
+.suspects {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  box-sizing: border-box;
+  justify-items: center;
+  padding: 3px 2px;
+  border: 3px solid #fff;
+  border-radius: 10px;
+  background: #eef6fa;
+  color: inherit;
+  font: inherit;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+button.card {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button.card:disabled {
+  cursor: default;
+}
+
+.face {
+  display: block;
+  width: min(100%, 66px);
+}
+
+.face svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.name {
+  color: #1f3340;
+  font-size: 0.78rem;
+  font-weight: 900;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.man {
+  color: #1c5fb0;
+}
+
+.woman {
+  color: #b52a68;
+}
+
+.pet,
+.bag {
+  position: absolute;
+  bottom: 18px;
+  line-height: 1;
+}
+
+.pet {
+  left: 0;
+  font-size: 1.35rem;
+}
+
+.bag {
+  right: 1px;
+  width: 27px;
+}
+
+.bag svg,
+.thing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.cardFits {
+  border-color: #2ca567;
+  background: #d6f6e2;
+}
+
+.cardOut {
+  filter: grayscale(1);
+  opacity: 0.32;
+  rotate: -3deg;
+  box-shadow: none;
+}
+
+.cardCaught {
+  border-color: #d92f2f;
+  background: #ffe3dc;
+}
+
+.stamp {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  z-index: 1;
+  display: grid;
+  width: 27px;
+  height: 27px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #2ca567;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1;
+  animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
+}
+
+.cardCaught .stamp {
+  background: #fff;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.2);
+  }
+}
+
+/* The picture of a question. */
+.picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.picture .card {
+  width: 31%;
+  min-width: 100px;
+  max-width: 122px;
+}
+
+.picture .face {
+  width: min(100%, 96px);
+}
+
+.picture .name {
+  font-size: 1.05rem;
+}
+
+.thing {
+  display: grid;
+  width: 96px;
+  height: 96px;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 12px;
+  border-radius: 18px;
+  background: #fff;
+  font-size: 3.2rem;
+  line-height: 1;
+}
+
+.relation {
+  white-space: nowrap;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f3340;
+  font-size: 0.85rem;
+  font-weight: 900;
+}
+
+.hear:focus-visible,
+.card:focus-visible {
+  outline: 3px solid #b3261e;
+  outline-offset: 2px;
+}
+
+.choices {
+  display: grid;
+  width: min(100%, 420px);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+.choices button {
+  min-width: 0;
+  padding: 0 2px;
+}
+
+@media (max-height: 760px) {
+  .bubble {
+    min-height: 82px;
+  }
+
+  .sentence {
+    font-size: 1.08rem;
+    line-height: 1.25;
+  }
+
+  .board {
+    min-height: 206px;
+    padding: 6px;
+  }
+
+  .face {
+    width: min(100%, 56px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp {
+    animation: none;
+  }
+}

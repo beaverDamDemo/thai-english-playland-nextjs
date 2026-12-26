@@ -7,7 +7,7 @@ import { questions as questionWords } from './pattaya/lesson-4/Quiz';
 import { BE_ITEMS as PARROT_BE_ITEMS, DO_ITEMS as PARROT_DO_ITEMS, negativeSentence as parrotNegative } from './phuket/lesson-6/negatives';
 import { ALL_FACTS as BEACH_TALK_FACTS } from './phuket/lesson-1/talk';
 import { ALL_SENTENCES as PICNIC_SENTENCES } from './phuket/lesson-2/picnic';
-import { questions as heSheHisHer } from './phuket/lesson-4/Quiz';
+import { ALL_SENTENCES as DETECTIVE_SENTENCES } from './phuket/lesson-4/suspects';
 import { ALL_SPOTS as MONKEY_SPOTS, placeText, placeThai } from './phuket/lesson-3/places';
 import { questions as presentSimple } from './phuket/lesson-5/Quiz';
 import { questions as haveHas } from './the-golden-baht-casino/lesson-2/Quiz';
@@ -337,8 +337,8 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     level: 3,
     levelWhy: 'Thai เขา covers he / she / him / her; English needs the gender and the role.',
     focus: 'he / she, his / her',
-    questions: fromQuiz(heSheHisHer),
-    sources: ['phuket/lesson-4/Quiz.tsx'],
+    words: DETECTIVE_SENTENCES,
+    sources: ['phuket/lesson-4/suspects.ts'],
   },
   'place-prepositions': {
     topicType: 'grammar',

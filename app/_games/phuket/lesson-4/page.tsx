@@ -1,16 +1,5 @@
-'use client';
-
-import MazeLessonPage from '@/app/_games/maze/_components/MazeLessonPage';
-import Quiz from './Quiz';
+import Detective from './Detective';
 
 export default function Page() {
-  return (
-    <MazeLessonPage
-      lessonNumber={4}
-      lessonTitle="He / She and His / Her"
-      Quiz={Quiz}
-      returnHref="/zones/phuket"
-      returnLabel="Return to Phuket"
-    />
-  );
+  return <Detective />;
 }

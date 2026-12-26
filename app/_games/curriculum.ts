@@ -253,7 +253,7 @@ export const curriculumZones: CurriculumZone[] = [
       { id: 'i-and-you', number: 1, title: 'I / You / I am / You are', activity: 'Beach Talk', icon: '🙋', description: 'Two people talk on the beach: who is I, and who is you?', status: 'done', href: '/zones/phuket/lesson-1' },
       { id: 'pronouns', number: 2, title: 'Pronouns (me / my, you / your)', activity: 'Beach Picnic', icon: '🧺', description: 'A wave mixed up the picnic! Whose is it, and who gets it?', status: 'done', href: '/zones/phuket/lesson-2' },
       { id: 'place-prepositions', number: 3, title: 'Place Prepositions', activity: 'Cheeky Monkey', icon: '🐒', description: 'The monkey hid your things! Read the clues: in, on, under, next to, at.', status: 'done', href: '/zones/phuket/lesson-3' },
-      { id: 'he-she-his-her', number: 4, title: 'He / She and His / Her', activity: 'Quiz', icon: '🧭', description: 'Choose he / she / his / her to move through a maze.', status: 'change', href: '/zones/phuket/lesson-4' },
+      { id: 'he-she-his-her', number: 4, title: 'He / She and His / Her', activity: 'Phuket Detective', icon: '🕵️', description: 'Two thieves! Read the clues about him and her, and catch them.', status: 'done', href: '/zones/phuket/lesson-4' },
       { id: 'present-simple', number: 5, title: 'Present Simple', activity: 'Quiz', icon: '🧭', description: 'Answer present simple questions to move through a maze.', status: 'change', href: '/zones/phuket/lesson-5' },
       { id: 'negative-sentences', number: 6, title: 'Negative Sentences', activity: 'Silly Parrot', icon: '🦜', description: 'The parrot is wrong! Fix it with not, don’t and doesn’t.', status: 'done', href: '/zones/phuket/lesson-6' },
     ],
