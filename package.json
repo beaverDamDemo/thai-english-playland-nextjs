@@ -1,6 +1,6 @@
 {
   "name": "thai-english-playland",
-  "version": "0.1.76",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "check:quotes": "node scripts/check-unescaped-apostrophes.mjs",
@@ -28,7 +28,7 @@
     "db:logs": "node scripts/manage-postgres.mjs logs"
   },
   "dependencies": {
-    "next": "^16.2.4",
+    "next": "^16.5.3",
     "nodemailer": "^11.4.0",
     "phaser": "^3.90.0",
     "postgres": "^3.4.8",
@@ -45,7 +45,7 @@
     "@types/react-dom": "^19",
     "cross-env": "^10.1.0",
     "eslint": "^9",
-    "eslint-config-next": "^16.2.4",
+    "eslint-config-next": "^16.5.3",
     "gh-pages": "^6.3.0",
     "tailwindcss": "^4",
     "typescript": "^5"

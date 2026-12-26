@@ -6,7 +6,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentType, type CSSProperties } from 'react';
 import MusicToggle from '../../../_components/MusicToggle';
 import UnlockToast from '@/app/_games/starter/_components/UnlockToast';
 import lessonHeaderStyles from '@/app/_games/starter/lesson-2/ColorsSvgViewer.module.css';
@@ -185,13 +185,13 @@ type Props<T extends Theme> = {
   finale: Text;
   drops: string[];
   /** Draws one level. It is mounted again for every level played. */
-  render: (props: LevelProps<T>) => ReactNode;
+  Level: ComponentType<LevelProps<T>>;
 };
 
 /** One level being played; `id` changes every time, so the game starts fresh. */
 type Play<T> = { id: number; level: number; theme: T };
 
-function LevelGameContent<T extends Theme>({ lessonId, title, levels, themes, finale, drops: emojis, render }: Props<T>) {
+function LevelGameContent<T extends Theme>({ lessonId, title, levels, themes, finale, drops: emojis, Level }: Props<T>) {
   const zoneTheme = useZoneTheme();
   const { loaded, initialState, loadError, saveError, save, retry } = useLessonState(lessonId);
   const [finishedLevels, setFinishedLevels] = useState<boolean[]>(() => levels.map(() => false));
@@ -347,7 +347,7 @@ function LevelGameContent<T extends Theme>({ lessonId, title, levels, themes, fi
         </ol>
 
         <div key={play.id} className={styles.level}>
-          {render({ level: current, theme, done: result !== null, onDone: finishLevel })}
+          <Level level={current} theme={theme} done={result !== null} onDone={finishLevel} />
         </div>
 
         {result && (

@@ -151,7 +151,7 @@ export default function TukTukRide() {
       themes={THEMES}
       finale={{ en: 'What a ride!', th: 'นั่งสนุกมาก!' }}
       drops={['🛺', '🌴', '⭐', '🎉', '🚦']}
-      render={(props) => <RideLevel {...props} />}
+      Level={RideLevel}
     />
   );
 }

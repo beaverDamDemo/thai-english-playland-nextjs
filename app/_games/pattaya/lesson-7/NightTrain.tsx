@@ -236,7 +236,7 @@ export default function NightTrain() {
       themes={THEMES}
       finale={{ en: 'What a trip!', th: 'เที่ยวสนุกมาก!' }}
       drops={['🚂', '🎫', '⭐', '🌙', '🧳']}
-      render={(props) => <TrainLevel {...props} />}
+      Level={TrainLevel}
     />
   );
 }

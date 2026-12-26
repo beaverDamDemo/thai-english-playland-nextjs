@@ -262,7 +262,7 @@ export default function ClockTower() {
       themes={THEMES}
       finale={{ en: 'Right on time!', th: 'ตรงเวลาพอดี!' }}
       drops={['🕰️', '🔔', '⏰', '⭐', '🎉']}
-      render={(props) => <ClockLevel {...props} />}
+      Level={ClockLevel}
     />
   );
 }

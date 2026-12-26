@@ -152,7 +152,7 @@ export default function SushiQuestions() {
       themes={THEMES}
       finale={{ en: 'Delicious!', th: 'อร่อยมาก!' }}
       drops={['🍣', '🍤', '🍙', '🥢', '⭐']}
-      render={(props) => <SushiLevel {...props} />}
+      Level={SushiLevel}
     />
   );
 }

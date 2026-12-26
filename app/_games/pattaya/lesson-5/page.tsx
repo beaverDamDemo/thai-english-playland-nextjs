@@ -188,7 +188,8 @@ function IrregularVerbsGame() {
   // Generate round client-side only to avoid hydration mismatch
   // (buildRound uses Math.random which would differ between server and client)
   useEffect(() => {
-    setRound(buildRound(new Set()));
+    const id = window.setTimeout(() => setRound(buildRound(new Set())), 0);
+    return () => window.clearTimeout(id);
   }, []);
 
   const [shotsLeft, setShotsLeft] = useState(0);
@@ -290,6 +291,17 @@ function IrregularVerbsGame() {
         setQIndex(0);
       }
     }, 700);
+  }
+
+  // Answers are saved one by one in handleAnswer; this only marks the lesson finished.
+  function persistProgress(hits: number) {
+    if (savedProgress) return;
+    setSavedProgress(true);
+    void saveProgressDelta({
+      total_moves_earned: hits,
+      unlocked_lessons: 6,
+      completed: true,
+    });
   }
 
   // Finish once enough tanks are destroyed and every verb was answered correctly
@@ -581,17 +593,6 @@ function IrregularVerbsGame() {
       setShells([...shellsRef.current]);
     }, flightMs);
 
-  }
-
-  // Answers are saved one by one in handleAnswer; this only marks the lesson finished.
-  function persistProgress(hits: number) {
-    if (savedProgress) return;
-    setSavedProgress(true);
-    void saveProgressDelta({
-      total_moves_earned: hits,
-      unlocked_lessons: 6,
-      completed: true,
-    });
   }
 
   if (phase === 'battle') {
