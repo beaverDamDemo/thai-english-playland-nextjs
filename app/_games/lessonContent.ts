@@ -8,7 +8,7 @@ import { BE_ITEMS as PARROT_BE_ITEMS, DO_ITEMS as PARROT_DO_ITEMS, negativeSente
 import { ALL_FACTS as BEACH_TALK_FACTS } from './phuket/lesson-1/talk';
 import { questions as pronouns } from './phuket/lesson-2/Quiz';
 import { questions as heSheHisHer } from './phuket/lesson-4/Quiz';
-import { questions as placePrepositions } from './phuket/lesson-3/Quiz';
+import { ALL_SPOTS as MONKEY_SPOTS, placeText, placeThai } from './phuket/lesson-3/places';
 import { questions as presentSimple } from './phuket/lesson-5/Quiz';
 import { questions as haveHas } from './the-golden-baht-casino/lesson-2/Quiz';
 import { questions as thereIsThereAre } from './the-golden-baht-casino/lesson-4/Quiz';
@@ -345,8 +345,8 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     level: 2,
     levelWhy: 'in / on / under / next to / at for where things are.',
     focus: 'in / on / at / under…',
-    questions: fromQuiz(placePrepositions),
-    sources: ['phuket/lesson-3/Quiz.tsx'],
+    words: MONKEY_SPOTS.map((spot) => ({ en: placeText(spot), th: placeThai(spot) })),
+    sources: ['phuket/lesson-3/places.ts'],
   },
 
   // 🌊 Pattaya

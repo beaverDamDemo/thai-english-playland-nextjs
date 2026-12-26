@@ -11,6 +11,7 @@ import { LEVELS as WEATHER_LEVELS } from '../chiang-mai/lesson-5/weather';
 import { LEVELS as FAMILY_LEVELS } from '../chiang-mai/lesson-6/family';
 import { LEVELS as BE_PRESENT_LEVELS } from '../the-golden-baht-casino/lesson-1/be';
 import { LEVELS as BEACH_TALK_LEVELS } from '../phuket/lesson-1/talk';
+import { LEVELS as MONKEY_LEVELS } from '../phuket/lesson-3/places';
 import { LEVELS as PARROT_LEVELS } from '../phuket/lesson-6/negatives';
 
 export const COLORS = [
@@ -55,6 +56,8 @@ export type LessonStates = {
   'be-present': { finishedLevels: boolean[] };
   /** Beach Talk (Phuket 1): one flag per level (Who?, Say It, Build It). */
   'i-and-you': { finishedLevels: boolean[] };
+  /** Cheeky Monkey (Phuket 3): one flag per level (In, on, under; Next to; At). */
+  'place-prepositions': { finishedLevels: boolean[] };
   /** Silly Parrot (Phuket 6): one flag per level (Put NOT, Don't · Doesn't, Fix It). */
   'negative-sentences': { finishedLevels: boolean[] };
   /**
@@ -81,7 +84,7 @@ export function isStatefulLessonId(value: unknown): value is StatefulLessonId {
     value === 'body-parts' || value === 'numbers' || value === 'colors' || value === 'food' ||
     value === 'clothing' || value === 'descriptive-vocabulary' || value === 'weather' ||
     value === 'family-members' || value === 'be-present' || value === 'i-and-you' ||
-    value === 'negative-sentences';
+    value === 'negative-sentences' || value === 'place-prepositions';
 }
 
 export function isValidLessonState<K extends StatefulLessonId>(
@@ -112,7 +115,7 @@ export function isValidLessonState<K extends StatefulLessonId>(
       lessonId === 'colors' || lessonId === 'food' || lessonId === 'clothing' ||
       lessonId === 'descriptive-vocabulary' || lessonId === 'weather' ||
       lessonId === 'family-members' || lessonId === 'be-present' || lessonId === 'i-and-you' ||
-      lessonId === 'negative-sentences') {
+      lessonId === 'negative-sentences' || lessonId === 'place-prepositions') {
     const levelCount =
       lessonId === 'animals' ? ANIMAL_LEVELS.length
         : lessonId === 'body-parts' ? BODY_LEVELS.length
@@ -125,6 +128,7 @@ export function isValidLessonState<K extends StatefulLessonId>(
                     : lessonId === 'be-present' ? BE_PRESENT_LEVELS.length
                     : lessonId === 'i-and-you' ? BEACH_TALK_LEVELS.length
                     : lessonId === 'negative-sentences' ? PARROT_LEVELS.length
+                    : lessonId === 'place-prepositions' ? MONKEY_LEVELS.length
                     : NUMBER_STAGES;
     return Array.isArray(state.finishedLevels) &&
       state.finishedLevels.length === levelCount &&
