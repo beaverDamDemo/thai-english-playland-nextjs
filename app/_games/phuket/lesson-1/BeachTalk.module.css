@@ -1,0 +1,784 @@
+.page {
+  box-sizing: border-box;
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
+  overflow-x: hidden;
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-low));
+  color: #17313b;
+
+  /* Kata Beach in the morning (default); the other places below. */
+  --sky-top: #7fd0f2;
+  --sky-low: #d9f3fb;
+  --sea: #1ea3bf;
+  --sea-dark: #11798f;
+  --sand: #f6dfa8;
+  --sand-dark: #dcb873;
+  --rim: #f0a93b;
+  --accent: #16809a;
+  --accent-dark: #0c4a5a;
+}
+
+.page[data-place='sunset'] {
+  --sky-top: #f2785c;
+  --sky-low: #ffd9a0;
+  --sea: #b2527a;
+  --sea-dark: #7b3565;
+  --sand: #f0c58c;
+  --sand-dark: #c98f55;
+  --accent: #b5483f;
+  --accent-dark: #6d2436;
+}
+
+.page[data-place='pier'] {
+  --sky-top: #5fb4e8;
+  --sky-low: #cfeeff;
+  --sea: #17809e;
+  --sea-dark: #0d5870;
+  --sand: #c79a67;
+  --sand-dark: #8f6538;
+  --accent: #1d6fa8;
+  --accent-dark: #103f63;
+}
+
+.page[data-place='night'] {
+  --sky-top: #141c44;
+  --sky-low: #3a4583;
+  --sea: #1c3f73;
+  --sea-dark: #12294f;
+  --sand: #b99f7c;
+  --sand-dark: #7d6748;
+  --accent: #5a55b8;
+  --accent-dark: #2b2766;
+}
+
+.page[data-place='cafe'] {
+  --sky-top: #5ccfc0;
+  --sky-low: #e3faf0;
+  --sea: #27b3a3;
+  --sea-dark: #15857a;
+  --sand: #fbe6bd;
+  --sand-dark: #dfbd7e;
+  --accent: #13857a;
+  --accent-dark: #0a4d47;
+}
+
+.headerTitle {
+  min-width: 0;
+  margin: 0;
+  flex: 1;
+  overflow: hidden;
+  color: #fff;
+  font-size: clamp(1rem, 4.5vw, 1.35rem);
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lessonTag {
+  flex: 0 0 auto;
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.workspace {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 12px max(24px, env(safe-area-inset-bottom));
+}
+
+/* Level tabs: English on one line, Thai under it. */
+.levels {
+  display: grid;
+  width: min(100%, 460px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.level {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 2px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--accent-dark);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.levelButton {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.level:has(.levelButton) {
+  background: #fff;
+  box-shadow: 0 3px 0 var(--accent);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.levelNumber {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  font-size: 0.72rem;
+}
+
+.levelName {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  line-height: 1.15;
+}
+
+.levelName [lang='th'] {
+  font-size: 0.62rem;
+  font-weight: 700;
+  opacity: 0.8;
+}
+
+.levelCurrent {
+  border-color: var(--rim);
+  background: #fffaf0;
+}
+
+.levelDone {
+  border-color: var(--accent-dark);
+  background: #f4f0e6;
+}
+
+.levelDone .levelNumber {
+  background: var(--accent-dark);
+  color: #fff;
+}
+
+.levelButton:focus-visible,
+.choice:focus-visible,
+.personButton:focus-visible,
+.hearButton:focus-visible,
+.nextButton:focus-visible,
+.againButton:focus-visible {
+  outline: 3px solid #b3261e;
+  outline-offset: 3px;
+}
+
+.infoRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+}
+
+.placeSign {
+  padding: 3px 12px;
+  border: 2px solid var(--rim);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--accent-dark);
+  font-size: 0.72rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.pips {
+  display: flex;
+  gap: 5px;
+}
+
+.pip {
+  width: 12px;
+  height: 12px;
+  box-sizing: border-box;
+  border: 2px solid var(--accent-dark);
+  background: rgba(255, 255, 255, 0.8);
+  border-radius: 50%;
+}
+
+.pipCurrent {
+  border-color: var(--rim);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
+}
+
+.pipDone {
+  border-color: var(--rim);
+  background: var(--rim);
+}
+
+/* The beach: sky, sea and sand, with the bubble above the two people. */
+.scene {
+  position: relative;
+  display: flex;
+  width: min(100%, 460px);
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 16px;
+  overflow: hidden;
+  padding: 12px 12px 10px;
+  border: 4px solid #fff;
+  border-radius: 24px;
+  background:
+    linear-gradient(
+      180deg,
+      var(--sky-top) 0,
+      var(--sky-low) 48%,
+      var(--sea) 48%,
+      var(--sea-dark) 70%,
+      #fff 70%,
+      var(--sand) 72%,
+      var(--sand-dark) 100%
+    );
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
+.decorItem {
+  position: absolute;
+  font-size: 1.7rem;
+  animation: decorFloat 5s ease-in-out infinite alternate;
+}
+
+.decorItem[data-spot='0'] {
+  top: 38%;
+  left: 47%;
+}
+
+.decorItem[data-spot='1'] {
+  top: 51%;
+  left: 46%;
+  animation-delay: -2s;
+}
+
+.decorItem[data-spot='2'] {
+  bottom: 12%;
+  left: 47%;
+  animation-delay: -4s;
+}
+
+@keyframes decorFloat {
+  from {
+    transform: translate(-6px, 0) rotate(-4deg);
+  }
+  to {
+    transform: translate(6px, -5px) rotate(4deg);
+  }
+}
+
+/* The speech bubble; its tail points at the one who is talking. */
+.bubble {
+  position: relative;
+  z-index: 1;
+  padding: 10px 12px;
+  border: 3px solid var(--accent-dark);
+  border-radius: 20px;
+  background: #fff;
+  text-align: center;
+  animation: bubbleIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+  transform-origin: 25% 100%;
+}
+
+.bubble[data-side='1'] {
+  transform-origin: 75% 100%;
+}
+
+.bubble::before,
+.bubble::after {
+  position: absolute;
+  top: 100%;
+  left: 25%;
+  border: 12px solid transparent;
+  border-top-color: var(--accent-dark);
+  border-bottom: 0;
+  translate: -50% 0;
+  content: '';
+}
+
+.bubble::after {
+  border-width: 8px;
+  border-top-color: #fff;
+  border-bottom: 0;
+}
+
+.bubble[data-side='1']::before,
+.bubble[data-side='1']::after {
+  left: 75%;
+}
+
+.bubbleRight {
+  box-shadow: 0 0 0 4px rgba(107, 194, 142, 0.7);
+}
+
+@keyframes bubbleIn {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 6px;
+  min-height: 40px;
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 850;
+  line-height: 1.3;
+}
+
+.gap {
+  display: inline-grid;
+  min-width: 44px;
+  min-height: 38px;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 0 9px;
+  border: 3px dashed #a9bcc3;
+  border-radius: 12px;
+  color: #a9bcc3;
+}
+
+/* Three boxes always stay on one line, or the tiles below would move. */
+.sentenceBuild {
+  flex-wrap: nowrap;
+  font-size: 1.2rem;
+  white-space: nowrap;
+}
+
+.sentenceBuild .gap {
+  padding: 0 6px;
+}
+
+.gapWide {
+  min-width: 92px;
+}
+
+.gapNext {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.gapFilled {
+  border-style: solid;
+  border-color: var(--accent-dark);
+  background: var(--accent);
+  color: #fff;
+}
+
+.sentenceThai {
+  margin: 2px 0 0;
+  color: #48616a;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.people {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 44px;
+}
+
+.person {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 4px;
+  border: 3px solid transparent;
+  border-radius: 20px;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.personButton {
+  border-color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.personButton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.personRight {
+  border-color: #1d704b;
+  background: rgba(200, 245, 215, 0.7);
+}
+
+.figure {
+  display: block;
+  width: min(100%, 128px);
+}
+
+.figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.talking {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: talk 0.38s ease-in-out infinite alternate;
+}
+
+@keyframes talk {
+  from {
+    transform: scaleY(0.35);
+  }
+  to {
+    transform: scaleY(1.15);
+  }
+}
+
+.nameTag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--accent-dark);
+  font-size: 0.8rem;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.nameTalking {
+  background: var(--accent-dark);
+  color: #fff;
+}
+
+/* How this person is: hungry, a doctor... It sits on the outer shoulder. */
+.badge {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: -4px;
+  display: grid;
+  width: 46px;
+  height: 46px;
+  box-sizing: border-box;
+  place-items: center;
+  border: 3px solid var(--rim);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+  animation: bubbleIn 0.35s ease-out both;
+}
+
+.badge[data-side='1'] {
+  right: -4px;
+  left: auto;
+}
+
+/* Two lines, always: the page must not jump when the text changes. */
+.status {
+  display: grid;
+  width: min(100%, 460px);
+  min-height: 52px;
+  box-sizing: border-box;
+  align-content: center;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--accent-dark);
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.status [lang='th'] {
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.statusError {
+  color: #b4261f;
+}
+
+.statusOk {
+  color: #1d704b;
+}
+
+.starters {
+  display: grid;
+  width: min(100%, 420px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Four small words on one row; the last word and the hear button share the next. */
+.tiles {
+  display: grid;
+  width: min(100%, 420px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tiles .choice {
+  min-width: 0;
+  padding: 0 4px;
+}
+
+.tiles .tileWord,
+.tiles .hearButton {
+  grid-column: span 2;
+}
+
+.tiles .hearButton {
+  padding: 0 6px;
+}
+
+.choice {
+  min-width: 68px;
+  min-height: 52px;
+  padding: 0 16px;
+  border: 2px solid var(--accent-dark);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 0 var(--accent-dark);
+  color: var(--accent-dark);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.choice:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--accent-dark);
+}
+
+.choice:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.choice.tileUsed {
+  opacity: 0.2;
+}
+
+.wiggle {
+  animation: wiggle 0.45s ease-in-out;
+}
+
+@keyframes wiggle {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
+}
+
+.hearButton,
+.againButton {
+  border: 2px solid var(--accent-dark);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--accent-dark);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.hearButton {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+}
+
+.doneRow {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.nextButton,
+.againButton {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.nextButton {
+  border: 0;
+  background: var(--accent-dark);
+  color: #fff;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Level-finished celebration: shells and coconuts rain down. */
+.celebration {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fallingItem {
+  position: absolute;
+  top: -50px;
+  line-height: 1;
+  animation-name: itemFall;
+  animation-timing-function: cubic-bezier(0.35, 0.1, 0.6, 1);
+  animation-fill-mode: both;
+}
+
+@keyframes itemFall {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 0;
+  }
+  10%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--drift), 110vh) rotate(var(--spin));
+    opacity: 0;
+  }
+}
+
+.burst {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  translate: -50% -50%;
+  animation: burstIn 3.2s ease-out both;
+}
+
+@keyframes burstIn {
+  0% {
+    transform: scale(0) rotate(-12deg);
+    opacity: 0;
+  }
+  12% {
+    transform: scale(1.18) rotate(3deg);
+    opacity: 1;
+  }
+  20% {
+    transform: scale(1) rotate(0);
+  }
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.85) translateY(-20px);
+    opacity: 0;
+  }
+}
+
+.burstText {
+  display: grid;
+  margin: 0;
+  padding: 14px 28px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: linear-gradient(#fffdf3, #ffeeb0);
+  box-shadow:
+    0 6px 0 #d9a400,
+    0 14px 30px rgba(0, 0, 0, 0.25);
+  color: #6f4f05;
+  font-size: clamp(1.4rem, 6vw, 1.9rem);
+  font-weight: 900;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.burstText span {
+  color: #8a6a1f;
+  font-size: 0.55em;
+  font-weight: 800;
+}
+
+/* Short phones: a little tighter so the answers stay on the first screen. */
+@media (max-height: 760px) {
+  .workspace {
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .figure {
+    width: min(100%, 92px);
+  }
+
+  .choice {
+    min-height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .decorItem,
+  .bubble,
+  .talking,
+  .badge,
+  .wiggle,
+  .burst,
+  .fallingItem {
+    animation: none;
+  }
+
+  .fallingItem {
+    display: none;
+  }
+}

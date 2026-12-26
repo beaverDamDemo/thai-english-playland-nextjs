@@ -10,6 +10,7 @@ import { LEVELS as OPPOSITE_LEVELS } from '../chiang-mai/lesson-4/opposites';
 import { LEVELS as WEATHER_LEVELS } from '../chiang-mai/lesson-5/weather';
 import { LEVELS as FAMILY_LEVELS } from '../chiang-mai/lesson-6/family';
 import { LEVELS as BE_PRESENT_LEVELS } from '../the-golden-baht-casino/lesson-1/be';
+import { LEVELS as BEACH_TALK_LEVELS } from '../phuket/lesson-1/talk';
 
 export const COLORS = [
   'red', 'blue', 'yellow', 'green', 'orange', 'purple',
@@ -51,6 +52,8 @@ export type LessonStates = {
   'family-members': { finishedLevels: boolean[] };
   /** Chip Table (Casino 1): one flag per level (I · You · He, People & Things, Not & Questions). */
   'be-present': { finishedLevels: boolean[] };
+  /** Beach Talk (Phuket 1): one flag per level (Who?, Say It, Build It). */
+  'i-and-you': { finishedLevels: boolean[] };
   /**
    * Letter Crane: one flag and one best time per letter group (A–C ... V–Z), plus the
    * builds collected so far. The old five-building shape is still accepted on load.
@@ -74,7 +77,7 @@ export function isStatefulLessonId(value: unknown): value is StatefulLessonId {
   return value === 'color-mixing' || value === 'animals' || value === 'alphabet' ||
     value === 'body-parts' || value === 'numbers' || value === 'colors' || value === 'food' ||
     value === 'clothing' || value === 'descriptive-vocabulary' || value === 'weather' ||
-    value === 'family-members' || value === 'be-present';
+    value === 'family-members' || value === 'be-present' || value === 'i-and-you';
 }
 
 export function isValidLessonState<K extends StatefulLessonId>(
@@ -104,7 +107,7 @@ export function isValidLessonState<K extends StatefulLessonId>(
   if (lessonId === 'animals' || lessonId === 'body-parts' || lessonId === 'numbers' ||
       lessonId === 'colors' || lessonId === 'food' || lessonId === 'clothing' ||
       lessonId === 'descriptive-vocabulary' || lessonId === 'weather' ||
-      lessonId === 'family-members' || lessonId === 'be-present') {
+      lessonId === 'family-members' || lessonId === 'be-present' || lessonId === 'i-and-you') {
     const levelCount =
       lessonId === 'animals' ? ANIMAL_LEVELS.length
         : lessonId === 'body-parts' ? BODY_LEVELS.length
@@ -115,6 +118,7 @@ export function isValidLessonState<K extends StatefulLessonId>(
                   : lessonId === 'weather' ? WEATHER_LEVELS.length
                     : lessonId === 'family-members' ? FAMILY_LEVELS.length
                     : lessonId === 'be-present' ? BE_PRESENT_LEVELS.length
+                    : lessonId === 'i-and-you' ? BEACH_TALK_LEVELS.length
                     : NUMBER_STAGES;
     return Array.isArray(state.finishedLevels) &&
       state.finishedLevels.length === levelCount &&

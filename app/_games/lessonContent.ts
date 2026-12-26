@@ -4,6 +4,7 @@
 
 import { questions as tellingTime } from './pattaya/lesson-1/Quiz';
 import { questions as questionWords } from './pattaya/lesson-4/Quiz';
+import { ALL_FACTS as BEACH_TALK_FACTS } from './phuket/lesson-1/talk';
 import { questions as pronouns } from './phuket/lesson-2/Quiz';
 import { questions as heSheHisHer } from './phuket/lesson-4/Quiz';
 import { questions as placePrepositions } from './phuket/lesson-3/Quiz';
@@ -154,7 +155,14 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     ],
     sources: ['starter/lesson-3/visits.ts'],
   },
-  'i-and-you': { topicType: 'grammar', level: 2, levelWhy: 'First sentence pattern: I am / you are.', focus: 'I / you, I am / you are', sources: [] },
+  'i-and-you': {
+    topicType: 'grammar',
+    level: 2,
+    levelWhy: 'First sentence pattern: I am / you are. "I" is always the one who talks, so the same fact changes with the speaker.',
+    focus: 'I / you, I am / you are',
+    words: BEACH_TALK_FACTS.map(({ word, th, emoji }) => ({ en: `I am ${word}. / You are ${word}.`, th: `ฉัน${th} / คุณ${th}`, emoji })),
+    sources: ['phuket/lesson-1/talk.ts'],
+  },
   animals: {
     topicType: 'vocabulary',
     level: 1,

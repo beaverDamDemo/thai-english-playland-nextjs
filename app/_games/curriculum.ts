@@ -250,7 +250,7 @@ export const curriculumZones: CurriculumZone[] = [
       ],
     },
     lessons: [
-      { id: 'i-and-you', number: 1, title: 'I / You / I am / You are', activity: 'No game', icon: '🙋', description: 'Game coming soon.', status: 'blank' },
+      { id: 'i-and-you', number: 1, title: 'I / You / I am / You are', activity: 'Beach Talk', icon: '🙋', description: 'Two people talk on the beach: who is I, and who is you?', status: 'done', href: '/zones/phuket/lesson-1' },
       { id: 'pronouns', number: 2, title: 'Pronouns (me / my, you / your)', activity: 'Quiz', icon: '🧭', description: 'Choose the right pronoun to move through a maze.', status: 'done', href: '/zones/phuket/lesson-2' },
       { id: 'place-prepositions', number: 3, title: 'Place Prepositions', activity: 'Quiz', icon: '🧭', description: 'Choose in / on / at to earn moves through a maze.', status: 'done', href: '/zones/phuket/lesson-3' },
       { id: 'he-she-his-her', number: 4, title: 'He / She and His / Her', activity: 'Quiz', icon: '🧭', description: 'Choose he / she / his / her to move through a maze.', status: 'done', href: '/zones/phuket/lesson-4' },
@@ -414,3 +414,6 @@ export const CHIANG_MAI_LESSON_COUNT = getCurriculumZone('everyday-vocabulary')?
 
 /** How many lessons the Golden Baht Casino has. */
 export const CASINO_LESSON_COUNT = getCurriculumZone('basic-grammar')?.lessons.length ?? 0;
+
+/** How many lessons Phuket has. */
+export const PHUKET_LESSON_COUNT = getCurriculumZone('building-sentences')?.lessons.length ?? 0;
