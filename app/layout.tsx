@@ -23,7 +23,7 @@ const fredoka = Fredoka({
 
 export const metadata: Metadata = {
   title: `Thai English Playland`,
-  description: 'Generated to help learning english grammar through maze games.',
+  description: 'Learn English with short, fun games made for Thai speakers.',
 };
 
 export default function RootLayout({

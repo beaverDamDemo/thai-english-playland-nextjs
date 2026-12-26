@@ -175,7 +175,7 @@ export const curriculumZones: CurriculumZone[] = [
     },
     lessons: [
       { id: 'color-mixing', number: 1, title: 'Color Mixing', activity: 'Color merge', icon: '🌷', description: 'Match each color word to its tile and grow a colorful garden.', status: 'done', href: '/zones/chiang-mai/lesson-1' },
-      { id: 'food', number: 2, title: 'Food', activity: 'Food market', icon: '🛒', description: 'Drag the food you hear from the shelf into your basket.', status: 'done', href: '/zones/chiang-mai/lesson-2' },
+      { id: 'food', number: 2, title: 'Food', activity: 'Food market', icon: '🛒', description: 'Read the order and put the right food into your basket.', status: 'done', href: '/zones/chiang-mai/lesson-2' },
       { id: 'clothing', number: 3, title: 'Clothing', activity: 'Dress-up', icon: '👕', description: 'Dress up your buddy with the clothes you are asked for.', status: 'done', href: '/zones/chiang-mai/lesson-3' },
       { id: 'descriptive-vocabulary', number: 4, title: 'Descriptive Vocabulary', activity: 'Memory', icon: '🃏', description: 'Flip the cards and find the opposites: hot and cold, high and low.', status: 'done', href: '/zones/chiang-mai/lesson-4' },
       { id: 'weather', number: 5, title: 'Weather', activity: 'Catch', icon: '🌦️', description: 'Move the basket and catch only the weather you are asked for.', status: 'done', href: '/zones/chiang-mai/lesson-5' },
@@ -214,7 +214,7 @@ export const curriculumZones: CurriculumZone[] = [
     lessons: [
       { id: 'be-present', number: 1, title: 'Forms of be (is / am / are)', activity: 'Chip Table', icon: '🎰', description: 'Put the right chip on the table: I am, she is, they are.', status: 'done', href: '/zones/the-golden-baht-casino/lesson-1' },
       { id: 'have-has', number: 2, title: 'Have / Has', activity: 'Poker cards', icon: '🃏', description: 'Answer correctly to draw cards and build a winning poker hand.', status: 'done', href: '/zones/the-golden-baht-casino/lesson-2' },
-      { id: 'be-past', number: 3, title: 'Forms of be (was / were)', activity: 'Quiz', icon: '🧭', description: 'Choose was / were to earn moves through a maze.', status: 'done', href: '/zones/the-golden-baht-casino/lesson-3' },
+      { id: 'be-past', number: 3, title: 'Forms of be (was / were)', activity: 'Maze quiz', icon: '🧭', description: 'Choose was / were to earn moves through a maze.', status: 'done', href: '/zones/the-golden-baht-casino/lesson-3' },
       { id: 'there-is-there-are', number: 4, title: 'There Is / There Are', activity: 'Roulette', icon: '🎡', description: 'Answer correctly to earn spins on the roulette wheel.', status: 'done', href: '/zones/the-golden-baht-casino/lesson-4' },
       { id: 'demonstratives', number: 5, title: 'This / That / These / Those', activity: 'Slot machine', icon: '🎰', description: 'Answer correctly to spin the slot machine reels.', status: 'done', href: '/zones/the-golden-baht-casino/lesson-5' },
       { id: 'articles', number: 6, title: 'Articles (a / an / the)', activity: 'Article slots', icon: '🎰', description: 'Pick a / an / the to win spins on the article slots.', status: 'done', href: '/zones/the-golden-baht-casino/lesson-6' },
