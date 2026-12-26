@@ -27,7 +27,7 @@ floating market, put chips on a casino table, sink ships with past-tense verbs.
 | 🐘 **Chiang Mai** | everyday words | Color Merge Garden, Food Market, Dress-Up Buddy, Opposites Memory, Catch the Weather, Family Tree |
 | 🎰 **The Golden Baht Casino** | basic grammar | Chip Table (is / am / are), Poker (have / has), Maze (was / were), Roulette (there is / are), Slot machine (this / that / these / those), Article slots (a / an / the) |
 | 🏝️ **Phuket** | pronouns and sentences | Beach Talk (I am / you are), Beach Picnic (me / my / you / your), Cheeky Monkey (in / on / under / next to / at), Phuket Detective (he / she / his / her), Island Day (eat / eats), Silly Parrot (not, don't, doesn't) |
-| 🌊 **Pattaya** | verbs and questions | Telling time maze, Naval battle (past tense), Find your way (directions), Questions maze, Tank game (irregular verbs), Future forms maze, Days and months maze |
+| 🌊 **Pattaya** | verbs and questions | Telling time maze, Naval battle (past tense), Find your way (directions), Questions maze, Tank game (irregular verbs), Future forms maze, Night Train (days and months) |
 
 ## Built with
 

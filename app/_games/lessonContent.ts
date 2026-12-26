@@ -14,7 +14,7 @@ import { questions as haveHas } from './the-golden-baht-casino/lesson-2/Quiz';
 import { questions as thereIsThereAre } from './the-golden-baht-casino/lesson-4/Quiz';
 import { questions as demonstratives } from './the-golden-baht-casino/lesson-5/Quiz';
 import { questions as articles } from './the-golden-baht-casino/lesson-6/Quiz';
-import { questions as daysMonths } from './pattaya/lesson-7/Quiz';
+import { DAYS, IN as IN_MONTH, MONTHS, ON as ON_DAY } from './pattaya/lesson-7/calendar';
 import { questions as futureForms } from './pattaya/lesson-6/Quiz';
 import { questions as wasWere } from './the-golden-baht-casino/lesson-3/Quiz';
 import { FORMS as BE_FORMS, LEVELS as BE_PRESENT_LEVELS } from './the-golden-baht-casino/lesson-1/be';
@@ -391,8 +391,8 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     level: 1,
     levelWhy: 'Day and month names and their order; the last questions add on + day, in + month.',
     focus: 'days of the week, months',
-    questions: fromQuiz(daysMonths),
-    sources: ['pattaya/lesson-7/Quiz.tsx'],
+    words: [...DAYS, ...MONTHS, ON_DAY, IN_MONTH].map(({ en, th }) => ({ en, th })),
+    sources: ['pattaya/lesson-7/calendar.ts'],
   },
   weather: {
     topicType: 'vocabulary',

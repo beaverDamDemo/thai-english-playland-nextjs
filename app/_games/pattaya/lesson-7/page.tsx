@@ -1,16 +1,5 @@
-'use client';
-
-import MazeLessonPage from '@/app/_games/maze/_components/MazeLessonPage';
-import Quiz from './Quiz';
+import NightTrain from './NightTrain';
 
 export default function Page() {
-  return (
-    <MazeLessonPage
-      lessonNumber={7}
-      lessonTitle="Days and Months"
-      Quiz={Quiz}
-      returnHref="/zones/pattaya"
-      returnLabel="Return to Pattaya"
-    />
-  );
+  return <NightTrain />;
 }

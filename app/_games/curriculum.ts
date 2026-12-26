@@ -297,7 +297,7 @@ export const curriculumZones: CurriculumZone[] = [
       { id: 'questions', number: 4, title: 'Questions (do / does / did)', activity: 'Quiz', icon: '🧭', description: 'Pick do / does / did to earn moves through a maze.', status: 'change', href: '/zones/pattaya/lesson-4' },
       { id: 'irregular-verbs', number: 5, title: 'Irregular Verbs', activity: 'Tank game', icon: '🪖', description: 'Answer correctly to reload, then fire to destroy tanks.', status: 'done', href: '/zones/pattaya/lesson-5' },
       { id: 'future-forms', number: 6, title: 'Future Forms (will / going to)', activity: 'Quiz', icon: '🧭', description: 'Choose will / going to to earn moves through a maze.', status: 'change', href: '/zones/pattaya/lesson-6' },
-      { id: 'days-months', number: 7, title: 'Days and Months', activity: 'Quiz', icon: '🧭', description: 'Choose the right day or month to earn moves through a maze.', status: 'change', href: '/zones/pattaya/lesson-7' },
+      { id: 'days-months', number: 7, title: 'Days and Months', activity: 'Night Train', icon: '🚂', description: 'Put the days and months in order, and the train can leave.', status: 'done', href: '/zones/pattaya/lesson-7' },
     ],
   },
 ];
@@ -417,3 +417,6 @@ export const CASINO_LESSON_COUNT = getCurriculumZone('basic-grammar')?.lessons.l
 
 /** How many lessons Phuket has. */
 export const PHUKET_LESSON_COUNT = getCurriculumZone('building-sentences')?.lessons.length ?? 0;
+
+/** How many lessons Pattaya has. */
+export const PATTAYA_LESSON_COUNT = getCurriculumZone('verbs-communication')?.lessons.length ?? 0;

@@ -1,0 +1,39 @@
+.level {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+/* On a white strip, so the dots show on every theme. */
+.pips {
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: #ffffffe6;
+}
+
+.hear {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0;
+  border: 2px solid var(--accent-dark);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.hear:focus-visible {
+  outline: 3px solid #b3261e;
+  outline-offset: 2px;
+}
+
+@media (max-height: 760px) {
+  .level {
+    gap: 8px;
+  }
+}

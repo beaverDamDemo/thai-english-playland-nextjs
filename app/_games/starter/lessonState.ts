@@ -15,6 +15,7 @@ import { LEVELS as PICNIC_LEVELS } from '../phuket/lesson-2/picnic';
 import { LEVELS as ISLAND_LEVELS } from '../phuket/lesson-5/routines';
 import { LEVELS as DETECTIVE_LEVELS } from '../phuket/lesson-4/suspects';
 import { LEVELS as MONKEY_LEVELS } from '../phuket/lesson-3/places';
+import { LEVELS as TRAIN_LEVELS } from '../pattaya/lesson-7/calendar';
 import { LEVELS as PARROT_LEVELS } from '../phuket/lesson-6/negatives';
 
 export const COLORS = [
@@ -69,6 +70,8 @@ export type LessonStates = {
   'present-simple': { finishedLevels: boolean[] };
   /** Silly Parrot (Phuket 6): one flag per level (Put NOT, Don't · Doesn't, Fix It). */
   'negative-sentences': { finishedLevels: boolean[] };
+  /** Night Train (Pattaya 7): one flag per level (Days, Months, Tickets). */
+  'days-months': { finishedLevels: boolean[] };
   /**
    * Letter Crane: one flag and one best time per letter group (A–C ... V–Z), plus the
    * builds collected so far. The old five-building shape is still accepted on load.
@@ -88,14 +91,30 @@ export function activeColorsForLevel(level: number): ColorName[] {
   return level === 1 ? LEVEL_ONE_COLORS : LATER_LEVEL_COLORS.slice(0, 4 + (level - 1) * 2);
 }
 
+/** Lessons whose state is one flag per level, with their number of levels. */
+const LEVEL_COUNTS: Partial<Record<StatefulLessonId, number>> = {
+  animals: ANIMAL_LEVELS.length,
+  'body-parts': BODY_LEVELS.length,
+  colors: COLOR_LEVELS.length,
+  food: MARKET_LEVELS.length,
+  clothing: CLOTHES_LEVELS.length,
+  'descriptive-vocabulary': OPPOSITE_LEVELS.length,
+  weather: WEATHER_LEVELS.length,
+  'family-members': FAMILY_LEVELS.length,
+  'be-present': BE_PRESENT_LEVELS.length,
+  'i-and-you': BEACH_TALK_LEVELS.length,
+  'negative-sentences': PARROT_LEVELS.length,
+  'place-prepositions': MONKEY_LEVELS.length,
+  pronouns: PICNIC_LEVELS.length,
+  'he-she-his-her': DETECTIVE_LEVELS.length,
+  'present-simple': ISLAND_LEVELS.length,
+  numbers: NUMBER_STAGES,
+  'days-months': TRAIN_LEVELS.length,
+};
+
 export function isStatefulLessonId(value: unknown): value is StatefulLessonId {
-  return value === 'color-mixing' || value === 'animals' || value === 'alphabet' ||
-    value === 'body-parts' || value === 'numbers' || value === 'colors' || value === 'food' ||
-    value === 'clothing' || value === 'descriptive-vocabulary' || value === 'weather' ||
-    value === 'family-members' || value === 'be-present' || value === 'i-and-you' ||
-    value === 'negative-sentences' || value === 'place-prepositions' ||
-    value === 'pronouns' || value === 'he-she-his-her' ||
-    value === 'present-simple';
+  return typeof value === 'string' &&
+    (value === 'alphabet' || value === 'color-mixing' || Object.hasOwn(LEVEL_COUNTS, value));
 }
 
 export function isValidLessonState<K extends StatefulLessonId>(
@@ -122,30 +141,8 @@ export function isValidLessonState<K extends StatefulLessonId>(
       bestMs.every((ms: unknown) => ms === null ||
         (typeof ms === 'number' && Number.isFinite(ms) && ms > 0 && ms < 86_400_000));
   }
-  if (lessonId === 'animals' || lessonId === 'body-parts' || lessonId === 'numbers' ||
-      lessonId === 'colors' || lessonId === 'food' || lessonId === 'clothing' ||
-      lessonId === 'descriptive-vocabulary' || lessonId === 'weather' ||
-      lessonId === 'family-members' || lessonId === 'be-present' || lessonId === 'i-and-you' ||
-      lessonId === 'negative-sentences' || lessonId === 'place-prepositions' ||
-      lessonId === 'pronouns' || lessonId === 'he-she-his-her' ||
-      lessonId === 'present-simple') {
-    const levelCount =
-      lessonId === 'animals' ? ANIMAL_LEVELS.length
-        : lessonId === 'body-parts' ? BODY_LEVELS.length
-          : lessonId === 'colors' ? COLOR_LEVELS.length
-            : lessonId === 'food' ? MARKET_LEVELS.length
-              : lessonId === 'clothing' ? CLOTHES_LEVELS.length
-                : lessonId === 'descriptive-vocabulary' ? OPPOSITE_LEVELS.length
-                  : lessonId === 'weather' ? WEATHER_LEVELS.length
-                    : lessonId === 'family-members' ? FAMILY_LEVELS.length
-                    : lessonId === 'be-present' ? BE_PRESENT_LEVELS.length
-                    : lessonId === 'i-and-you' ? BEACH_TALK_LEVELS.length
-                    : lessonId === 'negative-sentences' ? PARROT_LEVELS.length
-                    : lessonId === 'place-prepositions' ? MONKEY_LEVELS.length
-                    : lessonId === 'pronouns' ? PICNIC_LEVELS.length
-                    : lessonId === 'he-she-his-her' ? DETECTIVE_LEVELS.length
-                    : lessonId === 'present-simple' ? ISLAND_LEVELS.length
-                    : NUMBER_STAGES;
+  const levelCount = LEVEL_COUNTS[lessonId];
+  if (levelCount !== undefined) {
     return Array.isArray(state.finishedLevels) &&
       state.finishedLevels.length === levelCount &&
       state.finishedLevels.every((flag: unknown) => typeof flag === 'boolean');
