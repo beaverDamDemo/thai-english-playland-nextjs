@@ -24,20 +24,19 @@ type QuizProps = {
   question: QuizQuestion;
   selected: number | null;
   feedback: 'correct' | 'wrong' | null;
-  shotsEarned: number;
+  /** The last right answer also gave a bonus shot (three in a row). */
+  gotBonus: boolean;
   verbs: VerbEntry[];
   onAnswer: (optionIndex: number) => void;
-  onSkipToShoot?: () => void;
 };
 
 export default function Quiz({
   question,
   selected,
   feedback,
-  shotsEarned,
+  gotBonus,
   verbs,
   onAnswer,
-  onSkipToShoot,
 }: QuizProps) {
   const label = question.askPast ? 'past simple' : 'past participle';
   const questionText = `What is the ${label} of ${question.verb.base.toLowerCase()}?`;
@@ -50,33 +49,25 @@ export default function Quiz({
     <>
       <div className={styles.panel}>
         <div className={styles.verbTable}>
-          <div className={styles.verbRow}>
+          <div className={styles.verbCell}>
             <span className={styles.verbLabel}>Base</span>
-            <span className={styles.verbBase}>
-              {question.verb.base}{' '}
-              <span className={styles.verbThai} lang="th">
-                ({question.verb.thai})
+            <span className={styles.verbBase}>{question.verb.base}</span>
+            <span className={styles.verbThai} lang="th">
+              {question.verb.thai}
+            </span>
+          </div>
+          {[
+            { label: 'Past simple', word: question.verb.past, asked: question.askPast },
+            { label: 'Past participle', word: question.verb.participle, asked: !question.askPast },
+          ].map((form) => (
+            <div key={form.label} className={styles.verbCell}>
+              <span className={styles.verbLabel}>{form.label}</span>
+              {/* The gap fills in once answered, so all three forms are seen together */}
+              <span className={!form.asked ? styles.verbKnown : feedback ? styles.verbFilled : styles.verbBlank}>
+                {form.asked && !feedback ? '____?' : form.word}
               </span>
-            </span>
-          </div>
-          <div className={styles.verbRow}>
-            <span className={styles.verbLabel}>Past simple</span>
-            <span
-              className={question.askPast ? styles.verbBlank : styles.verbKnown}
-            >
-              {question.askPast ? '______?' : question.verb.past}
-            </span>
-          </div>
-          <div className={styles.verbRow}>
-            <span className={styles.verbLabel}>Past participle</span>
-            <span
-              className={
-                !question.askPast ? styles.verbBlank : styles.verbKnown
-              }
-            >
-              {!question.askPast ? '______?' : question.verb.participle}
-            </span>
-          </div>
+            </div>
+          ))}
         </div>
 
         <p className={styles.prompt}>
@@ -84,16 +75,8 @@ export default function Quiz({
           <strong>{question.verb.base.toLowerCase()}</strong>?
         </p>
         {thaiQuestion && thaiQuestion !== questionText && (
-          <p
-            style={{
-              margin: '0 0 8px 0',
-              fontSize: '14px',
-              fontWeight: '400',
-              color: '#666',
-              fontStyle: 'italic',
-            }}
-          >
-            ({thaiQuestion})
+          <p className={styles.promptThai} lang="th">
+            {thaiQuestion}
           </p>
         )}
 
@@ -121,12 +104,14 @@ export default function Quiz({
           className={
             feedback === 'correct' ? styles.feedbackGood : styles.feedbackBad
           }
-          style={{ opacity: feedback ? 1 : 0, minHeight: '24px' }}
+          role="status"
         >
           {feedback === 'correct'
-            ? '✓ Correct! +1 shot'
+            ? gotBonus
+              ? '✓ 3 in a row! +2 shots · ถูก 3 ข้อติด! +2 นัด'
+              : '✓ Correct! +1 shot · ถูกต้อง! +1 นัด'
             : feedback === 'wrong'
-              ? `✗ The answer is: ${question.correctAnswer}`
+              ? `✗ The answer is (คำตอบคือ): ${question.correctAnswer}`
               : '\u00a0'}
         </p>
       </div>
@@ -138,7 +123,7 @@ export default function Quiz({
             className={styles.refToggle}
             onClick={() => setShowVerbs(true)}
           >
-            📖 Show all verbs
+            📖 Show the verbs · ดูคำกริยา
           </button>
         </div>
       ) : (
@@ -170,13 +155,6 @@ export default function Quiz({
         </div>
       )}
 
-      {shotsEarned > 0 && onSkipToShoot && (
-        <div className={styles.skipWrap}>
-          <button className={styles.skipButton} onClick={onSkipToShoot}>
-            Go shoot ({shotsEarned} shots ready) →
-          </button>
-        </div>
-      )}
     </>
   );
 }

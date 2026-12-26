@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
 import { PATTAYA_LESSON_COUNT } from '@/app/_games/curriculum';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
@@ -10,20 +10,10 @@ import styles from './TankGame.module.css';
 import MazeHeader from '../../maze/_components/MazeHeader';
 import Quiz, { type VerbEntry, type QuizQuestion } from './Quiz';
 import { VERBS } from './verbs';
-import { FOREGROUND, SCENERY, TANK_SVG } from './scenery';
-import { groundPct, MAX_DIST, MIN_DIST, tankWidthPct } from './geometry';
+import { FOREGROUND, RAIN, SCENERY, TANK_SVG } from './scenery';
+import { groundPct, MIN_DIST, tankWidthPct } from './geometry';
+import { newGameSetup, shuffle, VERBS_PER_GAME, type GameSetup } from './setup';
 
-const ROUND_SIZE = 4;
-
-
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 function makeDisractors(verb: VerbEntry, correct: string): string[] {
   const lowerCorrect = correct.toLowerCase();
@@ -62,28 +52,35 @@ function makeDisractors(verb: VerbEntry, correct: string): string[] {
   return picked;
 }
 
-// Verbs not yet answered correctly come first, so every verb gets asked.
 function makeQuestion(verb: VerbEntry, askPast = Math.random() < 0.5): QuizQuestion {
   const correct = askPast ? verb.past : verb.participle;
   const options = shuffle([correct, ...makeDisractors(verb, correct)]);
   return { verb, askPast, correctAnswer: correct, options };
 }
 
-function buildRound(mastered: ReadonlySet<string>): QuizQuestion[] {
-  const fresh = shuffle(VERBS.filter((v) => !mastered.has(v.base)));
-  const known = shuffle(VERBS.filter((v) => mastered.has(v.base)));
-  const selected = [...fresh, ...known].slice(0, ROUND_SIZE);
-  return selected.map((verb) => makeQuestion(verb));
+function buildRound(verbs: VerbEntry[]): QuizQuestion[] {
+  return shuffle(verbs).map((verb) => makeQuestion(verb));
 }
 
 const RETRY_AFTER = 2; // a missed verb is asked again after this many other questions
 
 type Phase = 'battle' | 'done';
 
-const TANKS_TO_WIN = 2;
+// One entry per tank: hits needed, its range in metres, and how many verbs must be
+// right before it drives in. The last tank waits, so shooting matters to the end.
+const TANKS = [
+  { hits: 1, near: 800, far: 1200, afterVerbs: 0 },
+  { hits: 2, near: 1000, far: 1500, afterVerbs: 4 },
+  { hits: 2, near: 1200, far: 1800, afterVerbs: 8 },
+];
+const TANKS_TO_WIN = TANKS.length;
 const STREAK_BONUS_EVERY = 3; // every Nth correct answer in a row grants a bonus shot
 const BASE_TANK_SPEED = 2.5; // % of arena width per second
-const SPEED_PER_KILL = 1.5;
+const SPEED_PER_KILL = 0.6;
+const NEXT_TANK_MS = 1600; // the wreck burns alone for a moment first
+const CORRECT_MS = 800;
+const WRONG_MS = 2200; // long enough to read the right answer
+const MAX_ROUNDS_SHOWN = 8;
 
 // Ballistics constants
 const MV = 600; // muzzle velocity m/s
@@ -145,6 +142,7 @@ type Shell = {
   fadingOverWall: boolean; // true when the shell missed high or wide and is fading away
 };
 
+type Wreck = { id: number; x: number; dist: number; dir: number };
 type HitEffect = { id: number; x: number; y: number; size: number };
 type ImpactFlash = { id: number; x: number; y: number; type: 'tank' | 'ground' };
 
@@ -170,46 +168,49 @@ const RANGE_MARKS: Array<{ dy: number; label?: string }> = [
 function IrregularVerbsGame() {
   const nextLesson = useNextLessonNumber();
   const [phase, setPhase] = useState<Phase>('battle');
+  const [setup, setSetup] = useState<GameSetup | null>(null);
 
   const [round, setRound] = useState<QuizQuestion[]>([]);
   const [qIndex, setQIndex] = useState(0);
+  const [asked, setAsked] = useState(0); // remounts the quiz for each question
   const [selected, setSelected] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
   const [streak, setStreak] = useState(0);
-  const [bonusFlash, setBonusFlash] = useState(false);
+  const [gotBonus, setGotBonus] = useState(false);
   const [totalCorrect, setTotalCorrect] = useState(0);
   const [totalWrong, setTotalWrong] = useState(0);
-  const [roundsDone, setRoundsDone] = useState(0);
-  const [shotsEarned, setShotsEarned] = useState(0);
+  const [missed, setMissed] = useState<VerbEntry[]>([]);
+  const [shotsLeft, setShotsLeft] = useState(0);
+  const [shotsFired, setShotsFired] = useState(0);
   // Verbs answered correctly at least once; all of them are needed to finish.
   const [mastered, setMastered] = useState<ReadonlySet<string>>(new Set());
-  const masteredRef = useRef<ReadonlySet<string>>(new Set());
 
-  // Generate round client-side only to avoid hydration mismatch
-  // (buildRound uses Math.random which would differ between server and client)
-  useEffect(() => {
-    const id = window.setTimeout(() => setRound(buildRound(new Set())), 0);
-    return () => window.clearTimeout(id);
-  }, []);
-
-  const [shotsLeft, setShotsLeft] = useState(0);
   const [mouseX, setMouseX] = useState(50);
   const [mouseY, setMouseY] = useState(50);
+  const mouseXRef = useRef(50);
+  const mouseYRef = useRef(50);
+  // A finger drags the sight from wherever it lands, so it never covers the tank.
+  const dragRef = useRef<{ id: number; x: number; y: number; aimX: number; aimY: number } | null>(null);
+
   const [tankX, setTankX] = useState(20); // % across arena
   const [tankDir, setTankDir] = useState(1);
   const [tankDistDisplay, setTankDistDisplay] = useState(MIN_DIST);
   const tankDirRef = useRef(1);
   const tankXRef = useRef(20);
   const tankDistRef = useRef(MIN_DIST);
-  const [tankHits, setTankHits] = useState(0);
-  const tankHitsRef = useRef(0);
+  const [kills, setKills] = useState(0);
+  const killsRef = useRef(0);
+  const [tankHp, setTankHp] = useState(TANKS[0].hits);
+  const tankHpRef = useRef(TANKS[0].hits);
+  // True while no tank is on the field (destroyed, next one not here yet).
+  const [tankGone, setTankGone] = useState(true);
+  const tankGoneRef = useRef(true);
+  const [wrecks, setWrecks] = useState<Wreck[]>([]);
+
   const [shells, setShells] = useState<Shell[]>([]);
   const shellsRef = useRef<Shell[]>([]);
   const [hitEffects, setHitEffects] = useState<HitEffect[]>([]);
   const [impactFlashes, setImpactFlashes] = useState<ImpactFlash[]>([]);
-  // The tank fades out when destroyed and a new one fades in elsewhere.
-  const [tankGone, setTankGone] = useState(false);
-  const tankGoneRef = useRef(false);
   const [tankFlash, setTankFlash] = useState(false);
   const [firing, setFiring] = useState(false);
   const [muzzleSmoke, setMuzzleSmoke] = useState(false);
@@ -218,8 +219,6 @@ function IrregularVerbsGame() {
   const arenaRef = useRef<HTMLDivElement>(null);
   const animRef = useRef<number | null>(null);
   const lastTimeRef = useRef<number | null>(null);
-  const mouseXRef = useRef(50);
-  const mouseYRef = useRef(50);
   // Arena size in pixels: the aspect ratio is needed for tank heights, and the
   // scope is drawn in pixels so its circle and numbers are not stretched.
   const [arenaSize, setArenaSize] = useState({ w: 760, h: 320 });
@@ -241,40 +240,85 @@ function IrregularVerbsGame() {
     return () => observer.disconnect();
   }, [phase]);
 
-  const [savedProgress, setSavedProgress] = useState(false);
-
   useEffect(() => {
     pingLessonOpen();
   }, []);
 
+  const spawnTank = useCallback((index: number) => {
+    const { hits, near, far } = TANKS[index];
+    tankDistRef.current = near + Math.random() * (far - near);
+    tankXRef.current = 15 + Math.random() * 70;
+    tankDirRef.current = Math.random() < 0.5 ? 1 : -1;
+    tankHpRef.current = hits;
+    tankGoneRef.current = false;
+    setTankDistDisplay(tankDistRef.current);
+    setTankX(tankXRef.current);
+    setTankDir(tankDirRef.current);
+    setTankHp(hits);
+    setTankGone(false);
+  }, []);
+
+  const startGame = useCallback(() => {
+    const next = newGameSetup();
+    setSetup(next);
+    setRound(buildRound(next.verbs));
+    setQIndex(0);
+    setAsked(0);
+    setSelected(null);
+    setFeedback(null);
+    setStreak(0);
+    setGotBonus(false);
+    setTotalCorrect(0);
+    setTotalWrong(0);
+    setMissed([]);
+    setShotsLeft(0);
+    setShotsFired(0);
+    setMastered(new Set());
+    setMouseX(50);
+    setMouseY(50);
+    mouseXRef.current = 50;
+    mouseYRef.current = 50;
+    killsRef.current = 0;
+    setKills(0);
+    setWrecks([]);
+    shellsRef.current = [];
+    setShells([]);
+    setHitEffects([]);
+    setImpactFlashes([]);
+    setTankFlash(false);
+    setFiring(false);
+    setMuzzleSmoke(false);
+    spawnTank(0);
+    setPhase('battle');
+  }, [spawnTank]);
+
+  // Start client-side only: the setup is random, so the server cannot render it.
+  useEffect(() => {
+    const id = window.setTimeout(startGame, 0);
+    return () => window.clearTimeout(id);
+  }, [startGame]);
+
   function handleAnswer(optionIndex: number) {
-    if (selected !== null) return;
+    if (selected !== null || !setup) return;
     const q = round[qIndex];
     const isCorrect = q.options[optionIndex] === q.correctAnswer;
     recordAnswer(isCorrect);
     setSelected(optionIndex);
     setFeedback(isCorrect ? 'correct' : 'wrong');
+    let nextRound = round;
     if (isCorrect) {
       const nextStreak = streak + 1;
-      const bonus = nextStreak % STREAK_BONUS_EVERY === 0 ? 1 : 0;
+      const bonus = nextStreak % STREAK_BONUS_EVERY === 0;
       setStreak(nextStreak);
+      setGotBonus(bonus);
       setTotalCorrect((v) => v + 1);
-      setShotsEarned((v) => v + 1 + bonus);
-      setShotsLeft((v) => v + 1 + bonus);
-      if (!masteredRef.current.has(q.verb.base)) {
-        masteredRef.current = new Set([...masteredRef.current, q.verb.base]);
-        setMastered(masteredRef.current);
-      }
-      if (bonus) {
-        setBonusFlash(true);
-        window.setTimeout(() => setBonusFlash(false), 1500);
-      }
-    }
-    // A missed verb comes back a little later in this round (same form, new order).
-    let nextRound = round;
-    if (!isCorrect) {
+      setShotsLeft((v) => v + (bonus ? 2 : 1));
+      setMastered((prev) => new Set([...prev, q.verb.base]));
+    } else {
+      // A missed verb comes back a little later (same form, new order).
       setStreak(0);
       setTotalWrong((v) => v + 1);
+      setMissed((prev) => (prev.includes(q.verb) ? prev : [...prev, q.verb]));
       const at = Math.min(qIndex + 1 + RETRY_AFTER, round.length);
       nextRound = [...round.slice(0, at), makeQuestion(q.verb, q.askPast), ...round.slice(at)];
       setRound(nextRound);
@@ -283,88 +327,89 @@ function IrregularVerbsGame() {
     window.setTimeout(() => {
       setSelected(null);
       setFeedback(null);
+      setAsked((v) => v + 1);
       if (qIndex + 1 < nextRound.length) {
-        setQIndex((v) => v + 1);
+        setQIndex(qIndex + 1);
       } else {
-        setRoundsDone((v) => v + 1);
-        setRound(buildRound(masteredRef.current));
+        // All verbs done but a tank is left: ask them again, to earn more shots.
+        setRound(buildRound(setup.verbs));
         setQIndex(0);
       }
-    }, 700);
+    }, isCorrect ? CORRECT_MS : WRONG_MS);
   }
 
-  // Answers are saved one by one in handleAnswer; this only marks the lesson finished.
-  function persistProgress(hits: number) {
-    if (savedProgress) return;
-    setSavedProgress(true);
-    void saveProgressDelta({
-      total_moves_earned: hits,
-      unlocked_lessons: 6,
-      completed: true,
-    });
-  }
-
-  // Finish once enough tanks are destroyed and every verb was answered correctly
-  const allVerbsMastered = mastered.size === VERBS.length;
+  // The next tank drives in once enough verbs are right.
+  const nextTankReady = tankGone && kills > 0 && kills < TANKS_TO_WIN && mastered.size >= TANKS[kills].afterVerbs;
   useEffect(() => {
-    if (phase !== 'battle' || tankHits < TANKS_TO_WIN || !allVerbsMastered) return;
+    if (!nextTankReady) return;
+    const id = window.setTimeout(() => spawnTank(kills), NEXT_TANK_MS);
+    return () => window.clearTimeout(id);
+  }, [nextTankReady, kills, spawnTank]);
+
+  // Finished: every tank destroyed and every verb of this game answered correctly.
+  // Answers are saved one by one in handleAnswer; this only marks the lesson finished.
+  const finished = phase === 'battle' && kills >= TANKS_TO_WIN && mastered.size >= VERBS_PER_GAME;
+  useEffect(() => {
+    if (!finished) return;
     const id = window.setTimeout(() => {
       setPhase('done');
-      persistProgress(tankHits);
-    }, 1200);
+      void saveProgressDelta({
+        total_moves_earned: TANKS_TO_WIN,
+        unlocked_lessons: 6,
+        completed: true,
+      });
+    }, 2000);
     return () => window.clearTimeout(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tankHits, phase, allVerbsMastered]);
+  }, [finished]);
 
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = arenaRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const mx = ((e.clientX - rect.left) / rect.width) * 100;
-    const my = ((e.clientY - rect.top) / rect.height) * 100;
-    setMouseX(mx);
-    setMouseY(my);
+  function aimAt(x: number, y: number) {
+    const mx = Math.max(1, Math.min(99, x));
+    const my = Math.max(1, Math.min(99, y));
     mouseXRef.current = mx;
     mouseYRef.current = my;
-  }, []);
-
-  const handleTouchMove = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const rect = arenaRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const touch = e.touches[0];
-    const mx = ((touch.clientX - rect.left) / rect.width) * 100;
-    const my = ((touch.clientY - rect.top) / rect.height) * 100;
     setMouseX(mx);
     setMouseY(my);
-    mouseXRef.current = mx;
-    mouseYRef.current = my;
-  }, []);
+  }
 
-  const handleTouchStart = useCallback(
-    (e: React.TouchEvent<HTMLDivElement>) => {
-      e.preventDefault();
-      const rect = arenaRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      const touch = e.touches[0];
-      const mx = ((touch.clientX - rect.left) / rect.width) * 100;
-      const my = ((touch.clientY - rect.top) / rect.height) * 100;
-      setMouseX(mx);
-      setMouseY(my);
-      mouseXRef.current = mx;
-      mouseYRef.current = my;
-    },
-    [],
-  );
+  // Mouse: the sight follows the pointer and a click fires.
+  // Finger: dragging moves the sight, the FIRE button fires.
+  function handlePointerDown(e: PointerEvent<HTMLDivElement>) {
+    if (e.pointerType === 'mouse') {
+      if (e.button === 0) fireShot();
+      return;
+    }
+    if (dragRef.current) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      aimX: mouseXRef.current,
+      aimY: mouseYRef.current,
+    };
+  }
+
+  function handlePointerMove(e: PointerEvent<HTMLDivElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (e.pointerType === 'mouse') {
+      aimAt(((e.clientX - rect.left) / rect.width) * 100, ((e.clientY - rect.top) / rect.height) * 100);
+      return;
+    }
+    const drag = dragRef.current;
+    if (!drag || drag.id !== e.pointerId) return;
+    aimAt(
+      drag.aimX + ((e.clientX - drag.x) / rect.width) * 100,
+      drag.aimY + ((e.clientY - drag.y) / rect.height) * 100,
+    );
+  }
+
+  function handlePointerEnd(e: PointerEvent<HTMLDivElement>) {
+    if (dragRef.current?.id === e.pointerId) dragRef.current = null;
+  }
 
   // Main animation loop: moves tank + advances shells
   useEffect(() => {
     if (phase !== 'battle') return;
-
-    // Randomize tank distance once on first shoot session
-    if (tankDistRef.current === MIN_DIST) {
-      tankDistRef.current = MIN_DIST + Math.random() * (MAX_DIST - MIN_DIST);
-      setTankDistDisplay(tankDistRef.current);
-    }
 
     function tick(time: number) {
       if (lastTimeRef.current === null) lastTimeRef.current = time;
@@ -372,23 +417,21 @@ function IrregularVerbsGame() {
       lastTimeRef.current = time;
 
       // ── Move tank ──
-      const speed = BASE_TANK_SPEED + SPEED_PER_KILL * tankHitsRef.current;
+      const speed = BASE_TANK_SPEED + SPEED_PER_KILL * killsRef.current;
       let nx = tankXRef.current + speed * dt * tankDirRef.current;
       let dir = tankDirRef.current;
-      if (nx > 88) {
-        nx = 88;
+      if (nx > 90) {
+        nx = 90;
         dir = -1;
       }
-      if (nx < 5) {
-        nx = 5;
+      if (nx < 10) {
+        nx = 10;
         dir = 1;
       }
       tankXRef.current = nx;
       tankDirRef.current = dir;
       setTankX(nx);
       setTankDir(dir);
-
-      // Debug info (positions are computed at render time via getTankBounds)
 
       // ── Advance shells ──
       const nextShells = shellsRef.current
@@ -468,25 +511,27 @@ function IrregularVerbsGame() {
             };
 
             if (isHit) {
-              tankHitsRef.current += 1;
-              setTankHits((v) => v + 1);
-              // The wreck fades out; a fresh (faster) tank fades in at a new range
-              tankGoneRef.current = true;
-              setTankGone(true);
-              window.setTimeout(() => {
-                tankDistRef.current =
-                  MIN_DIST + Math.random() * (MAX_DIST - MIN_DIST);
-                setTankDistDisplay(tankDistRef.current);
-                tankXRef.current = 10 + Math.random() * 75;
-                tankDirRef.current = Math.random() < 0.5 ? 1 : -1;
-                tankGoneRef.current = false;
-                setTankGone(false);
-              }, 1300);
+              tankHpRef.current -= 1;
+              setTankHp(tankHpRef.current);
+              const destroyed = tankHpRef.current <= 0;
+              if (destroyed) {
+                // The tank stays as a burning wreck; the next one comes later.
+                killsRef.current += 1;
+                setKills(killsRef.current);
+                tankGoneRef.current = true;
+                setTankGone(true);
+                const wreck: Wreck = {
+                  id: killsRef.current,
+                  x: tankXRef.current,
+                  dist: tankDistRef.current,
+                  dir: tankDirRef.current,
+                };
+                setWrecks((prev) => [...prev, wreck]);
+              }
               const hid = hitIdRef.current++;
               setHitEffects((prev) => [
                 ...prev,
-                // big enough to read even when the tank is far away
-                { id: hid, x: tankXRef.current, y: bounds.centerY, size: Math.max(bounds.width * 2.6, 9) },
+                { id: hid, x: tankXRef.current, y: bounds.centerY, size: bounds.width * (destroyed ? 2.2 : 0.9) },
               ]);
               window.setTimeout(
                 () => setHitEffects((prev) => prev.filter((h) => h.id !== hid)),
@@ -544,9 +589,8 @@ function IrregularVerbsGame() {
   }, [phase]);
 
   function fireShot() {
-    if (shotsLeft <= 0) return;
-    const arena = arenaRef.current;
-    if (!arena) return;
+    // No tank on the field: keep the shots for the next one.
+    if (shotsLeft <= 0 || tankGoneRef.current) return;
 
     const my = mouseYRef.current;
 
@@ -585,6 +629,7 @@ function IrregularVerbsGame() {
     window.setTimeout(() => setMuzzleSmoke(false), 600);
 
     setShotsLeft((v) => v - 1);
+    setShotsFired((v) => v + 1);
 
     // Auto-clean shell after it resolves (flight time + buffer)
     const flightMs = (dist / v0x) * 1000 + 600;
@@ -597,6 +642,30 @@ function IrregularVerbsGame() {
 
   if (phase === 'battle') {
     const q = round[qIndex];
+    const verbsToNextTank = kills < TANKS_TO_WIN ? TANKS[kills].afterVerbs - mastered.size : 0;
+    const verbsLeft = VERBS_PER_GAME - mastered.size;
+    let tip: { en: string; th: string } | null = null;
+    if (kills >= TANKS_TO_WIN) {
+      if (verbsLeft > 0) tip = { en: `All tanks destroyed! Verbs left: ${verbsLeft}`, th: `ทำลายรถถังครบแล้ว เหลืออีก ${verbsLeft} คำ` };
+    } else if (tankGone && kills > 0) {
+      tip =
+        verbsToNextTank > 0
+          ? { en: `Next tank after ${verbsToNextTank} more right`, th: `ตอบถูกอีก ${verbsToNextTank} ข้อ รถถังคันต่อไปจะมา` }
+          : { en: 'The next tank is coming!', th: 'รถถังคันต่อไปกำลังมา!' };
+    } else if (shotsLeft === 0) {
+      tip =
+        totalCorrect === 0
+          ? { en: `Destroy ${TANKS_TO_WIN} tanks. Right answer = 1 shot`, th: `ทำลายรถถัง ${TANKS_TO_WIN} คัน ตอบถูกได้กระสุน 1 นัด` }
+          : { en: 'Answer to get more shots', th: 'ตอบให้ถูกเพื่อรับกระสุนเพิ่ม' };
+    } else if (shotsFired < 2) {
+      tip = { en: 'Drag to aim, then press FIRE', th: 'ลากเพื่อเล็ง แล้วกดปุ่มยิง (FIRE)' };
+    }
+    const canFire = shotsLeft > 0 && !tankGone;
+    // Furthest first, so nearer tanks and wrecks are drawn in front.
+    const vehicles = [
+      ...wrecks.map((w) => ({ ...w, key: `wreck-${w.id}`, wreck: true })),
+      ...(tankGone ? [] : [{ key: `tank-${kills}`, x: tankX, dist: tankDistDisplay, dir: tankDir, wreck: false }]),
+    ].sort((a, b) => b.dist - a.dist);
     // Aim point and range-ladder offsets in pixels (the scope is drawn in pixels)
     const aimX = (mouseX / 100) * arenaSize.w;
     const aimY = (mouseY / 100) * arenaSize.h;
@@ -609,208 +678,235 @@ function IrregularVerbsGame() {
           <MazeHeader score={0} title="Irregular Verbs" backHref="/zones/pattaya" />
 
           <div className={styles.scoreBar}>
-            <span className={styles.scoreChip} title="Correct answers">
-              ✅ {totalCorrect}
-            </span>
-            <span className={styles.scoreChipBad} title="Wrong answers">
-              ❌ {totalWrong}
-            </span>
-            <span
-              className={`${styles.scoreChip} ${shotsLeft > 0 ? styles.shotsReady : ''}`}
-              title="Shots available"
-            >
+            <span className={`${styles.scoreChip} ${shotsLeft > 0 ? styles.shotsReady : ''}`} title="Shots">
               🎯 {shotsLeft}
             </span>
-            <span className={styles.scoreChip} title="Tanks destroyed">
-              💥 {Math.min(tankHits, TANKS_TO_WIN)}/{TANKS_TO_WIN}
+            <span className={`${styles.scoreChip} ${kills >= TANKS_TO_WIN ? styles.shotsReady : ''}`} title="Tanks destroyed">
+              💥 {kills}/{TANKS_TO_WIN}
             </span>
-            <span
-              className={`${styles.scoreChip} ${allVerbsMastered ? styles.shotsReady : ''}`}
-              title="Verbs answered correctly"
-            >
-              📖 {mastered.size}/{VERBS.length}
-            </span>
-            <span className={styles.scoreChip} title="Streak">
-              🔥 {streak}/{STREAK_BONUS_EVERY}
-              {bonusFlash && ' +1🎯'}
+            <span className={`${styles.scoreChip} ${verbsLeft <= 0 ? styles.shotsReady : ''}`} title="Verbs answered correctly">
+              📖 {mastered.size}/{VERBS_PER_GAME}
             </span>
           </div>
 
-          <div
-            ref={arenaRef}
-            className={styles.arena}
-            onMouseMove={handleMouseMove}
-            onTouchMove={handleTouchMove}
-            onTouchStart={handleTouchStart}
-            onClick={fireShot}
-          >
-            {SCENERY}
-
+          <div className={styles.arenaWrap}>
             <div
-              className={`${styles.tank}${tankGone ? ` ${styles.tankGone}` : ''}`}
-              style={{
-                // width% is relative to arena WIDTH but bottom% to arena HEIGHT. Using
-                // `left` + `bottom` lets the SVG size itself from the width (160×80),
-                // so the tracks sit exactly on the ground line at any arena size.
-                left: `${tankX}%`,
-                bottom: `${100 - groundPct(tankDistDisplay) - tankWidthPct(tankDistDisplay) * 0.025 * (arenaSize.w / arenaSize.h)}%`,
-                width: `${tankWidthPct(tankDistDisplay)}%`,
-                transform: `translateX(-50%) scaleX(${tankDir === -1 ? -1 : 1})`,
-                // Distant tanks look a little hazier, like the islands behind them
-                filter: `saturate(${1.05 - (tankDistDisplay - MIN_DIST) / 3000}) brightness(${1 + (tankDistDisplay - MIN_DIST) / 9000})`,
-              }}
+              ref={arenaRef}
+              className={styles.arena}
+              data-scene={setup?.scene}
+              style={setup?.paint}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerEnd}
+              onPointerCancel={handlePointerEnd}
             >
-              {TANK_SVG}
-              <span className={styles.dust} />
-            </div>
+              {setup && SCENERY}
 
-            {FOREGROUND}
-
-            {hitEffects.map((h) => (
-              <div
-                key={h.id}
-                className={styles.blast}
-                style={{ left: `${h.x}%`, top: `${h.y}%`, width: `${h.size}%` }}
-              >
-                <span className={styles.blastSmoke} />
-                <span className={styles.blastFire} />
-                <span className={styles.blastFlash} />
-                {[15, 75, 135, 195, 255, 315].map((angle) => (
-                  <span
-                    key={angle}
-                    className={styles.blastDebris}
-                    style={{ '--angle': `${angle}deg` } as CSSProperties}
-                  />
-                ))}
-              </div>
-            ))}
-
-            {shells.map(
-              (s) =>
-                s.hit === null && (
-                  <div
-                    key={s.id}
-                    className={styles.shellDot}
-                    style={{
-                      left: `${s.screenX}%`,
-                      top: `${s.screenY}%`,
-                      opacity: s.opacity,
-                    }}
-                  />
-                ),
-            )}
-
-            {/* Tank hit screen flash */}
-            {tankFlash && <div className={styles.tankHitFlash} />}
-
-            {/* Impact flash effects */}
-            {impactFlashes.map((f) => (
-              <div
-                key={f.id}
-                className={styles.impactFlash}
-                data-type={f.type}
-                style={{ left: `${f.x}%`, top: `${f.y}%` }}
-              />
-            ))}
-
-            {/* Muzzle smoke puff */}
-            {muzzleSmoke && (
-              <div
-                className={styles.muzzleSmoke}
-                style={{
-                  left: `${mouseX}%`,
-                  top: `${mouseY}%`,
-                }}
-              />
-            )}
-
-            {/* Gunner's sight: dark round vignette, crosshair and range ladder.
-                Drawn in pixels (viewBox = arena size) so nothing is stretched. */}
-            <svg
-              className={`${styles.scope}${firing ? ` ${styles.scopeKick}` : ''}`}
-              viewBox={`0 0 ${arenaSize.w} ${arenaSize.h}`}
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <defs>
-                <radialGradient
-                  id="scopeVignette"
-                  cx={aimX}
-                  cy={aimY}
-                  r={arenaSize.h * 1.05}
-                  gradientUnits="userSpaceOnUse"
+              {vehicles.map((v) => (
+                <div
+                  key={v.key}
+                  className={`${styles.tank}${v.wreck ? ` ${styles.wreck}` : ''}`}
+                  style={{
+                    // width% is relative to arena WIDTH but bottom% to arena HEIGHT. Using
+                    // `left` + `bottom` lets the SVG size itself from the width (160×80),
+                    // so the tracks sit exactly on the ground line at any arena size.
+                    left: `${v.x}%`,
+                    bottom: `${100 - groundPct(v.dist) - tankWidthPct(v.dist) * 0.025 * (arenaSize.w / arenaSize.h)}%`,
+                    width: `${tankWidthPct(v.dist)}%`,
+                  }}
                 >
-                  <stop offset="0%" stopColor="#000" stopOpacity="0" />
-                  <stop offset="62%" stopColor="#000" stopOpacity="0" />
-                  <stop offset="80%" stopColor="#000" stopOpacity="0.35" />
-                  <stop offset="100%" stopColor="#000" stopOpacity="0.72" />
-                </radialGradient>
-              </defs>
-              <rect width={arenaSize.w} height={arenaSize.h} fill="url(#scopeVignette)" />
+                  <div className={styles.tankBody} style={{ transform: `scaleX(${v.dir})` }}>
+                    {TANK_SVG}
+                    {!v.wreck && <span className={styles.dust} />}
+                  </div>
+                  {(v.wreck || tankHp < TANKS[kills]?.hits) && (
+                    <span className={styles.smoke} data-heavy={v.wreck}>
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                  )}
+                  {v.wreck ? (
+                    <span className={styles.flames}>
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                  ) : (
+                    <span className={styles.armour}>
+                      {Array.from({ length: TANKS[kills]?.hits ?? 0 }, (_, i) => (
+                        <i key={i} data-full={i < tankHp} />
+                      ))}
+                    </span>
+                  )}
+                </div>
+              ))}
 
-              <g className={styles.reticle}>
-                {/* Crosshair: heavy posts from the edges, thin lines near the centre */}
-                <line x1="0" y1={aimY} x2={aimX - 60} y2={aimY} strokeWidth="3" />
-                <line x1={aimX + 60} y1={aimY} x2={arenaSize.w} y2={aimY} strokeWidth="3" />
-                <line x1={aimX - 60} y1={aimY} x2={aimX + 60} y2={aimY} strokeWidth="1.2" />
-                <line x1={aimX} y1="0" x2={aimX} y2={aimY - 40} strokeWidth="2.4" />
-                <line x1={aimX} y1={aimY - 40} x2={aimX} y2={arenaSize.h} strokeWidth="1" />
+              {setup && FOREGROUND}
+              {setup?.scene === 'rain' && RAIN}
 
-                {/*
-                  Range ladder, calibrated to the ballistics (MV 600 m/s, drag 0.08 s⁻¹,
-                  1% of arena height = 1.5 m): each mark shows how far a flat shot drops
-                  at that range, so put the target's range mark on the target.
-                */}
-                {RANGE_MARKS.map(({ dy, label }) => (
-                  <g key={dy}>
-                    <line x1={aimX - 8} y1={aimY + ry(dy)} x2={aimX + 8} y2={aimY + ry(dy)} strokeWidth={label ? 1.4 : 1} />
-                    <line
-                      x1={aimX + 14}
-                      y1={aimY + ry(dy)}
-                      x2={aimX + (label ? 34 : 26)}
-                      y2={aimY + ry(dy)}
-                      strokeWidth={label ? 1.4 : 1}
+              {hitEffects.map((h) => (
+                <div
+                  key={h.id}
+                  className={styles.blast}
+                  style={{ left: `${h.x}%`, top: `${h.y}%`, width: `${h.size}%` }}
+                >
+                  <span className={styles.blastSmoke} />
+                  <span className={styles.blastFire} />
+                  <span className={styles.blastFlash} />
+                  {[15, 75, 135, 195, 255, 315].map((angle) => (
+                    <span
+                      key={angle}
+                      className={styles.blastDebris}
+                      style={{ '--angle': `${angle}deg` } as CSSProperties}
                     />
-                    {label && (
-                      <text
-                        x={aimX + 38}
-                        y={aimY + ry(dy) + labelPx * 0.36}
-                        className={styles.rangeLabel}
-                        style={{ fontSize: labelPx }}
-                      >
-                        {label}
-                      </text>
-                    )}
-                  </g>
-                ))}
-              </g>
-            </svg>
+                  ))}
+                </div>
+              ))}
 
-            <div className={styles.shotCounter} aria-label={`${shotsLeft} shots`}>
-              {shotsLeft > 0 ? (
-                Array.from({ length: shotsLeft }).map((_, i) => (
+              {shells.map(
+                (s) =>
+                  s.hit === null && (
+                    <div
+                      key={s.id}
+                      className={styles.shellDot}
+                      style={{
+                        left: `${s.screenX}%`,
+                        top: `${s.screenY}%`,
+                        opacity: s.opacity,
+                      }}
+                    />
+                  ),
+              )}
+
+              {/* Tank hit screen flash */}
+              {tankFlash && <div className={styles.tankHitFlash} />}
+
+              {/* Impact flash effects */}
+              {impactFlashes.map((f) => (
+                <div
+                  key={f.id}
+                  className={styles.impactFlash}
+                  data-type={f.type}
+                  style={{ left: `${f.x}%`, top: `${f.y}%` }}
+                />
+              ))}
+
+              {/* Muzzle smoke puff */}
+              {muzzleSmoke && (
+                <div
+                  className={styles.muzzleSmoke}
+                  style={{
+                    left: `${mouseX}%`,
+                    top: `${mouseY}%`,
+                  }}
+                />
+              )}
+
+              {/* Gunner's sight: dark round vignette, crosshair and range ladder.
+                  Drawn in pixels (viewBox = arena size) so nothing is stretched. */}
+              <svg
+                className={`${styles.scope}${firing ? ` ${styles.scopeKick}` : ''}`}
+                viewBox={`0 0 ${arenaSize.w} ${arenaSize.h}`}
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <defs>
+                  <radialGradient
+                    id="scopeVignette"
+                    cx={aimX}
+                    cy={aimY}
+                    r={arenaSize.h * 1.05}
+                    gradientUnits="userSpaceOnUse"
+                  >
+                    <stop offset="0%" stopColor="#000" stopOpacity="0" />
+                    <stop offset="62%" stopColor="#000" stopOpacity="0" />
+                    <stop offset="80%" stopColor="#000" stopOpacity="0.35" />
+                    <stop offset="100%" stopColor="#000" stopOpacity="0.72" />
+                  </radialGradient>
+                </defs>
+                <rect width={arenaSize.w} height={arenaSize.h} fill="url(#scopeVignette)" />
+
+                <g className={styles.reticle}>
+                  {/* Crosshair: heavy posts from the edges, thin lines near the centre */}
+                  <line x1="0" y1={aimY} x2={aimX - 60} y2={aimY} strokeWidth="3" />
+                  <line x1={aimX + 60} y1={aimY} x2={arenaSize.w} y2={aimY} strokeWidth="3" />
+                  <line x1={aimX - 60} y1={aimY} x2={aimX + 60} y2={aimY} strokeWidth="1.2" />
+                  <line x1={aimX} y1="0" x2={aimX} y2={aimY - 40} strokeWidth="2.4" />
+                  <line x1={aimX} y1={aimY - 40} x2={aimX} y2={arenaSize.h} strokeWidth="1" />
+
+                  {/*
+                    Range ladder, calibrated to the ballistics (MV 600 m/s, drag 0.08 s⁻¹,
+                    1% of arena height = 1.5 m): each mark shows how far a flat shot drops
+                    at that range, so put the target's range mark on the target.
+                  */}
+                  {RANGE_MARKS.map(({ dy, label }) => (
+                    <g key={dy}>
+                      <line x1={aimX - 8} y1={aimY + ry(dy)} x2={aimX + 8} y2={aimY + ry(dy)} strokeWidth={label ? 1.4 : 1} />
+                      <line
+                        x1={aimX + 14}
+                        y1={aimY + ry(dy)}
+                        x2={aimX + (label ? 34 : 26)}
+                        y2={aimY + ry(dy)}
+                        strokeWidth={label ? 1.4 : 1}
+                      />
+                      {label && (
+                        <text
+                          x={aimX + 38}
+                          y={aimY + ry(dy) + labelPx * 0.36}
+                          className={styles.rangeLabel}
+                          style={{ fontSize: labelPx }}
+                        >
+                          {label}
+                        </text>
+                      )}
+                    </g>
+                  ))}
+                </g>
+              </svg>
+
+              <div className={styles.shotCounter} aria-label={`${shotsLeft} shots`}>
+                {Array.from({ length: Math.min(shotsLeft, MAX_ROUNDS_SHOWN) }, (_, i) => (
                   <span key={i} className={styles.shotRound} />
-                ))
-              ) : (
-                <span className={styles.reloadNote}>Answer to reload</span>
+                ))}
+                {shotsLeft > MAX_ROUNDS_SHOWN && (
+                  <span className={styles.reloadNote}>+{shotsLeft - MAX_ROUNDS_SHOWN}</span>
+                )}
+              </div>
+
+              {tip && (
+                <p className={styles.tip} role="status">
+                  {tip.en}
+                  <span lang="th">{tip.th}</span>
+                </p>
               )}
             </div>
-          </div>
 
-          <p className={styles.arenaHint}>
-            {shotsLeft > 0
-              ? 'Click the arena to fire!'
-              : 'Out of shots - answer correctly to reload!'}{' '}
-            To win: destroy {TANKS_TO_WIN} tanks and get all {VERBS.length} verbs right.
-          </p>
+            {/* Fires on press, not on click: while one finger is still dragging the
+                sight, a second finger's tap does not produce a click event. */}
+            <button
+              type="button"
+              className={styles.fireButton}
+              disabled={!canFire}
+              onPointerDown={(e) => {
+                if (e.button === 0) fireShot();
+              }}
+              onClick={(e) => {
+                if (e.detail === 0) fireShot(); // keyboard
+              }}
+            >
+              FIRE
+              <span lang="th">ยิง</span>
+            </button>
+          </div>
 
           {q ? (
             <Quiz
-              key={`${roundsDone}-${qIndex}`}
+              key={asked}
               question={q}
               selected={selected}
               feedback={feedback}
-              shotsEarned={shotsEarned}
-              verbs={VERBS}
+              gotBonus={gotBonus}
+              verbs={setup?.verbs ?? VERBS}
               onAnswer={handleAnswer}
             />
           ) : (
@@ -829,20 +925,27 @@ function IrregularVerbsGame() {
         <div className={styles.doneCard}>
           <h1 className={styles.doneTitle}>Well done! 🎖️</h1>
           <p className={styles.doneStat}>
-            Correct answers: <strong>{totalCorrect}</strong>
+            Tanks destroyed <span lang="th">(รถถังที่ทำลาย)</span>: <strong>{kills}</strong>
           </p>
           <p className={styles.doneStat}>
-            Wrong answers: <strong>{totalWrong}</strong>
+            Right <span lang="th">(ถูก)</span>: <strong>{totalCorrect}</strong> · Wrong{' '}
+            <span lang="th">(ผิด)</span>: <strong>{totalWrong}</strong>
           </p>
           <p className={styles.doneStat}>
-            Rounds completed: <strong>{roundsDone}</strong>
+            Shots fired <span lang="th">(ยิงไป)</span>: <strong>{shotsFired}</strong>
           </p>
-          <p className={styles.doneStat}>
-            Shots fired: <strong>{shotsEarned}</strong>
-          </p>
-          <p className={styles.doneStat}>
-            Tank hits: <strong>{tankHits}</strong>
-          </p>
+          {missed.length > 0 && (
+            <div className={styles.review}>
+              <p className={styles.reviewTitle}>
+                Look again <span lang="th">(ทบทวนคำที่ตอบผิด)</span>
+              </p>
+              {missed.map((v) => (
+                <p key={v.base}>
+                  {v.base} → {v.past} → {v.participle} <span lang="th">({v.thai})</span>
+                </p>
+              ))}
+            </div>
+          )}
           {nextLesson !== undefined && (
             <p className={styles.doneUnlock}>🔓 Lesson {nextLesson} unlocked!</p>
           )}
@@ -852,36 +955,9 @@ function IrregularVerbsGame() {
             </Link>
             <button
               className={styles.doneRetry}
-              onClick={() => {
-                setPhase('battle');
-                masteredRef.current = new Set();
-                setMastered(masteredRef.current);
-                setRound(buildRound(masteredRef.current));
-                setQIndex(0);
-                setStreak(0);
-                tankHitsRef.current = 0;
-                tankXRef.current = 20;
-                setTotalCorrect(0);
-                setTotalWrong(0);
-                setRoundsDone(0);
-                setShotsEarned(0);
-                setShotsLeft(0);
-                setTankHits(0);
-                tankDistRef.current = MIN_DIST; // reset so next shoot session re-randomizes
-                setTankDistDisplay(MIN_DIST);
-                setShells([]);
-                shellsRef.current = [];
-                setHitEffects([]);
-                setImpactFlashes([]);
-                setTankFlash(false);
-                tankGoneRef.current = false;
-                setTankGone(false);
-                setFiring(false);
-                setMuzzleSmoke(false);
-                setSavedProgress(false);
-              }}
+              onClick={startGame}
             >
-              Try again
+              Play again
             </button>
           </div>
         </div>

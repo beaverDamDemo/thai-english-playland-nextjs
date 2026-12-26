@@ -1,4 +1,5 @@
 .page {
+  display: flow-root;
   min-height: 100vh;
   padding: 0 16px 10px;
   background: linear-gradient(160deg, #0e1c09 0%, #1b3511 40%, #12260b 100%);
@@ -54,37 +55,36 @@
   background: rgba(0, 0, 0, 0.35);
   border: 1px solid rgba(163, 217, 119, 0.2);
   border-radius: 14px;
-  padding: 10px 14px;
+  padding: 8px 10px 6px;
   margin-bottom: 8px;
 }
 
 .verbTable {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   border-radius: 8px;
   overflow: hidden;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
   border: 1px solid rgba(163, 217, 119, 0.2);
-}
-
-.verbRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 4px 12px;
   background: rgba(255, 255, 255, 0.04);
-  border-bottom: 1px solid rgba(163, 217, 119, 0.1);
 }
 
-.verbRow:last-child {
-  border-bottom: none;
+.verbCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 4px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.verbCell + .verbCell {
+  border-left: 1px solid rgba(163, 217, 119, 0.15);
 }
 
 .verbLabel {
-  width: 120px;
-  font-size: 0.75rem;
-  opacity: 0.7;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  flex-shrink: 0;
+  font-size: 0.7rem;
+  opacity: 0.8;
 }
 
 .verbBase {
@@ -97,6 +97,12 @@
   font-size: 1.05rem;
   font-weight: 700;
   color: #d3ebb8;
+}
+
+.verbFilled {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #ffd166;
 }
 
 .verbBlank {
@@ -118,8 +124,15 @@
 }
 
 .prompt {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: clamp(0.95rem, 2.2vw, 1.1rem);
+}
+
+.promptThai {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: #c4d8b0;
 }
 
 .optionGrid {
@@ -128,10 +141,10 @@
   gap: 8px;
 }
 
-@media (max-width: 480px) {
-  .optionGrid {
-    grid-template-columns: 1fr;
-  }
+.optionButton,
+.optionCorrect,
+.optionWrong {
+  min-height: 44px;
 }
 
 .optionButton {
@@ -140,7 +153,7 @@
   border-radius: 8px;
   background: rgba(163, 217, 119, 0.08);
   color: #eef8e2;
-  font-size: clamp(0.85rem, 2vw, 1rem);
+  font-size: 1rem;
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -160,37 +173,38 @@
 }
 
 .optionCorrect {
-  padding: 12px 8px;
+  padding: 8px;
   border: 2px solid #4ade80;
   border-radius: 8px;
   background: rgba(74, 222, 128, 0.2);
   color: #4ade80;
-  font-size: clamp(0.85rem, 2vw, 1rem);
+  font-size: 1rem;
   font-weight: 700;
-  font-style: italic;
   cursor: default;
 }
 
 .optionWrong {
-  padding: 12px 8px;
+  padding: 8px;
   border: 2px solid #f87171;
   border-radius: 8px;
   background: rgba(248, 113, 113, 0.2);
   color: #f87171;
-  font-size: clamp(0.85rem, 2vw, 1rem);
+  font-size: 1rem;
   font-weight: 700;
   cursor: default;
 }
 
 .feedbackGood {
-  margin-top: 10px;
+  margin: 6px 0 0;
+  min-height: 22px;
   font-weight: 800;
   color: #4ade80;
   font-size: 0.95rem;
 }
 
 .feedbackBad {
-  margin-top: 10px;
+  margin: 6px 0 0;
+  min-height: 22px;
   font-weight: 800;
   color: #f87171;
   font-size: 0.95rem;
@@ -245,23 +259,12 @@
   margin-bottom: 8px;
 }
 
-.skipButton {
-  background: #305b0f;
-  border: none;
-  border-radius: 8px;
-  color: #eef8e2;
-  font-size: 0.9rem;
-  font-weight: 700;
-  padding: 10px 20px;
-  cursor: pointer;
-  transition: background 120ms;
-}
-
-.skipButton:hover {
-  background: #4d7f1d;
-}
-
 /* ── Shooting arena: a coastal firing range ── */
+.arenaWrap {
+  position: relative;
+  margin-bottom: 8px;
+}
+
 .arena {
   position: relative;
   width: 100%;
@@ -276,7 +279,7 @@
   background: #7fb6d8;
   user-select: none;
   touch-action: none;
-  margin-bottom: 6px;
+  -webkit-touch-callout: none;
   isolation: isolate;
 }
 
@@ -464,12 +467,130 @@
   position: absolute;
   pointer-events: none;
   z-index: 5;
-  transition: opacity 0.5s ease-in;
+  transform: translateX(-50%);
+  animation: tankArrive 0.6s ease-out;
 }
 
-.tankGone {
-  opacity: 0;
-  transition: opacity 0.35s ease-out 0.25s;
+@keyframes tankArrive {
+  from {
+    opacity: 0;
+  }
+}
+
+.wreck {
+  animation: none;
+}
+
+.wreck .tankBody {
+  filter: brightness(0.32) saturate(0.4);
+}
+
+.wreck .treads,
+.wreck .wheel {
+  animation: none;
+}
+
+/* Hits left, as small bars above the tank */
+.armour {
+  position: absolute;
+  left: 50%;
+  bottom: 104%;
+  display: flex;
+  gap: 2px;
+  transform: translateX(-50%);
+}
+
+.armour i {
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(0, 0, 0, 0.55);
+}
+
+.armour i[data-full='true'] {
+  background: #ff5a3c;
+}
+
+/* Smoke: thin from a damaged tank, thick and dark from a wreck */
+.smoke,
+.flames {
+  position: absolute;
+  left: 50%;
+  bottom: 55%;
+  width: 0;
+  height: 0;
+}
+
+.smoke i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(90, 90, 90, 0.75), rgba(110, 110, 110, 0) 70%);
+  animation: smokeRise 2.4s linear infinite;
+}
+
+.smoke[data-heavy='true'] i {
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  background: radial-gradient(circle, rgba(30, 28, 26, 0.9), rgba(60, 56, 52, 0) 70%);
+}
+
+.smoke i:nth-child(2) {
+  animation-delay: -0.8s;
+}
+
+.smoke i:nth-child(3) {
+  animation-delay: -1.6s;
+}
+
+@keyframes smokeRise {
+  from {
+    transform: translate(0, 0) scale(0.5);
+    opacity: 0.95;
+  }
+  to {
+    transform: translate(16px, -58px) scale(2);
+    opacity: 0;
+  }
+}
+
+.flames i {
+  position: absolute;
+  bottom: -3px;
+  width: 11px;
+  height: 18px;
+  margin-left: -6px;
+  border-radius: 50% 50% 45% 45% / 70% 70% 30% 30%;
+  background: radial-gradient(ellipse at 50% 85%, #fff2b0 0%, #ffb52e 35%, #f2561d 70%, rgba(220, 60, 10, 0) 100%);
+  transform-origin: bottom center;
+  animation: flicker 0.45s ease-in-out infinite alternate;
+}
+
+.flames i:nth-child(2) {
+  left: -9px;
+  height: 12px;
+  animation-delay: -0.2s;
+}
+
+.flames i:nth-child(3) {
+  left: 9px;
+  height: 14px;
+  animation-delay: -0.33s;
+}
+
+@keyframes flicker {
+  from {
+    transform: scale(1, 0.75) skewX(-5deg);
+  }
+  to {
+    transform: scale(0.85, 1.15) skewX(6deg);
+  }
 }
 
 .tankSvg {
@@ -522,6 +643,177 @@
   100% {
     transform: translate(-80%, -40%) scale(1.6);
     opacity: 0;
+  }
+}
+
+/* ── Scenes: the same place in other light and weather (beach is the default) ── */
+.stars,
+.searchlights {
+  display: none;
+}
+
+.arena[data-scene='sunset'] .sky {
+  background: linear-gradient(180deg, #3b2a6b 0%, #a2456f 42%, #f0794a 76%, #ffd07a 100%);
+}
+
+.arena[data-scene='sunset'] .sun {
+  left: 44%;
+  top: 27%;
+  width: 11%;
+  background: radial-gradient(circle, #fff3c4 0%, #ffd069 50%, #ff9a4a 69%, rgba(255, 154, 74, 0) 72%);
+  box-shadow: 0 0 60px 26px rgba(255, 160, 80, 0.45);
+}
+
+.arena[data-scene='sunset'] .cloud {
+  filter: sepia(0.6) hue-rotate(-40deg) saturate(2.4) brightness(0.88);
+}
+
+.arena[data-scene='sunset'] .islands {
+  filter: hue-rotate(60deg) brightness(0.62);
+}
+
+.arena[data-scene='sunset'] .sea {
+  background: linear-gradient(180deg, #f3a05f 0%, #b8627a 50%, #6d4a80 100%);
+}
+
+.arena[data-scene='sunset'] .land {
+  filter: sepia(0.45) hue-rotate(-12deg) brightness(0.86);
+}
+
+.arena[data-scene='sunset'] :is(.palm, .treeLine, .fieldThing) {
+  filter: sepia(0.4) brightness(0.55);
+}
+
+.arena[data-scene='night'] .sky {
+  background: linear-gradient(180deg, #050b1f 0%, #10224a 55%, #2b4a78 100%);
+}
+
+.arena[data-scene='night'] .stars {
+  display: block;
+  position: absolute;
+  inset: 0 0 56% 0;
+  background-image:
+    radial-gradient(circle, #fff 0.9px, transparent 1.4px), radial-gradient(circle, #cfe0ff 0.7px, transparent 1.2px),
+    radial-gradient(circle, #fff 0.6px, transparent 1px);
+  background-size:
+    83px 61px,
+    57px 47px,
+    37px 71px;
+  background-position:
+    12px 9px,
+    31px 22px,
+    5px 40px;
+  opacity: 0.85;
+}
+
+.arena[data-scene='night'] .sun {
+  background: radial-gradient(circle at 38% 38%, #ffffff 0%, #e8eefb 55%, #c3cfe6 69%, rgba(195, 207, 230, 0) 72%);
+  box-shadow: 0 0 34px 12px rgba(190, 210, 255, 0.28);
+}
+
+.arena[data-scene='night'] .cloud {
+  opacity: 0.22;
+}
+
+.arena[data-scene='night'] :is(.islands, .sea, .palm, .treeLine) {
+  filter: brightness(0.32) saturate(0.8);
+}
+
+.arena[data-scene='night'] .land,
+.arena[data-scene='night'] .fieldThing {
+  filter: brightness(0.46) saturate(0.6) hue-rotate(28deg);
+}
+
+.arena[data-scene='night'] .sandbags {
+  filter: brightness(0.5) saturate(0.7);
+}
+
+.arena[data-scene='night'] .searchlights {
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 60%;
+}
+
+.searchlights i {
+  position: absolute;
+  left: 26%;
+  bottom: 0;
+  width: 13%;
+  height: 100%;
+  margin-left: -6.5%;
+  clip-path: polygon(48% 100%, 52% 100%, 100% 0, 0 0);
+  background: linear-gradient(0deg, rgba(225, 238, 255, 0.6), rgba(225, 238, 255, 0.04));
+  transform-origin: bottom center;
+  animation: searchSweep 8s ease-in-out infinite alternate;
+}
+
+.searchlights i + i {
+  left: 70%;
+  animation-duration: 11s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes searchSweep {
+  from {
+    transform: rotate(-32deg);
+  }
+  to {
+    transform: rotate(34deg);
+  }
+}
+
+/* A dark sight would be lost on a dark sky */
+.arena[data-scene='night'] .reticle {
+  stroke: #ffd98a;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9));
+}
+
+.arena[data-scene='night'] .rangeLabel {
+  fill: #ffe6b0;
+  stroke: rgba(0, 0, 0, 0.75);
+}
+
+.arena[data-scene='rain'] .sky {
+  background: linear-gradient(180deg, #4b5a68 0%, #74848f 55%, #a9b5ba 100%);
+}
+
+.arena[data-scene='rain'] .sun {
+  display: none;
+}
+
+.arena[data-scene='rain'] .cloud {
+  filter: brightness(0.62);
+  scale: 1.5;
+}
+
+.arena[data-scene='rain'] :is(.islands, .sea, .land, .palm, .treeLine, .fieldThing, .sandbags) {
+  filter: saturate(0.5) brightness(0.76);
+}
+
+.rain {
+  position: absolute;
+  inset: -160px -32px 0 0;
+  z-index: 7;
+  pointer-events: none;
+  /* One 160px tile of slanted drops, falling exactly one tile per loop */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cpath d='M71 91l-3.6 18M13 119l-2.6 13M19 40l-2.2 11M101 120l-2.6 13M103 139l-2.2 11M152 63l-2.0 10M61 104l-2.8 14M52 99l-2.4 12M24 35l-3.8 19M119 32l-2.4 12M6 1l-2.6 13M61 42l-2.4 12M80 80l-2.6 13M144 52l-2.4 12M56 98l-2.8 14M11 92l-3.2 16M48 37l-2.8 14M22 84l-2.8 14M6 86l-2.2 11M85 90l-2.8 14M129 80l-2.4 12M129 120l-2.4 12M20 65l-2.0 10M97 103l-2.0 10M146 107l-3.0 15M102 2l-3.4 17' stroke='%23e6f0f8' stroke-opacity='.5' fill='none'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  animation: rainFall 0.4s linear infinite;
+}
+
+@keyframes rainFall {
+  to {
+    transform: translate(-32px, 160px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rain,
+  .searchlights i,
+  .cloud {
+    animation: none;
   }
 }
 
@@ -821,10 +1113,14 @@
 }
 
 /* ── Ammo: brass rounds in the corner ── */
+.shotCounter:empty {
+  display: none;
+}
+
 .shotCounter {
   position: absolute;
-  bottom: 10px;
-  right: 12px;
+  bottom: 8px;
+  left: 8px;
   display: flex;
   align-items: flex-end;
   gap: 4px;
@@ -852,11 +1148,72 @@
   letter-spacing: 0.02em;
 }
 
-.arenaHint {
+/* What to do now, over the sky */
+.tip {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  z-index: 22;
+  width: max-content;
+  max-width: 94%;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 10px;
+  background: rgba(8, 14, 6, 0.92);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.35;
   text-align: center;
-  font-size: 0.85rem;
-  opacity: 0.7;
-  margin: 0 0 8px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.tip span {
+  display: block;
+  color: #ffe08a;
+  font-weight: 500;
+}
+
+.fireButton {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 70px;
+  height: 70px;
+  border: 3px solid #ffd9c9;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #ff8a63 0%, #dd3417 58%, #9c1c0a 100%);
+  box-shadow: 0 4px 0 #5e1005, 0 6px 12px rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 900;
+  line-height: 1.1;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.fireButton span {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.fireButton:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #5e1005;
+}
+
+.fireButton:disabled {
+  filter: grayscale(0.9) brightness(0.75);
+  opacity: 0.75;
+  cursor: default;
 }
 
 /* Done screen */
@@ -879,6 +1236,25 @@
   font-size: 1rem;
   margin: 6px 0;
   opacity: 0.9;
+}
+
+.review {
+  margin: 16px auto 0;
+  padding: 10px 14px;
+  max-width: 420px;
+  border-radius: 10px;
+  background: rgba(255, 209, 102, 0.1);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.review p {
+  margin: 0;
+}
+
+.reviewTitle {
+  font-weight: 800;
+  color: #ffd166;
 }
 
 .doneUnlock {
@@ -924,6 +1300,7 @@
 }
 
 .refToggle {
+  min-height: 40px;
   background: transparent;
   border: 1px solid rgba(163, 217, 119, 0.35);
   border-radius: 8px;
