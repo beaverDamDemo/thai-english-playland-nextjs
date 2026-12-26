@@ -2,8 +2,8 @@
 // so the Lesson Content page always matches what the games really ask.
 // When you add a lesson, add one entry here (lesson id -> its content).
 
-import { questions as tellingTime } from './pattaya/lesson-1/Quiz';
-import { questions as questionWords } from './pattaya/lesson-4/Quiz';
+import { RULES as CLOCK_RULES } from './pattaya/lesson-1/clock';
+import { ALL_QUESTIONS as SUSHI_QUESTIONS } from './pattaya/lesson-4/orders';
 import { BE_ITEMS as PARROT_BE_ITEMS, DO_ITEMS as PARROT_DO_ITEMS, negativeSentence as parrotNegative } from './phuket/lesson-6/negatives';
 import { ALL_FACTS as BEACH_TALK_FACTS } from './phuket/lesson-1/talk';
 import { ALL_SENTENCES as PICNIC_SENTENCES } from './phuket/lesson-2/picnic';
@@ -15,7 +15,7 @@ import { questions as thereIsThereAre } from './the-golden-baht-casino/lesson-4/
 import { questions as demonstratives } from './the-golden-baht-casino/lesson-5/Quiz';
 import { questions as articles } from './the-golden-baht-casino/lesson-6/Quiz';
 import { DAYS, IN as IN_MONTH, MONTHS, ON as ON_DAY } from './pattaya/lesson-7/calendar';
-import { questions as futureForms } from './pattaya/lesson-6/Quiz';
+import { ALL_SENTENCES as RIDE_SENTENCES } from './pattaya/lesson-6/situations';
 import { questions as wasWere } from './the-golden-baht-casino/lesson-3/Quiz';
 import { FORMS as BE_FORMS, LEVELS as BE_PRESENT_LEVELS } from './the-golden-baht-casino/lesson-1/be';
 import { LETTERS } from './starter/lesson-1/letters';
@@ -252,10 +252,10 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
   'telling-time': {
     topicType: 'vocabulary',
     level: 3,
-    levelWhy: 'AM / PM ↔ 24-hour, quarter past / to, "in the morning" vs "at night".',
-    focus: 'AM / PM, 24-hour time, parts of the day',
-    questions: fromQuiz(tellingTime),
-    sources: ['pattaya/lesson-1/Quiz.tsx'],
+    levelWhy: 'o’clock, half past, quarter past / to, then AM / PM and 24-hour time.',
+    focus: 'clock times, AM / PM, 24-hour time',
+    words: Object.values(CLOCK_RULES),
+    sources: ['pattaya/lesson-1/clock.ts'],
   },
 
   // 🎰 The Golden Baht Casino
@@ -321,8 +321,8 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     level: 4,
     levelWhy: 'Do / Does / Did by subject and time, then the base verb (Did he go?, not went).',
     focus: 'do / does / did questions',
-    questions: fromQuiz(questionWords),
-    sources: ['pattaya/lesson-4/Quiz.tsx'],
+    words: SUSHI_QUESTIONS,
+    sources: ['pattaya/lesson-4/orders.ts'],
   },
   pronouns: {
     topicType: 'grammar',
@@ -371,8 +371,8 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     level: 5,
     levelWhy: 'will vs be going to by meaning (plan, sign, decision, offer, promise): both are grammatical, only the use differs.',
     focus: 'will / going to',
-    questions: fromQuiz(futureForms),
-    sources: ['pattaya/lesson-6/Quiz.tsx'],
+    words: RIDE_SENTENCES,
+    sources: ['pattaya/lesson-6/situations.ts'],
   },
   'places-directions': {
     topicType: 'vocabulary',

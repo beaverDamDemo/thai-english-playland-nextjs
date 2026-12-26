@@ -48,7 +48,7 @@ export type LevelProps<T extends Theme> = {
   onDone: (firstTry: number, total: number) => void;
 };
 
-type LevelLessonId = 'days-months';
+type LevelLessonId = 'telling-time' | 'questions' | 'future-forms' | 'days-months';
 
 const CELEBRATION_MS = 3200;
 const [HINT_EN, HINT_TH] = HINT_TEXT.split(' · ');

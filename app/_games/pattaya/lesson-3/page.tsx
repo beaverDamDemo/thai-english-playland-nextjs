@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { pingLessonOpen, recordAnswer, saveProgressDelta } from '@/app/_lib/client/progress';
+import { PATTAYA_LESSON_COUNT } from '@/app/_games/curriculum';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import { useNextLessonNumber } from '@/app/_games/starter/_components/UnlockToast';
 import MazeHeader from '../../maze/_components/MazeHeader';
@@ -415,7 +416,7 @@ export default function PlacesDirectionsPage() {
   return (
     <>
       <DirectionsGame />
-      <GameStatsFooter game="pattaya" totalLessons={8} />
+      <GameStatsFooter game="pattaya" totalLessons={PATTAYA_LESSON_COUNT} />
     </>
   );
 }

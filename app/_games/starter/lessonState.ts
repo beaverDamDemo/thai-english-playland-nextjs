@@ -15,6 +15,9 @@ import { LEVELS as PICNIC_LEVELS } from '../phuket/lesson-2/picnic';
 import { LEVELS as ISLAND_LEVELS } from '../phuket/lesson-5/routines';
 import { LEVELS as DETECTIVE_LEVELS } from '../phuket/lesson-4/suspects';
 import { LEVELS as MONKEY_LEVELS } from '../phuket/lesson-3/places';
+import { LEVELS as CLOCK_LEVELS } from '../pattaya/lesson-1/clock';
+import { LEVELS as SUSHI_LEVELS } from '../pattaya/lesson-4/orders';
+import { LEVELS as RIDE_LEVELS } from '../pattaya/lesson-6/situations';
 import { LEVELS as TRAIN_LEVELS } from '../pattaya/lesson-7/calendar';
 import { LEVELS as PARROT_LEVELS } from '../phuket/lesson-6/negatives';
 
@@ -72,6 +75,10 @@ export type LessonStates = {
   'negative-sentences': { finishedLevels: boolean[] };
   /** Night Train (Pattaya 7): one flag per level (Days, Months, Tickets). */
   'days-months': { finishedLevels: boolean[] };
+  /** Clock Tower (Pattaya 1), Sushi Questions (4), Tuk-Tuk Ride (6): one flag per level. */
+  'telling-time': { finishedLevels: boolean[] };
+  questions: { finishedLevels: boolean[] };
+  'future-forms': { finishedLevels: boolean[] };
   /**
    * Letter Crane: one flag and one best time per letter group (A–C ... V–Z), plus the
    * builds collected so far. The old five-building shape is still accepted on load.
@@ -110,6 +117,9 @@ const LEVEL_COUNTS: Partial<Record<StatefulLessonId, number>> = {
   'present-simple': ISLAND_LEVELS.length,
   numbers: NUMBER_STAGES,
   'days-months': TRAIN_LEVELS.length,
+  'telling-time': CLOCK_LEVELS.length,
+  questions: SUSHI_LEVELS.length,
+  'future-forms': RIDE_LEVELS.length,
 };
 
 export function isStatefulLessonId(value: unknown): value is StatefulLessonId {

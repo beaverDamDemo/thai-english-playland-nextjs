@@ -13,6 +13,11 @@
   background: #ffffffe6;
 }
 
+/* Scrolling to the buttons at the end must clear the fixed footer. */
+.level ~ div > * {
+  scroll-margin-bottom: 72px;
+}
+
 .hear {
   display: grid;
   width: 44px;

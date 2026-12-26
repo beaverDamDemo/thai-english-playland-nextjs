@@ -1,16 +1,5 @@
-'use client';
-
-import MazeLessonPage from '@/app/_games/maze/_components/MazeLessonPage';
-import Quiz from './Quiz';
+import ClockTower from './ClockTower';
 
 export default function Page() {
-  return (
-    <MazeLessonPage
-      lessonNumber={1}
-      lessonTitle="Telling Time"
-      Quiz={Quiz}
-      returnHref="/zones/pattaya"
-      returnLabel="Return to Pattaya"
-    />
-  );
+  return <ClockTower />;
 }
