@@ -18,7 +18,7 @@ import hintStyles from '@/app/_games/starter/_components/hint.module.css';
 import { speak, stopSpeaking } from '@/app/_lib/client/speech';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import { PHUKET_LESSON_COUNT } from '@/app/_games/curriculum';
-import shared from '../lesson-1/BeachTalk.module.css';
+import shared from '../../the-golden-baht-casino/lesson-1/BeachTalk.module.css';
 import Room from './Room';
 import styles from './CheekyMonkey.module.css';
 import {

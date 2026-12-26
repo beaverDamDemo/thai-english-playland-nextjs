@@ -1,4 +1,4 @@
-// English content for Beach Picnic Mix-Up (Phuket lesson 2, "me / my, you / your").
+// English content for Beach Picnic Mix-Up (Phuket lesson 1, "me / my, you / your").
 // Two people talk; a wave mixed up their things. "my" and "me" are always the one who
 // talks, "your" and "you" the one who listens. A picture question wins a move, then a
 // written note says what to do. Nothing has to be heard. Also read by the Lesson Content page.

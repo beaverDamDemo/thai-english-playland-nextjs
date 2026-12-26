@@ -1,6 +1,7 @@
 'use client';
 
-// The frame shared by the Pattaya games with three short levels (Clock Tower, Sushi
+// The frame shared by the games (Pattaya, and Night Train in Chiang Mai) with
+// three short levels (Clock Tower, Sushi
 // Questions, Tuk-Tuk Ride, Night Train): header, level tabs, saved levels, a random theme for
 // every level played, the celebration and the buttons at the end. A game only draws one level.
 
@@ -21,8 +22,8 @@ import { HINT_TEXT, showsHint } from '@/app/_games/starter/_components/hint';
 import hintStyles from '@/app/_games/starter/_components/hint.module.css';
 import { speak, stopSpeaking } from '@/app/_lib/client/speech';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
-import { PATTAYA_LESSON_COUNT } from '@/app/_games/curriculum';
-import shared from '../../phuket/lesson-1/BeachTalk.module.css';
+import { curriculumZones, getZoneHref } from '@/app/_games/curriculum';
+import shared from '../../the-golden-baht-casino/lesson-1/BeachTalk.module.css';
 import styles from './LevelGame.module.css';
 
 export type Text = { en: string; th: string };
@@ -49,6 +50,10 @@ export type LevelProps<T extends Theme> = {
 };
 
 type LevelLessonId = 'telling-time' | 'questions' | 'future-forms' | 'days-months';
+
+/** The zone the lesson is in now, so a lesson can move without changes here. */
+const zoneOf = (lessonId: LevelLessonId) =>
+  curriculumZones.find((zone) => zone.lessons.some((lesson) => lesson.id === lessonId))!;
 
 const CELEBRATION_MS = 3200;
 const [HINT_EN, HINT_TH] = HINT_TEXT.split(' · ');
@@ -193,6 +198,7 @@ type Play<T> = { id: number; level: number; theme: T };
 
 function LevelGameContent<T extends Theme>({ lessonId, title, levels, themes, finale, drops: emojis, Level }: Props<T>) {
   const zoneTheme = useZoneTheme();
+  const zoneHref = getZoneHref(zoneOf(lessonId));
   const { loaded, initialState, loadError, saveError, save, retry } = useLessonState(lessonId);
   const [finishedLevels, setFinishedLevels] = useState<boolean[]>(() => levels.map(() => false));
   const [play, setPlay] = useState<Play<T> | null>(null);
@@ -275,7 +281,7 @@ function LevelGameContent<T extends Theme>({ lessonId, title, levels, themes, fi
       }
     >
       <header className={lessonHeaderStyles.header} data-game={zoneTheme}>
-        <Link href="/zones/pattaya" className={lessonHeaderStyles.back}>
+        <Link href={zoneHref} className={lessonHeaderStyles.back}>
           <Image src="/assets/tinified/back.png" alt="Back" width={34} height={34} />
         </Link>
         <h1 className={shared.headerTitle}>{title}</h1>
@@ -367,7 +373,7 @@ function LevelGameContent<T extends Theme>({ lessonId, title, levels, themes, fi
                   ref={(node) => {
                     nextRef.current = node;
                   }}
-                  href="/zones/pattaya"
+                  href={zoneHref}
                   className={shared.nextButton}
                 >
                   All done! · กลับ
@@ -396,7 +402,7 @@ export default function LevelGame<T extends Theme>(props: Props<T>) {
   return (
     <>
       <LevelGameContent {...props} />
-      <GameStatsFooter game="pattaya" totalLessons={PATTAYA_LESSON_COUNT} />
+      <GameStatsFooter game="pattaya" totalLessons={zoneOf(props.lessonId).lessons.length} />
     </>
   );
 }

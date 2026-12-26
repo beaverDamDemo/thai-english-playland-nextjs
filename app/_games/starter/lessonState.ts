@@ -8,17 +8,17 @@ import { MARKET_LEVELS } from '../chiang-mai/lesson-2/market';
 import { LEVELS as CLOTHES_LEVELS } from '../chiang-mai/lesson-3/clothes';
 import { LEVELS as OPPOSITE_LEVELS } from '../chiang-mai/lesson-4/opposites';
 import { LEVELS as WEATHER_LEVELS } from '../chiang-mai/lesson-5/weather';
-import { LEVELS as FAMILY_LEVELS } from '../chiang-mai/lesson-6/family';
-import { LEVELS as BE_PRESENT_LEVELS } from '../the-golden-baht-casino/lesson-1/be';
-import { LEVELS as BEACH_TALK_LEVELS } from '../phuket/lesson-1/talk';
-import { LEVELS as PICNIC_LEVELS } from '../phuket/lesson-2/picnic';
+import { LEVELS as FAMILY_LEVELS } from '../phuket/lesson-4/family';
+import { LEVELS as BE_PRESENT_LEVELS } from '../the-golden-baht-casino/lesson-2/be';
+import { LEVELS as BEACH_TALK_LEVELS } from '../the-golden-baht-casino/lesson-1/talk';
+import { LEVELS as PICNIC_LEVELS } from '../phuket/lesson-1/picnic';
 import { LEVELS as ISLAND_LEVELS } from '../phuket/lesson-5/routines';
-import { LEVELS as DETECTIVE_LEVELS } from '../phuket/lesson-4/suspects';
-import { LEVELS as MONKEY_LEVELS } from '../phuket/lesson-3/places';
+import { LEVELS as DETECTIVE_LEVELS } from '../phuket/lesson-3/suspects';
+import { LEVELS as MONKEY_LEVELS } from '../phuket/lesson-2/places';
 import { LEVELS as CLOCK_LEVELS } from '../pattaya/lesson-1/clock';
 import { LEVELS as SUSHI_LEVELS } from '../pattaya/lesson-4/orders';
-import { LEVELS as RIDE_LEVELS } from '../pattaya/lesson-6/situations';
-import { LEVELS as TRAIN_LEVELS } from '../pattaya/lesson-7/calendar';
+import { LEVELS as RIDE_LEVELS } from '../pattaya/lesson-7/situations';
+import { LEVELS as TRAIN_LEVELS } from '../chiang-mai/lesson-6/calendar';
 import { LEVELS as PARROT_LEVELS } from '../phuket/lesson-6/negatives';
 
 export const COLORS = [
@@ -57,23 +57,23 @@ export type LessonStates = {
   'descriptive-vocabulary': { finishedLevels: boolean[] };
   /** Catch the Weather (Chiang Mai 5): one flag per level (Look, Read, Weather Report). */
   weather: { finishedLevels: boolean[] };
-  /** Family Tree (Chiang Mai 6): one flag per level (My Home, Big Family, Who Is Who?). */
+  /** Family Tree (Phuket 4): one flag per level (My Home, Big Family, Who Is Who?). */
   'family-members': { finishedLevels: boolean[] };
   /** Chip Table (Casino 1): one flag per level (I · You · He, People & Things, Not & Questions). */
   'be-present': { finishedLevels: boolean[] };
-  /** Beach Talk (Phuket 1): one flag per level (Who?, Say It, Build It). */
+  /** Beach Talk (Golden Baht Casino 1): one flag per level (Who?, Say It, Build It). */
   'i-and-you': { finishedLevels: boolean[] };
-  /** Beach Picnic (Phuket 2): one flag per level (My, your; Me, you; All four). */
+  /** Beach Picnic (Phuket 1): one flag per level (My, your; Me, you; All four). */
   pronouns: { finishedLevels: boolean[] };
-  /** Cheeky Monkey (Phuket 3): one flag per level (In, on, under; Next to; At). */
+  /** Cheeky Monkey (Phuket 2): one flag per level (In, on, under; Next to; At). */
   'place-prepositions': { finishedLevels: boolean[] };
-  /** Phuket Detective (Phuket 4): one flag per level (He, she; His, her; All four). */
+  /** Phuket Detective (Phuket 3): one flag per level (He, she; His, her; All four). */
   'he-she-his-her': { finishedLevels: boolean[] };
   /** Island Day (Phuket 5): one flag per level (Eat, eats; Go, goes; One or two?). */
   'present-simple': { finishedLevels: boolean[] };
   /** Silly Parrot (Phuket 6): one flag per level (Put NOT, Don't · Doesn't, Fix It). */
   'negative-sentences': { finishedLevels: boolean[] };
-  /** Night Train (Pattaya 7): one flag per level (Days, Months, Tickets). */
+  /** Night Train (Chiang Mai 6): one flag per level (Days, Months, Tickets). */
   'days-months': { finishedLevels: boolean[] };
   /** Clock Tower (Pattaya 1), Sushi Questions (4), Tuk-Tuk Ride (6): one flag per level. */
   'telling-time': { finishedLevels: boolean[] };

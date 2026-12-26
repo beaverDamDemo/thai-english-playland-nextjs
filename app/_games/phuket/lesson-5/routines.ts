@@ -4,7 +4,7 @@
 // don't / doesn't are taught in lesson 6. Nothing has to be heard. Also read by the Lesson
 // Content page.
 
-import { NAMES, shuffle, type Gender, type Name, type Text } from '../lesson-4/suspects';
+import { NAMES, shuffle, type Gender, type Name, type Text } from '../lesson-3/suspects';
 
 export type Verb = {
   base: string;

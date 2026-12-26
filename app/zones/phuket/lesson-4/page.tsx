@@ -1,2 +1,2 @@
-// He / She and His / Her
+// Family Members
 export { default } from '@/app/_games/phuket/lesson-4/page';

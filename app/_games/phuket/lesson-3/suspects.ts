@@ -1,10 +1,10 @@
-// English content for Phuket Detective (Phuket lesson 4, "He / She and His / Her").
+// English content for Phuket Detective (Phuket lesson 3, "He / She and His / Her").
 // Two thieves, always one man and one woman, took some food. A picture question wins a clue;
 // the clue is about one of the two, so he / she / his / her decides who it can be. Nothing
 // has to be heard. Also read by the Lesson Content page.
 
-import type { PersonLook } from '../lesson-1/Person';
-import { ALL_FACTS } from '../lesson-1/talk';
+import type { PersonLook } from '../../the-golden-baht-casino/lesson-1/Person';
+import { ALL_FACTS } from '../../the-golden-baht-casino/lesson-1/talk';
 
 export type Gender = 'man' | 'woman';
 export type Word = 'He' | 'She' | 'His' | 'Her';

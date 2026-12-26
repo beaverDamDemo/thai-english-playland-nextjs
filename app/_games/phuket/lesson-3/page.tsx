@@ -1,5 +1,5 @@
-import CheekyMonkey from './CheekyMonkey';
+import Detective from './Detective';
 
 export default function Page() {
-  return <CheekyMonkey />;
+  return <Detective />;
 }

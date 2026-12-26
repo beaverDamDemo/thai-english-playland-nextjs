@@ -1,4 +1,4 @@
-// English content for Beach Talk (Phuket lesson 1, "I / You / I am / You are").
+// English content for Beach Talk (Golden Baht Casino lesson 1, "I / You / I am / You are").
 // Two people talk on the beach. "I" is always the one who speaks and "you" the one who
 // listens, so the same fact is "I am hungry" from one side and "You are hungry" from the
 // other. Also read by the Lesson Content page.

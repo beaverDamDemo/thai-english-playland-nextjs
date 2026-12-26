@@ -1,5 +1,5 @@
-import ChipTable from './ChipTable';
+import BeachTalk from './BeachTalk';
 
 export default function Page() {
-  return <ChipTable />;
+  return <BeachTalk />;
 }

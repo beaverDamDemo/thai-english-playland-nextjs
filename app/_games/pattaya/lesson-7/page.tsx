@@ -1,5 +1,5 @@
-import NightTrain from './NightTrain';
+import TukTukRide from './TukTukRide';
 
 export default function Page() {
-  return <NightTrain />;
+  return <TukTukRide />;
 }

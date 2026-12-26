@@ -4,7 +4,7 @@
 // When you add or reword a question, add/update its line here (the Lesson Content page
 // flags any question without a Thai translation).
 
-import { VERBS } from './pattaya/lesson-5/verbs';
+import { VERBS } from './pattaya/lesson-6/verbs';
 
 export const THAI_TRANSLATIONS: Record<string, string> = {
   // ── 🌱 Starter · Colors ──
@@ -86,7 +86,7 @@ export const THAI_TRANSLATIONS: Record<string, string> = {
   'Look! The birds _______ in the tree right now.': 'ดูสิ! ตอนนี้นก _______ อยู่บนต้นไม้',
   'It _______ very hot in Bangkok today.': 'วันนี้ที่กรุงเทพฯ _______ ร้อนมาก',
 
-  // ── 🎰 Casino · Forms of be (was / were) ──
+  // ── 🌊 Pattaya · Forms of be (was / were) ──
   'They _______ at the park yesterday afternoon.': 'เมื่อวานตอนบ่ายพวกเขา _______ อยู่ที่สวนสาธารณะ',
   'She _______ a teacher before she retired.': 'เธอ _______ ครูก่อนที่จะเกษียณ',
   'He _______ at home when I called last night.': 'เมื่อคืนตอนที่ฉันโทรไป เขา _______ อยู่บ้าน',

@@ -1,5 +1,5 @@
-import Detective from './Detective';
+import FamilyTree from './FamilyTree';
 
 export default function Page() {
-  return <Detective />;
+  return <FamilyTree />;
 }

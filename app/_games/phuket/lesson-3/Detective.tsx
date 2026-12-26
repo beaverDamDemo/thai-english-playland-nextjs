@@ -18,84 +18,114 @@ import hintStyles from '@/app/_games/starter/_components/hint.module.css';
 import { speak, stopSpeaking } from '@/app/_lib/client/speech';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import { PHUKET_LESSON_COUNT } from '@/app/_games/curriculum';
-import shared from '../lesson-1/BeachTalk.module.css';
-import Person, { type Hair, type PersonLook } from '../lesson-1/Person';
-import styles from './BeachPicnic.module.css';
+import shared from '../../the-golden-baht-casino/lesson-1/BeachTalk.module.css';
+import Person, { type PersonLook } from '../../the-golden-baht-casino/lesson-1/Person';
+import styles from './Detective.module.css';
 import {
+  COLORS,
   LEVELS,
-  isFirstPerson,
+  PETS,
+  clueText,
+  genderOf,
   isOwnerWord,
   makeGame,
-  personFor,
-  questionParts,
-  questionText,
   shuffle,
+  traitText,
   type Game,
-  type Item,
-  type Pronoun,
-  type Side,
+  type Gender,
+  type Picture,
+  type Suspect,
   type Text,
-} from './picnic';
+  type Word,
+} from './suspects';
 
 type Message = Text & { ok: boolean };
-/** Each round: a picture question wins a move, then a note says what to do. */
-type Phase = 'question' | 'move';
+/** Each round: a picture question wins a clue, then the people who fit it are tapped. */
+type Phase = 'question' | 'clue';
 
-/** Where the picnic is: random for every level played. `palette` picks Beach Talk's colours. */
-const PLACES = [
-  { palette: 'morning', title: 'Kata Beach', titleTh: 'หาดกะตะ', icon: '🏖️' },
-  { palette: 'sunset', title: 'Sunset picnic', titleTh: 'ปิกนิกยามเย็น', icon: '🌅' },
-  { palette: 'pier', title: 'Island picnic', titleTh: 'ปิกนิกบนเกาะ', icon: '🏝️' },
-  { palette: 'night', title: 'Night picnic', titleTh: 'ปิกนิกยามค่ำ', icon: '🌙' },
-  { palette: 'cafe', title: 'Palm beach', titleTh: 'หาดต้นปาล์ม', icon: '🌴' },
-] as const;
-const NAMES: Array<{ name: string; nameTh: string; hairs: Hair[] }> = [
-  { name: 'Nok', nameTh: 'นก', hairs: ['long', 'bun'] },
-  { name: 'Mali', nameTh: 'มะลิ', hairs: ['long', 'bun'] },
-  { name: 'Anna', nameTh: 'แอนนา', hairs: ['long', 'bun'] },
-  { name: 'Lek', nameTh: 'เล็ก', hairs: ['short', 'curly'] },
-  { name: 'Ben', nameTh: 'เบน', hairs: ['short', 'curly'] },
-  { name: 'Tom', nameTh: 'ทอม', hairs: ['short', 'curly'] },
+/** Page colours (Beach Talk's), random for every level played. */
+const PALETTES = ['morning', 'sunset', 'pier', 'night', 'cafe'];
+const STOLEN = [
+  { en: 'mango', emoji: '🥭' },
+  { en: 'cake', emoji: '🎂' },
+  { en: 'pizza', emoji: '🍕' },
+  { en: 'coconut', emoji: '🥥' },
+  { en: 'ice cream', emoji: '🍨' },
 ];
-/** The left person is always blue and the right one orange, like their things. */
-const SHIRTS = ['#2f86e0', '#f08128'];
 const HAIR_COLORS = ['#2b1c16', '#5a3420', '#15151c', '#8a5a2b'];
 const SKINS = ['#f2c79b', '#d99f6c', '#b97a4b', '#f7d9b8'];
-const SIDES: Side[] = [0, 1];
 
-type Scene = { place: (typeof PLACES)[number]; people: [PersonLook, PersonLook]; pattern: number };
+type Look = { palette: string; board: number; stolen: (typeof STOLEN)[number]; seed: number };
 
-function randomScene(previous: Scene | null): Scene {
-  const names = shuffle(NAMES);
-  const hairColors = shuffle(HAIR_COLORS);
-  const skins = shuffle(SKINS);
-  const extras = shuffle<PersonLook['extra']>(['none', 'hat', 'flower', 'glasses']);
-  const person = (side: Side): PersonLook => ({
-    name: names[side].name,
-    nameTh: names[side].nameTh,
-    hair: shuffle(names[side].hairs)[0],
-    hairColor: hairColors[side],
-    skin: skins[side],
-    shirt: SHIRTS[side],
-    extra: extras[side],
-  });
+function randomLook(previous: Look | null): Look {
   return {
-    place: shuffle(PLACES.filter((place) => place !== previous?.place))[0],
-    people: [person(0), person(1)],
-    pattern: Math.floor(Math.random() * 3),
+    palette: shuffle(PALETTES.filter((palette) => palette !== previous?.palette))[0],
+    board: Math.floor(Math.random() * 3),
+    stolen: shuffle(STOLEN.filter((stolen) => stolen !== previous?.stolen))[0],
+    seed: Math.floor(Math.random() * 4),
   };
 }
 
+/** How somebody looks: hair, skin and colours follow the name, so a person never changes. */
+function lookOf(person: { name: string; nameTh: string }, gender: Gender, seed: number, extra: PersonLook['extra'], shirt: string): PersonLook {
+  const number = person.name.charCodeAt(0) + person.name.charCodeAt(1) + seed;
+  return {
+    ...person,
+    hair: gender === 'man' ? (number % 2 ? 'short' : 'curly') : number % 2 ? 'long' : 'bun',
+    hairColor: HAIR_COLORS[number % 4],
+    skin: SKINS[(number >> 1) % 4],
+    shirt,
+    extra,
+  };
+}
+
+function PersonName({ name, gender }: { name: string; gender: Gender }) {
+  return (
+    <span className={styles.name}>
+      <span className={styles[gender]} aria-label={gender}>{gender === 'man' ? '♂' : '♀'}</span> {name}
+    </span>
+  );
+}
+
+function ThingArt({ thing, color }: { thing: 'bag' | 'ball' | 'cup'; color: string }) {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      {thing === 'bag' && (
+        <g stroke="#fff" strokeWidth="2">
+          <path d="M15 20v-5a9 9 0 0 1 18 0v5" fill="none" stroke={color} strokeWidth="5" />
+          <path d="M6 18h36l3 27H3z" fill={color} />
+        </g>
+      )}
+      {thing === 'ball' && (
+        <g>
+          <circle cx="24" cy="24" r="21" fill={color} />
+          <path d="M6 14q18 12 36 0M6 34q18-12 36 0" stroke="#fff" strokeWidth="3" fill="none" />
+        </g>
+      )}
+      {thing === 'cup' && (
+        <g>
+          <path d="M34 16h5a7 7 0 0 1 0 16h-5" stroke={color} strokeWidth="5" fill="none" />
+          <path d="M5 9h30v26a8 8 0 0 1-8 8H13a8 8 0 0 1-8-8z" fill={color} />
+        </g>
+      )}
+    </svg>
+  );
+}
+
 const AFTER_ANSWER_MS = 2200;
-const AFTER_MOVE_MS = 2800;
+const AFTER_CLUE_MS = 2800;
 const CELEBRATION_MS = 3200;
 const [HINT_EN, HINT_TH] = HINT_TEXT.split(' · ');
 const HINT_LINE: Text = { en: HINT_EN, th: HINT_TH };
+const GENDER_TEXT: Record<Gender, Text> = {
+  man: { en: 'a man ♂', th: 'ผู้ชาย ♂' },
+  woman: { en: 'a woman ♀', th: 'ผู้หญิง ♀' },
+};
 
 type Drop = { left: number; delay: number; duration: number; size: number; spin: number; drift: number; emoji: string };
 
 function makeDrops(): Drop[] {
-  const emojis = ['🍦', '🌊', '⭐', '🥥', '🐚'];
+  const emojis = ['🔍', '🥭', '⭐', '🚨', '🍚'];
   return Array.from({ length: 26 }, (_, index) => ({
     left: Math.random() * 100,
     delay: Math.random() * 0.9,
@@ -107,43 +137,38 @@ function makeDrops(): Drop[] {
   }));
 }
 
-/** Who a word means now: "my = Nok’s. Nok is talking." */
-function explainWord(word: Pronoun, speaker: Side, people: Scene['people']): Text {
-  const talker = people[speaker];
-  const person = people[personFor(word, speaker)];
-  const owner = isOwnerWord(word);
-  return {
-    en: `${word} = ${person.name}${owner ? '’s' : ''}. ${talker.name} is talking${isFirstPerson(word) ? '' : ` to ${person.name}`}.`,
-    th: `${word} = ${owner ? 'ของ' : ''}${person.nameTh} เพราะ${talker.nameTh}กำลังพูด${isFirstPerson(word) ? '' : `กับ${person.nameTh}`}`,
-  };
-}
-
 /** Why a word does not fit the sentence. */
-function explainChoice(choice: Pronoun, answer: Pronoun, thing: string, speaker: Side, people: Scene['people']): Text {
-  if (isOwnerWord(choice) === isOwnerWord(answer)) return explainWord(choice, speaker, people);
-  return isOwnerWord(answer)
-    ? { en: `Before a thing (${thing}): my or your.`, th: 'หน้าสิ่งของ ใช้ my หรือ your' }
-    : { en: `“${choice}” needs a thing after it: ${choice} hat.`, th: `หลัง ${choice} ต้องมีสิ่งของ เช่น ${choice} hat` };
+function explainChoice(choice: Word, question: Game['rounds'][number]['question']): Text {
+  const { answer, noun, person, gender } = question;
+  if (isOwnerWord(choice) !== isOwnerWord(answer)) {
+    return noun
+      ? { en: `Before “${noun}”: his or her.`, th: `หน้า ${noun} ใช้ his หรือ her` }
+      : { en: `“${choice}” needs a thing after it: ${choice} bag.`, th: `หลัง ${choice} ต้องมีสิ่งของ เช่น ${choice} bag` };
+  }
+  const who = GENDER_TEXT[gender];
+  return noun
+    ? { en: `Whose ${noun}? ${person.name}’s. ${person.name} is ${who.en}.`, th: `ของใคร ของ${person.nameTh} ${person.nameTh}เป็น${who.th}` }
+    : { en: `${choice} = ${GENDER_TEXT[genderOf(choice)].en}. ${person.name} is ${who.en}.`, th: `${person.nameTh}เป็น${who.th}` };
 }
 
-function BeachPicnicContent() {
+function DetectiveContent() {
   const zoneTheme = useZoneTheme();
-  const { loaded, initialState, loadError, saveError, save, retry } = useLessonState('pronouns');
+  const { loaded, initialState, loadError, saveError, save, retry } = useLessonState('he-she-his-her');
   const [finishedLevels, setFinishedLevels] = useState<boolean[]>(() => LEVELS.map(() => false));
   const finishedLevelsRef = useRef<boolean[]>(LEVELS.map(() => false));
   const [levelIndex, setLevelIndex] = useState(0);
   const [game, setGame] = useState<Game | null>(null);
-  const [scene, setScene] = useState<Scene | null>(null);
+  const [look, setLook] = useState<Look | null>(null);
   const [roundIndex, setRoundIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('question');
-  /** The question is answered, or the move is made. */
+  /** The question is answered, or everybody who fits the clue is found. */
   const [solved, setSolved] = useState(false);
-  /** The right thing is picked up; now the person is asked for. */
-  const [picked, setPicked] = useState(false);
+  /** People tapped who fit the clue. */
+  const [found, setFound] = useState<string[]>([]);
   const [levelDone, setLevelDone] = useState(false);
-  /** Wrong taps on this step; after two, the right answer shines. */
+  /** Wrong taps since the last right one; after two, the right answer shines. */
   const [misses, setMisses] = useState(0);
-  /** Any wrong tap in this phase (a move can have two steps). */
+  /** Any wrong tap in this phase (a clue can need two people). */
   const [phaseMissed, setPhaseMissed] = useState(false);
   const [wrongTap, setWrongTap] = useState<string | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
@@ -168,7 +193,7 @@ function BeachPicnicContent() {
     setPhase(nextPhase);
     setRoundIndex(index);
     setSolved(false);
-    setPicked(false);
+    setFound([]);
     setMisses(0);
     setPhaseMissed(false);
     setWrongTap(null);
@@ -181,7 +206,7 @@ function BeachPicnicContent() {
     setDrops(null);
     setLevelIndex(index);
     setGame(makeGame(index));
-    setScene(randomScene);
+    setLook(randomLook);
     setLevelDone(false);
     setFirstTry(0);
     startPhase('question', 0);
@@ -211,17 +236,16 @@ function BeachPicnicContent() {
 
   const rounds = game?.rounds ?? [];
   const round = rounds[roundIndex];
-  if (!game || !round || !scene) return <LessonStateLoading error={loadError} />;
+  if (!game || !round || !look) return <LessonStateLoading error={loadError} />;
 
-  const { question, move } = round;
-  const { people } = scene;
+  const { question, clue, matches, remaining } = round;
+  const { shows } = LEVELS[levelIndex];
   const asking = phase === 'question';
-  const speaker = asking ? question.speaker : move.speaker;
-  const target = game.items.find((item) => item.id === move.itemId) as Item;
   const lessonComplete = levelDone && finishedLevels.every(Boolean);
   const hint = showsHint(misses) && !solved;
-  const movesDone = roundIndex + (!asking && solved ? 1 : 0);
-  const deliveries = rounds.slice(0, movesDone).map((done) => done.move);
+  const cluesDone = roundIndex + (!asking && solved ? 1 : 0);
+  /** The second clue about a thief leaves one person: caught. */
+  const caught = rounds.slice(0, cluesDone).filter((item) => item.matches.length === 1).map((item) => item.matches[0]);
 
   function finishLevel(): void {
     setLevelDone(true);
@@ -250,55 +274,50 @@ function BeachPicnicContent() {
     later(() => setWrongTap(null), 500);
   }
 
-  function choose(word: Pronoun): void {
+  function choose(word: Word): void {
     if (solved) return;
     if (word !== question.answer) {
-      markWrong(word, explainChoice(word, question.answer, question.thing.en, speaker, people));
+      markWrong(word, explainChoice(word, question));
       return;
     }
     markRight();
-    const why = explainWord(word, speaker, people);
-    setMessage({ en: `Yes! ${why.en}`, th: `ถูกต้อง! ${why.th}`, ok: true });
-    later(() => startPhase('move', roundIndex), AFTER_ANSWER_MS);
+    setMessage({ en: 'Yes! You win a clue!', th: 'ถูกต้อง! ได้คำใบ้ 1 ข้อ', ok: true });
+    later(() => startPhase('clue', roundIndex), AFTER_ANSWER_MS);
   }
 
-  function finishMove(): void {
-    const { name, nameTh } = people[move.to];
-    markRight();
-    setMessage({ en: `Great! ${name} has the ${target.thing.en}.`, th: `เยี่ยม! ${nameTh}ได้${target.thing.th}แล้ว`, ok: true });
-    later(() => {
-      if (roundIndex === rounds.length - 1) finishLevel();
-      else startPhase('question', roundIndex + 1);
-    }, AFTER_MOVE_MS);
-  }
-
-  function tapItem(item: Item): void {
-    if (solved || picked || levelDone) return;
-    if (item.id !== target.id) {
+  function tapSuspect(suspect: Suspect): void {
+    if (solved || levelDone || found.includes(suspect.name)) return;
+    if (!matches.includes(suspect.name)) {
+      const own = traitText(suspect.gender, clue.trait, suspect);
+      const word = clueText(clue).en.split(' ')[0] as Word;
       markWrong(
-        item.id,
-        item.thing.en !== target.thing.en || target.owner === null
-          ? { en: `Not the ${item.thing.en}. Read the note again.`, th: `ไม่ใช่${item.thing.th} อ่านอีกครั้ง` }
-          : explainWord(target.owner === speaker ? 'my' : 'your', speaker, people),
+        suspect.name,
+        suspect.gender !== clue.gender
+          ? {
+              en: `${word} = ${GENDER_TEXT[clue.gender].en}. ${suspect.name} is ${GENDER_TEXT[suspect.gender].en}.`,
+              th: `${word} ใช้กับ${GENDER_TEXT[clue.gender].th} แต่${suspect.nameTh}เป็น${GENDER_TEXT[suspect.gender].th}`,
+            }
+          : { en: `Not ${suspect.name}. ${own.en}`, th: `ไม่ใช่${suspect.nameTh} ${own.th}` },
       );
       return;
     }
-    if (!move.asksPerson) {
-      finishMove();
-      return;
-    }
-    setPicked(true);
+    const next = [...found, suspect.name];
+    setFound(next);
     setMisses(0);
-    setMessage(null);
-  }
-
-  function tapPerson(side: Side): void {
-    if (solved || !picked) return;
-    if (side !== move.to) {
-      markWrong(`person-${side}`, explainWord(move.to === speaker ? 'me' : 'you', speaker, people));
+    if (next.length < matches.length) {
+      setMessage({ en: `Yes, ${suspect.name}! Who else?`, th: `ใช่ ${suspect.nameTh}! มีใครอีก`, ok: true });
       return;
     }
-    finishMove();
+    markRight();
+    setMessage(
+      matches.length === 1
+        ? { en: `You caught ${suspect.name}!`, th: `จับ${suspect.nameTh}ได้แล้ว!`, ok: true }
+        : { en: `Good! ${next.join(' or ')}: one is a thief.`, th: 'เยี่ยม! หนึ่งในสองคนนี้เป็นขโมย', ok: true },
+    );
+    later(() => {
+      if (roundIndex === rounds.length - 1) finishLevel();
+      else startPhase('question', roundIndex + 1);
+    }, AFTER_CLUE_MS);
   }
 
   function nextLevel(): void {
@@ -309,31 +328,55 @@ function BeachPicnicContent() {
 
   const prompt: Text = asking
     ? roundIndex === 0
-      ? { en: 'A big wave! Choose the right word.', th: 'คลื่นซัดของปนกันหมด! เลือกคำให้ถูก' }
-      : { en: 'Choose the word to win a move.', th: 'เลือกคำให้ถูก แล้วได้ย้ายของ 1 ครั้ง' }
-    : picked
-      ? { en: 'Who gets it? Tap the person.', th: 'ใครได้ของชิ้นนี้ แตะที่คนนั้น' }
-      : { en: `${people[speaker].name} is talking. Tap the right thing.`, th: `${people[speaker].nameTh}กำลังพูด แตะของให้ถูก` };
+      ? { en: 'Two thieves: a man and a woman!', th: 'ขโมยสองคน ชายหนึ่ง หญิงหนึ่ง! เลือกคำให้ถูก' }
+      : { en: 'Choose the word to win a clue.', th: 'เลือกคำให้ถูก แล้วได้คำใบ้ 1 ข้อ' }
+    : matches.length === 1
+      ? { en: 'Who is the thief? Tap 1 person.', th: 'ใครเป็นขโมย แตะ 1 คน' }
+      : { en: 'Who can it be? Tap 2 people.', th: 'เป็นใครได้บ้าง แตะ 2 คน' };
   const status: Text = levelDone
     ? { en: `${firstTry} of ${rounds.length * 2} right on the first try!`, th: `ถูกตั้งแต่ครั้งแรก ${firstTry} จาก ${rounds.length * 2}` }
     : hint
       ? HINT_LINE
       : message ?? prompt;
   const statusTone = levelDone || message?.ok ? shared.statusOk : message && !hint ? shared.statusError : '';
-  const [before, after] = questionParts(question);
-  const text = asking ? questionText(question) : move.note;
+  const text: Text = asking
+    ? { en: `This is ${question.person.name}. ${question.answer} ${question.rest}`, th: question.th }
+    : clueText(clue);
   // The Thai line would give the answer away, so it only comes after a wrong tap.
   const showThai = solved || (!asking && phaseMissed);
   const mood = (id: string, isAnswer: boolean) =>
     `${wrongTap === id ? shared.wiggle : ''} ${hint && isAnswer ? hintStyles.shine : ''}`;
 
+  function renderPicture(picture: Picture) {
+    if (picture.kind === 'fact') return <span className={styles.thing} aria-hidden="true">{picture.emoji}</span>;
+    if (picture.kind === 'thing') {
+      return (
+        <span className={styles.thing}>
+          <ThingArt thing={picture.thing} color={COLORS[picture.color].hex} />
+        </span>
+      );
+    }
+    const gender: Gender = question.gender === 'man' ? 'woman' : 'man';
+    return (
+      <>
+        <span className={styles.relation}>{picture.relation} →</span>
+        <span className={styles.card}>
+          <span className={styles.face}>
+            <Person side={1} look={lookOf(picture.other, gender, look?.seed ?? 0, 'none', '#7d8f99')} />
+          </span>
+          <PersonName name={picture.other.name} gender={gender} />
+        </span>
+      </>
+    );
+  }
+
   return (
-    <main className={shared.page} data-place={scene.place.palette}>
+    <main className={shared.page} data-place={look.palette}>
       <header className={lessonHeaderStyles.header} data-game={zoneTheme}>
         <Link href="/zones/phuket" className={lessonHeaderStyles.back}>
           <Image src="/assets/tinified/back.png" alt="Back" width={34} height={34} />
         </Link>
-        <h1 className={shared.headerTitle}>Beach Picnic</h1>
+        <h1 className={shared.headerTitle}>Phuket Detective</h1>
         <span className={shared.lessonTag}>
           LEVEL {levelIndex + 1}/{LEVELS.length}
         </span>
@@ -344,8 +387,8 @@ function BeachPicnicContent() {
         <div className={shared.celebration} aria-hidden="true">
           <div className={shared.burst}>
             <p className={shared.burstText}>
-              {lessonComplete ? 'The picnic is saved!' : 'Level done!'}
-              <span lang="th">{lessonComplete ? 'ปิกนิกเรียบร้อยแล้ว!' : 'ผ่านด่านแล้ว!'}</span>
+              {lessonComplete ? 'Case closed!' : 'Level done!'}
+              <span lang="th">{lessonComplete ? 'ปิดคดีได้แล้ว!' : 'ผ่านด่านแล้ว!'}</span>
             </p>
           </div>
           {drops.map((drop, index) => (
@@ -369,7 +412,7 @@ function BeachPicnicContent() {
         </div>
       )}
 
-      <section className={shared.workspace} aria-label="Beach picnic game">
+      <section className={shared.workspace} aria-label="Phuket detective game">
         {saveError && <LessonStateSaveError retry={retry} />}
         <ol className={shared.levels} aria-label={`Levels completed: ${finishedLevels.filter(Boolean).length} of ${LEVELS.length}`}>
           {LEVELS.map((level, index) => {
@@ -403,30 +446,27 @@ function BeachPicnicContent() {
 
         <div className={shared.infoRow}>
           <span className={shared.placeSign}>
-            <span aria-hidden="true">{scene.place.icon}</span> {scene.place.title} · <span lang="th">{scene.place.titleTh}</span>
+            <span aria-hidden="true">{look.stolen.emoji}</span> Who took the {look.stolen.en}? · <span lang="th">ใครขโมย</span>
           </span>
           <span className={shared.pips} role="img" aria-label={`Round ${roundIndex + 1} of ${rounds.length}`}>
             {rounds.map((_, index) => (
               <span
                 key={index}
-                className={`${shared.pip} ${index < movesDone ? shared.pipDone : ''} ${index === roundIndex && !levelDone ? shared.pipCurrent : ''}`}
+                className={`${shared.pip} ${index < cluesDone ? shared.pipDone : ''} ${index === roundIndex && !levelDone ? shared.pipCurrent : ''}`}
               />
             ))}
           </span>
         </div>
 
-        <div className={styles.scene}>
-          <div
-            key={`${phase}-${roundIndex}`}
-            className={`${shared.bubble} ${solved ? shared.bubbleRight : ''} ${styles.words}`}
-            data-side={speaker}
-          >
+        <div className={styles.talk}>
+          <span className={styles.detective} aria-hidden="true">🕵️</span>
+          <div className={`${styles.bubble} ${solved ? styles.bubbleRight : ''}`}>
             <p className={styles.sentence}>
               {asking ? (
                 <>
-                  {before}{' '}
-                  <span className={`${styles.gap} ${solved ? styles.gapFilled : ''}`}>{solved ? question.answer : '?'}</span>
-                  {after === '.' ? '.' : ` ${after}`}
+                  This is {question.person.name}.{' '}
+                  <span className={`${styles.gap} ${solved ? styles.gapFilled : ''}`}>{solved ? question.answer : '?'}</span>{' '}
+                  {question.rest}
                 </>
               ) : (
                 text.en
@@ -440,79 +480,54 @@ function BeachPicnicContent() {
               </button>
             )}
           </div>
+        </div>
 
-          <div className={styles.people}>
-            {SIDES.map((side) => {
-              const person = people[side];
-              const active = picked && !solved;
-              return (
-                <button
-                  key={side}
-                  type="button"
-                  data-owner={side}
-                  className={`${styles.person} ${active ? styles.personActive : ''} ${mood(`person-${side}`, picked && side === move.to)}`}
-                  aria-label={person.name}
-                  disabled={!active}
-                  onClick={() => tapPerson(side)}
-                >
-                  <span className={styles.figure}>
-                    <Person look={person} side={side} mouthClass={side === speaker && !levelDone ? shared.talking : undefined} />
-                  </span>
-                  <span className={styles.name}>
-                    {person.name} <span lang="th">{person.nameTh}</span>
-                  </span>
-                  <span className={styles.has} aria-hidden="true">
-                    {deliveries
-                      .filter((delivery) => delivery.to === side)
-                      .map((delivery) => (
-                        <span key={delivery.itemId}>{game.items.find((item) => item.id === delivery.itemId)?.thing.emoji}</span>
-                      ))}
-                    {levelDone && <span>🍦</span>}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className={styles.blanket} data-pattern={scene.pattern}>
-            {asking ? (
-              <div className={styles.picture}>
-                <span className={styles.big} data-owner={isOwnerWord(question.answer) ? question.person : undefined}>
-                  <span className={styles.emoji} aria-hidden="true">{question.thing.emoji}</span>
-                  <span className={styles.tag}>
-                    {isOwnerWord(question.answer) ? people[question.person].name : question.thing.en}
-                  </span>
+        <div className={styles.board} data-board={look.board}>
+          {asking ? (
+            <div className={styles.picture}>
+              <span className={styles.card}>
+                <span className={styles.face}>
+                  <Person side={0} look={lookOf(question.person, question.gender, look.seed, 'none', '#4aa79a')} />
                 </span>
-                {!isOwnerWord(question.answer) && (
-                  <>
-                    <span className={styles.arrow} aria-label="goes to">→</span>
-                    <span className={styles.getter} data-owner={question.person}>{people[question.person].name}</span>
-                  </>
-                )}
-              </div>
-            ) : (
-              <div className={`${styles.items} ${game.items.length === 4 ? styles.itemsWide : ''}`}>
-                {game.items.map((item) => {
-                  const gone = deliveries.some((delivery) => delivery.itemId === item.id);
-                  const isTarget = item.id === target.id;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      data-owner={item.owner ?? undefined}
-                      className={`${styles.item} ${gone ? styles.itemGone : ''} ${picked && isTarget ? styles.itemPicked : ''} ${mood(item.id, !picked && isTarget)}`}
-                      aria-label={item.owner === null ? item.thing.en : `${people[item.owner].name}: ${item.thing.en}`}
-                      disabled={gone || picked || solved}
-                      onClick={() => tapItem(item)}
-                    >
-                      <span className={styles.emoji} aria-hidden="true">{item.thing.emoji}</span>
-                      <span className={styles.tag}>{item.owner === null ? item.thing.en : people[item.owner].name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+                <PersonName name={question.person.name} gender={question.gender} />
+              </span>
+              {renderPicture(question.picture)}
+            </div>
+          ) : (
+            <div className={styles.suspects}>
+              {game.suspects.map((suspect) => {
+                const { name, gender } = suspect;
+                const fitting = found.includes(name);
+                const isCaught = caught.includes(name);
+                const out = !remaining.includes(name) || (solved && gender === clue.gender && !matches.includes(name));
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    className={`${styles.card} ${isCaught ? styles.cardCaught : fitting ? styles.cardFits : ''} ${out ? styles.cardOut : ''} ${mood(name, matches.includes(name) && !fitting)}`}
+                    aria-label={`${name}, ${gender}: ${shows.map((trait) => traitText(gender, trait, suspect).en).join(' ')}`}
+                    disabled={out || solved || fitting}
+                    onClick={() => tapSuspect(suspect)}
+                  >
+                    <span className={styles.face}>
+                      <Person
+                        side={0}
+                        look={lookOf(suspect, gender, look.seed, shows.includes('extra') ? suspect.extra : 'none', shows.includes('shirt') ? COLORS[suspect.shirt].hex : '#8aa0ab')}
+                      />
+                    </span>
+                    <PersonName name={name} gender={gender} />
+                    {shows.includes('pet') && <span className={styles.pet} aria-hidden="true">{PETS[suspect.pet].emoji}</span>}
+                    {shows.includes('bag') && (
+                      <span className={styles.bag}>
+                        <ThingArt thing="bag" color={COLORS[suspect.bag].hex} />
+                      </span>
+                    )}
+                    {(isCaught || fitting) && <span className={styles.stamp} aria-hidden="true">{isCaught ? look.stolen.emoji : '✓'}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         <p className={`${shared.status} ${statusTone}`} aria-live="polite">
@@ -570,10 +585,10 @@ function BeachPicnicContent() {
   );
 }
 
-export default function BeachPicnic() {
+export default function Detective() {
   return (
     <>
-      <BeachPicnicContent />
+      <DetectiveContent />
       <GameStatsFooter game="pattaya" totalLessons={PHUKET_LESSON_COUNT} />
     </>
   );

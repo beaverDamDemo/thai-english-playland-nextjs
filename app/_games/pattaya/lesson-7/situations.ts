@@ -1,4 +1,4 @@
-// English content for Tuk-Tuk Ride (Pattaya lesson 6, "will / going to").
+// English content for Tuk-Tuk Ride (Pattaya lesson 7, "will / going to").
 // Both forms are grammatical, so every situation says clearly why it is one or the other.
 // Also read by the Lesson Content page.
 

@@ -5,27 +5,27 @@
 import { RULES as CLOCK_RULES } from './pattaya/lesson-1/clock';
 import { ALL_QUESTIONS as SUSHI_QUESTIONS } from './pattaya/lesson-4/orders';
 import { BE_ITEMS as PARROT_BE_ITEMS, DO_ITEMS as PARROT_DO_ITEMS, negativeSentence as parrotNegative } from './phuket/lesson-6/negatives';
-import { ALL_FACTS as BEACH_TALK_FACTS } from './phuket/lesson-1/talk';
-import { ALL_SENTENCES as PICNIC_SENTENCES } from './phuket/lesson-2/picnic';
-import { ALL_SENTENCES as DETECTIVE_SENTENCES } from './phuket/lesson-4/suspects';
-import { ALL_SPOTS as MONKEY_SPOTS, placeText, placeThai } from './phuket/lesson-3/places';
+import { ALL_FACTS as BEACH_TALK_FACTS } from './the-golden-baht-casino/lesson-1/talk';
+import { ALL_SENTENCES as PICNIC_SENTENCES } from './phuket/lesson-1/picnic';
+import { ALL_SENTENCES as DETECTIVE_SENTENCES } from './phuket/lesson-3/suspects';
+import { ALL_SPOTS as MONKEY_SPOTS, placeText, placeThai } from './phuket/lesson-2/places';
 import { ALL_SENTENCES as ISLAND_SENTENCES } from './phuket/lesson-5/routines';
-import { questions as haveHas } from './the-golden-baht-casino/lesson-2/Quiz';
+import { questions as haveHas } from './the-golden-baht-casino/lesson-3/Quiz';
 import { questions as thereIsThereAre } from './the-golden-baht-casino/lesson-4/Quiz';
 import { questions as demonstratives } from './the-golden-baht-casino/lesson-5/Quiz';
 import { questions as articles } from './the-golden-baht-casino/lesson-6/Quiz';
-import { DAYS, IN as IN_MONTH, MONTHS, ON as ON_DAY } from './pattaya/lesson-7/calendar';
-import { ALL_SENTENCES as RIDE_SENTENCES } from './pattaya/lesson-6/situations';
-import { questions as wasWere } from './the-golden-baht-casino/lesson-3/Quiz';
-import { FORMS as BE_FORMS, LEVELS as BE_PRESENT_LEVELS } from './the-golden-baht-casino/lesson-1/be';
+import { DAYS, IN as IN_MONTH, MONTHS, ON as ON_DAY } from './chiang-mai/lesson-6/calendar';
+import { ALL_SENTENCES as RIDE_SENTENCES } from './pattaya/lesson-7/situations';
+import { questions as wasWere } from './pattaya/lesson-2/Quiz';
+import { FORMS as BE_FORMS, LEVELS as BE_PRESENT_LEVELS } from './the-golden-baht-casino/lesson-2/be';
 import { LETTERS } from './starter/lesson-1/letters';
 import { ALL_QUESTIONS as colorQuestions } from './starter/lesson-2/colorQuestions';
 import { OPPOSITES } from './chiang-mai/lesson-4/opposites';
 import { WEATHER } from './chiang-mai/lesson-5/weather';
-import { MEMBERS } from './chiang-mai/lesson-6/family';
-import { QUESTIONS as pastTenseQuestions } from './pattaya/lesson-2/questions';
-import { VERBS } from './pattaya/lesson-5/verbs';
-import { BEACH, PLACES, SLOTS } from './pattaya/lesson-3/town';
+import { MEMBERS } from './phuket/lesson-4/family';
+import { QUESTIONS as pastTenseQuestions } from './pattaya/lesson-3/questions';
+import { VERBS } from './pattaya/lesson-6/verbs';
+import { BEACH, PLACES, SLOTS } from './pattaya/lesson-5/town';
 import { STAGES } from './starter/lesson-6/stages';
 import { ANIMAL_LEVELS } from './starter/lesson-4/animals';
 import { FOODS } from './chiang-mai/lesson-2/market';
@@ -163,7 +163,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'First sentence pattern: I am / you are. "I" is always the one who talks, so the same fact changes with the speaker.',
     focus: 'I / you, I am / you are',
     words: BEACH_TALK_FACTS.map(({ word, th, emoji }) => ({ en: `I am ${word}. / You are ${word}.`, th: `ฉัน${th} / คุณ${th}`, emoji })),
-    sources: ['phuket/lesson-1/talk.ts'],
+    sources: ['the-golden-baht-casino/lesson-1/talk.ts'],
   },
   animals: {
     topicType: 'vocabulary',
@@ -232,7 +232,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
       emoji: member.emoji,
       note: member.note,
     })),
-    sources: ['chiang-mai/lesson-6/family.ts'],
+    sources: ['phuket/lesson-4/family.ts'],
   },
   'descriptive-vocabulary': {
     topicType: 'vocabulary',
@@ -270,7 +270,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
       answer: BE_FORMS.indexOf(card.answer),
       thai: card.th,
     })),
-    sources: ['the-golden-baht-casino/lesson-1/be.ts'],
+    sources: ['the-golden-baht-casino/lesson-2/be.ts'],
   },
   'be-past': {
     topicType: 'grammar',
@@ -278,9 +278,9 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'Choose present or past from a time word, then was or were.',
     focus: 'was / were',
     questions: fromQuiz(wasWere),
-    sources: ['the-golden-baht-casino/lesson-3/Quiz.tsx'],
+    sources: ['pattaya/lesson-2/Quiz.tsx'],
   },
-  'have-has': { topicType: 'grammar', level: 2, levelWhy: 'One agreement rule: he / she / it has, others have.', focus: 'have / has', questions: fromQuiz(haveHas), sources: ['the-golden-baht-casino/lesson-2/Quiz.tsx'] },
+  'have-has': { topicType: 'grammar', level: 2, levelWhy: 'One agreement rule: he / she / it has, others have.', focus: 'have / has', questions: fromQuiz(haveHas), sources: ['the-golden-baht-casino/lesson-3/Quiz.tsx'] },
   'there-is-there-are': {
     topicType: 'grammar',
     level: 3,
@@ -330,7 +330,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'me vs my, you vs your: who gets the action vs who owns the thing.',
     focus: 'me / my, you / your',
     words: PICNIC_SENTENCES,
-    sources: ['phuket/lesson-2/picnic.ts'],
+    sources: ['phuket/lesson-1/picnic.ts'],
   },
   'he-she-his-her': {
     topicType: 'grammar',
@@ -338,7 +338,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'Thai เขา covers he / she / him / her; English needs the gender and the role.',
     focus: 'he / she, his / her',
     words: DETECTIVE_SENTENCES,
-    sources: ['phuket/lesson-4/suspects.ts'],
+    sources: ['phuket/lesson-3/suspects.ts'],
   },
   'place-prepositions': {
     topicType: 'grammar',
@@ -346,7 +346,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'in / on / under / next to / at for where things are.',
     focus: 'in / on / at / under…',
     words: MONKEY_SPOTS.map((spot) => ({ en: placeText(spot), th: placeThai(spot) })),
-    sources: ['phuket/lesson-3/places.ts'],
+    sources: ['phuket/lesson-2/places.ts'],
   },
 
   // 🌊 Pattaya
@@ -356,7 +356,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'Past forms from a time word, regular -ed and common irregular verbs.',
     focus: 'past simple verbs',
     questions: fromQuiz(pastTenseQuestions),
-    sources: ['pattaya/lesson-2/questions.ts'],
+    sources: ['pattaya/lesson-3/questions.ts'],
   },
   'irregular-verbs': {
     topicType: 'grammar',
@@ -364,7 +364,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'Three forms to remember for each verb (go → went → gone).',
     focus: 'irregular verbs: base → past → participle',
     words: VERBS.map((verb) => ({ en: `${verb.base} → ${verb.past} → ${verb.participle}`, th: verb.thai })),
-    sources: ['pattaya/lesson-5/verbs.ts'],
+    sources: ['pattaya/lesson-6/verbs.ts'],
   },
   'future-forms': {
     topicType: 'grammar',
@@ -372,7 +372,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'will vs be going to by meaning (plan, sign, decision, offer, promise): both are grammatical, only the use differs.',
     focus: 'will / going to',
     words: RIDE_SENTENCES,
-    sources: ['pattaya/lesson-6/situations.ts'],
+    sources: ['pattaya/lesson-7/situations.ts'],
   },
   'places-directions': {
     topicType: 'vocabulary',
@@ -384,7 +384,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
       ...SLOTS.map((slot) => ({ en: slot.directions, th: slot.directionsTh })),
       { en: 'opposite', th: 'ตรงข้าม' },
     ],
-    sources: ['pattaya/lesson-3/town.ts'],
+    sources: ['pattaya/lesson-5/town.ts'],
   },
   'days-months': {
     topicType: 'vocabulary',
@@ -392,7 +392,7 @@ export const LESSON_CONTENT: Record<string, LessonContent> = {
     levelWhy: 'Day and month names and their order; the last questions add on + day, in + month.',
     focus: 'days of the week, months',
     words: [...DAYS, ...MONTHS, ON_DAY, IN_MONTH].map(({ en, th }) => ({ en, th })),
-    sources: ['pattaya/lesson-7/calendar.ts'],
+    sources: ['chiang-mai/lesson-6/calendar.ts'],
   },
   weather: {
     topicType: 'vocabulary',

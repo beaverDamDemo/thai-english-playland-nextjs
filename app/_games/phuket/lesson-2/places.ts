@@ -1,4 +1,4 @@
-// English content for Cheeky Monkey (Phuket lesson 3, "Place Prepositions").
+// English content for Cheeky Monkey (Phuket lesson 2, "Place Prepositions").
 // The monkey hides four things. A picture question wins a search; a written clue says where
 // to look. Nothing has to be heard. Also read by the Lesson Content page.
 

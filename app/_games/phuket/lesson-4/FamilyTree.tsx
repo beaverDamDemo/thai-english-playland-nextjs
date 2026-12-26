@@ -17,7 +17,7 @@ import { HINT_TEXT, showsHint } from '@/app/_games/starter/_components/hint';
 import hintStyles from '@/app/_games/starter/_components/hint.module.css';
 import { speak } from '@/app/_lib/client/speech';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
-import { CHIANG_MAI_LESSON_COUNT } from '@/app/_games/curriculum';
+import { PHUKET_LESSON_COUNT } from '@/app/_games/curriculum';
 import styles from './FamilyTree.module.css';
 import {
   FAMILIES_PER_LEVEL,
@@ -417,7 +417,7 @@ function FamilyTreeContent() {
         ))}
       </div>
       <header className={lessonHeaderStyles.header} data-game={zoneTheme}>
-        <Link href="/zones/chiang-mai" className={lessonHeaderStyles.back}>
+        <Link href="/zones/phuket" className={lessonHeaderStyles.back}>
           <Image src="/assets/tinified/back.png" alt="Back" width={34} height={34} />
         </Link>
         <h1 className={styles.headerTitle}>Family Tree</h1>
@@ -682,7 +682,7 @@ function FamilyTreeContent() {
             ref={(node) => {
               nextRef.current = node;
             }}
-            href="/zones/chiang-mai"
+            href="/zones/phuket"
             className={styles.nextButton}
           >
             All done! · กลับไปหน้าบทเรียน
@@ -697,7 +697,7 @@ export default function FamilyTree() {
   return (
     <>
       <FamilyTreeContent />
-      <GameStatsFooter game="maze" totalLessons={CHIANG_MAI_LESSON_COUNT} />
+      <GameStatsFooter game="pattaya" totalLessons={PHUKET_LESSON_COUNT} />
     </>
   );
 }

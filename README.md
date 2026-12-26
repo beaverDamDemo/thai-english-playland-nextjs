@@ -24,10 +24,10 @@ floating market, put chips on a casino table, sink ships with past-tense verbs.
 | Zone | Teaches | Games |
 |---|---|---|
 | 🌱 **Starter** | first words | Letter Crane (alphabet), Colors, Knock Knock (greetings), Animal Pipes, Body Builder, Number Magnets |
-| 🐘 **Chiang Mai** | everyday words | Color Merge Garden, Food Market, Dress-Up Buddy, Opposites Memory, Catch the Weather, Family Tree |
-| 🎰 **The Golden Baht Casino** | basic grammar | Chip Table (is / am / are), Poker (have / has), Maze (was / were), Roulette (there is / are), Slot machine (this / that / these / those), Article slots (a / an / the) |
-| 🏝️ **Phuket** | pronouns and sentences | Beach Talk (I am / you are), Beach Picnic (me / my / you / your), Cheeky Monkey (in / on / under / next to / at), Phuket Detective (he / she / his / her), Island Day (eat / eats), Silly Parrot (not, don't, doesn't) |
-| 🌊 **Pattaya** | verbs and questions | Clock Tower (telling time), Naval battle (past tense), Find your way (directions), Sushi Questions (do / does / did), Tank game (irregular verbs), Tuk-Tuk Ride (will / going to), Night Train (days and months) |
+| 🐘 **Chiang Mai** | everyday words | Color Merge Garden, Food Market, Dress-Up Buddy, Opposites Memory, Catch the Weather, Night Train (days and months) |
+| 🎰 **The Golden Baht Casino** | basic grammar | Beach Talk (I am / you are), Chip Table (is / am / are), Poker (have / has), Roulette (there is / are), Slot machine (this / that / these / those), Article slots (a / an / the) |
+| 🏝️ **Phuket** | pronouns and sentences | Beach Picnic (me / my / you / your), Cheeky Monkey (in / on / under / next to / at), Phuket Detective (he / she / his / her), Family Tree, Island Day (eat / eats), Silly Parrot (not, don't, doesn't) |
+| 🌊 **Pattaya** | verbs and questions | Clock Tower (telling time), Maze (was / were), Naval battle (past tense), Sushi Questions (do / does / did), Find your way (directions), Tank game (irregular verbs), Tuk-Tuk Ride (will / going to) |
 
 ## Built with
 

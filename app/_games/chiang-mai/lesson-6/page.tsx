@@ -1,5 +1,5 @@
-import FamilyTree from './FamilyTree';
+import NightTrain from './NightTrain';
 
 export default function Page() {
-  return <FamilyTree />;
+  return <NightTrain />;
 }

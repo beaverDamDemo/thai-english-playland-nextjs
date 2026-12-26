@@ -1,5 +1,5 @@
-import BeachPicnic from './BeachPicnic';
+import CheekyMonkey from './CheekyMonkey';
 
 export default function Page() {
-  return <BeachPicnic />;
+  return <CheekyMonkey />;
 }

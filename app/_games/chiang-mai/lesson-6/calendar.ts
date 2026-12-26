@@ -1,8 +1,8 @@
-// English content for Night Train (Pattaya lesson 7, "Days and Months").
+// English content for Night Train (Chiang Mai lesson 6, "Days and Months").
 // Carriages are days or months: couple them in the right order, then put passengers with
 // their ticket in the right carriage. Also read by the Lesson Content page.
 
-import type { Text } from '../_components/LevelGame';
+import type { Text } from '../../pattaya/_components/LevelGame';
 
 const pick = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)];
 function shuffle<T>(items: readonly T[]): T[] {

@@ -1,4 +1,4 @@
-// English content for Chip Table (Golden Baht Casino lesson 1, "Forms of be: is / am / are").
+// English content for Chip Table (Golden Baht Casino lesson 2, "Forms of be: is / am / are").
 // Every card is one sentence with a gap for am / is / are. Also read by the Lesson Content page.
 
 export type BeForm = 'am' | 'is' | 'are';

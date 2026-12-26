@@ -18,8 +18,8 @@ import hintStyles from '@/app/_games/starter/_components/hint.module.css';
 import { speak, stopSpeaking } from '@/app/_lib/client/speech';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
 import { PHUKET_LESSON_COUNT } from '@/app/_games/curriculum';
-import shared from '../lesson-1/BeachTalk.module.css';
-import Person, { type PersonLook } from '../lesson-1/Person';
+import shared from '../../the-golden-baht-casino/lesson-1/BeachTalk.module.css';
+import Person, { type PersonLook } from '../../the-golden-baht-casino/lesson-1/Person';
 import styles from './IslandDay.module.css';
 import {
   LEVELS,
@@ -36,7 +36,7 @@ import {
   type Question,
   type Verb,
 } from './routines';
-import { shuffle, type Text } from '../lesson-4/suspects';
+import { shuffle, type Text } from '../lesson-3/suspects';
 
 type Message = Text & { ok: boolean };
 /** Each round: a picture question wins a note, then the note is carried out. */

@@ -17,7 +17,7 @@ import { HINT_TEXT, showsHint } from '@/app/_games/starter/_components/hint';
 import hintStyles from '@/app/_games/starter/_components/hint.module.css';
 import { speak, stopSpeaking } from '@/app/_lib/client/speech';
 import GameStatsFooter from '@/app/_components/GameStatsFooter';
-import { PHUKET_LESSON_COUNT } from '@/app/_games/curriculum';
+import { CASINO_LESSON_COUNT } from '@/app/_games/curriculum';
 import Person, { type Extra, type Hair, type PersonLook } from './Person';
 import styles from './BeachTalk.module.css';
 import {
@@ -343,7 +343,7 @@ function BeachTalkContent() {
   return (
     <main className={styles.page} data-place={place.id}>
       <header className={lessonHeaderStyles.header} data-game={zoneTheme}>
-        <Link href="/zones/phuket" className={lessonHeaderStyles.back}>
+        <Link href="/zones/the-golden-baht-casino" className={lessonHeaderStyles.back}>
           <Image src="/assets/tinified/back.png" alt="Back" width={34} height={34} />
         </Link>
         <h1 className={styles.headerTitle}>Beach Talk</h1>
@@ -527,7 +527,7 @@ function BeachTalkContent() {
               ref={(node) => {
                 nextRef.current = node;
               }}
-              href="/zones/phuket"
+              href="/zones/the-golden-baht-casino"
               className={styles.nextButton}
             >
               All done! · กลับไปหน้าบทเรียน
@@ -607,7 +607,7 @@ export default function BeachTalk() {
   return (
     <>
       <BeachTalkContent />
-      <GameStatsFooter game="pattaya" totalLessons={PHUKET_LESSON_COUNT} />
+      <GameStatsFooter game="casino" totalLessons={CASINO_LESSON_COUNT} />
     </>
   );
 }

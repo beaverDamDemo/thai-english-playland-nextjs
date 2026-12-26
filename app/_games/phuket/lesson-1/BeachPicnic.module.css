@@ -1,5 +1,5 @@
 /* Only what is special here. Page colours, level tabs, bubble, people, status, buttons and
-   the celebration come from Beach Talk (../lesson-1/BeachTalk.module.css). */
+   the celebration come from Beach Talk (../../the-golden-baht-casino/lesson-1/BeachTalk.module.css). */
 
 /* Each person has a colour; so do the things that belong to them. */
 .scene [data-owner='0'] {

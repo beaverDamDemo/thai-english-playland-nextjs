@@ -43,7 +43,7 @@ test('each zone keeps its own totals, decided by the lesson', async () => {
 
     // Chiang Mai lessons count for Chiang Mai even when the client names another zone.
     assert.equal((await answer('color-mixing', 'starter')).status, 200);
-    assert.equal((await answer('family-members', 'maze')).status, 200);
+    assert.equal((await answer('days-months', 'pattaya')).status, 200);
     // Phuket and Starter count for themselves.
     assert.equal((await answer('pronouns', undefined)).status, 200);
     assert.equal((await answer('alphabet', 'starter')).status, 200);

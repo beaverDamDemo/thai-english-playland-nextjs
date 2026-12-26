@@ -10,7 +10,7 @@ import LevelGame, {
   useLater,
   type LevelProps,
   type Theme,
-} from '../_components/LevelGame';
+} from '../../pattaya/_components/LevelGame';
 import styles from './NightTrain.module.css';
 import { LEVELS, makeGame, type Entry, type Ticket, type Train } from './calendar';
 
