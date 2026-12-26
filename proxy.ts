@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 
 const SESSION_COOKIE_NAME = "playland_session";
 
-const PUBLIC_PATHS = new Set(["/register"]);
+const PUBLIC_PATHS = new Set(["/register", "/forgot-password", "/reset-password"]);
 
 function isPublicPath(pathname: string) {
   if (PUBLIC_PATHS.has(pathname)) return true;

@@ -38,7 +38,7 @@ function gameFromPath(pathname: string | null): string | undefined {
   const match = pathname?.match(/^\/zones\/([^/]+)/);
   const zone = match ? getZoneBySlug(match[1]) : undefined;
   if (zone) return zoneThemeGames[zone.id];
-  if (pathname === '/register') return undefined;
+  if (['/register', '/forgot-password', '/reset-password'].includes(pathname ?? '')) return undefined;
   return getSiteTheme(pathname) ?? 'home';
 }
 

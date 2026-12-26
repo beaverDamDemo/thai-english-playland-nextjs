@@ -7,11 +7,15 @@ import {
   isValidPassword,
   isValidUsername,
 } from '@/app/_lib/server/auth';
+import { isMailAvailable } from '@/app/_lib/server/mail';
+import { INVALID_EMAIL, parseEmail } from '@/app/_lib/server/passwordReset';
 import { recordUserCountry } from '@/app/_lib/server/userCountry';
 
 type RegisterBody = {
   username?: string;
   password?: string;
+  /** Optional, only for a forgotten password. */
+  email?: string;
 };
 
 export async function POST(request: Request) {
@@ -33,12 +37,22 @@ export async function POST(request: Request) {
     );
   }
 
+  const wantsEmail = isMailAvailable() && typeof body.email === 'string' && body.email.trim() !== '';
+  const email = wantsEmail ? parseEmail(body.email) : null;
+  if (wantsEmail && !email) {
+    return NextResponse.json({ ok: false, error: INVALID_EMAIL }, { status: 400 });
+  }
+
   const passwordHash = await hashPassword(password);
 
   try {
     const users = await db<Array<{ id: number; username: string; }>>`
-      INSERT INTO public.thai_english_playland_users (username, password_hash)
-      VALUES (${username}, ${passwordHash})
+      INSERT INTO public.thai_english_playland_users ${
+        // Without an email the column is not named, so sign-up works before migration 008 too.
+        email
+          ? db`(username, password_hash, email) VALUES (${username}, ${passwordHash}, ${email})`
+          : db`(username, password_hash) VALUES (${username}, ${passwordHash})`
+      }
       RETURNING id, username;
     `;
 

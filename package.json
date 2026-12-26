@@ -1,6 +1,6 @@
 {
   "name": "thai-english-playland",
-  "version": "0.1.75",
+  "version": "0.1.76",
   "private": true,
   "scripts": {
     "check:quotes": "node scripts/check-unescaped-apostrophes.mjs",
@@ -29,6 +29,7 @@
   },
   "dependencies": {
     "next": "^16.2.4",
+    "nodemailer": "^11.4.0",
     "phaser": "^3.90.0",
     "postgres": "^3.4.8",
     "react": "19.2.0",
@@ -39,6 +40,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "cross-env": "^10.1.0",

@@ -305,12 +305,69 @@
   font-size: 1.5rem;
 }
 
-.errorText .thai {
+.error .thai {
   color: #be123c;
+}
+
+.success {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: #3b1a78;
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+
+.success .thai {
+  color: #5b3a9a;
+}
+
+.success > span:first-child {
+  font-size: 1.5rem;
+}
+
+.warning {
+  color: #9a4a00;
+  font-weight: 600;
+}
+
+.warning .thai {
+  color: inherit;
+}
+
+.textLink {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 12px;
+  color: var(--accent-deep);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.accountName {
+  margin: 0;
+  text-align: center;
+}
+
+.accountName strong {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.5rem;
+  overflow-wrap: anywhere;
 }
 
 /* Chunky candy button in the mode colour */
 .submit {
+  text-decoration: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -358,6 +415,7 @@
 }
 
 .tab:focus-visible,
+.textLink:focus-visible,
 .submit:focus-visible,
 .togglePassword:focus-visible {
   outline: 4px solid color-mix(in srgb, var(--accent) 55%, white);
@@ -426,6 +484,14 @@
   color: #fecdd3;
 }
 
-:global([data-theme='dark']) .errorText .thai {
+:global([data-theme='dark']) .textLink {
+  color: #c4b5fd;
+}
+
+:global([data-theme='dark']) .warning {
+  color: #fdba74;
+}
+
+:global([data-theme='dark']) .error .thai {
   color: #fda4af;
 }

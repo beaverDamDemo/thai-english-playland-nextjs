@@ -78,7 +78,14 @@ for testing. **Reset All Progress** undoes them. Production hides the card, and 
 
 ## Accounts
 
-- Players sign up with a username and password (no email).
+- Players sign up with a username and password. An email is optional and only used for a forgotten password.
+- **Forgot password:** emails a one-time link that works for 1 hour. The new password signs out every device.
+  At most 3 requests per email and 10 per network in an hour. Needs `db/init/008_password_reset.sql` and these
+  environment variables; without them everything about email stays hidden:
+  - `SMTP_USER`: the address of a Gmail account made for the app (with 2-step verification)
+  - `SMTP_PASS`: an [App password](https://myaccount.google.com/apppasswords) of that account, not its normal password
+  - `APP_URL` (optional): the site's address for the links. On Vercel the production address is used by default.
+  - In development the email is printed in the terminal, so no account is needed.
 - **Settings → Change Password** needs the current password. Other devices are signed out.
 - **Login limit:** 5 wrong passwords for one username, or 20 from one network, within 15 minutes, and login
   waits until the 15 minutes are over (HTTP 429). Wrong current passwords in Change Password count too.

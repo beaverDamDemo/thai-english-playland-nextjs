@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from 'react';
 import ChangePasswordCard from './ChangePasswordCard';
+import EmailCard from './EmailCard';
 import styles from './settings.module.css';
 import SiteHeader from '../_components/SiteHeader';
 import SiteFooter from '../_components/SiteFooter';
@@ -333,6 +334,8 @@ export default function SettingsPage() {
               </div>
             </section>
           ) : null}
+
+          <EmailCard />
 
           <ChangePasswordCard />
 

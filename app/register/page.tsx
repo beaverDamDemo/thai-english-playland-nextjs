@@ -1,7 +1,9 @@
 'use client';
 
 import { Suspense, useState } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useMailAvailable } from '../_lib/client/useMailAvailable';
 import styles from './register.module.css';
 
 type Mode = 'register' | 'login';
@@ -48,6 +50,13 @@ const TEXT = {
   passwordHint: { en: 'At least 8 characters', th: 'อย่างน้อย 8 ตัวอักษร' },
   showPassword: { en: 'Show password', th: 'แสดงรหัสผ่าน' },
   hidePassword: { en: 'Hide password', th: 'ซ่อนรหัสผ่าน' },
+  email: { en: 'Email', th: 'อีเมล (ไม่บังคับ)' },
+  emailHint: { en: 'Only to get a new password if you forget it.', th: 'ใช้สำหรับกู้คืนรหัสผ่านเท่านั้น' },
+  noEmail: {
+    en: 'Without an email you can’t get back in if you forget your password.',
+    th: 'ถ้าไม่มีอีเมล จะกู้คืนรหัสผ่านไม่ได้',
+  },
+  forgot: { en: 'Forgot password?', th: 'ลืมรหัสผ่าน?' },
   wait: { en: 'Please wait…', th: 'กรุณารอสักครู่…' },
 };
 
@@ -77,12 +86,16 @@ function RegisterPageInner() {
   const [mode, setMode] = useState<Mode>(initialMode);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('');
+  const mailAvailable = useMailAvailable();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
   const config = MODE_CONFIG[mode];
+  // Some messages from the server already carry their Thai after " · ".
+  const errorThai = error ? ERROR_TRANSLATIONS[error] ?? error.split(' · ')[1] : undefined;
   const endpoint =
     mode === 'register' ? '/api/auth/register' : '/api/auth/login';
 
@@ -94,7 +107,7 @@ function RegisterPageInner() {
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
+        body: JSON.stringify(mode === 'register' ? { username, password, email } : { username, password }),
       });
 
       const result = (await response.json().catch(() => null)) as {
@@ -239,14 +252,47 @@ function RegisterPageInner() {
               ) : null}
             </div>
 
+            {mode === 'register' && mailAvailable ? (
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="email">
+                  {TEXT.email.en} (optional)
+                  <span className={styles.labelThai} lang="th">
+                    {TEXT.email.th}
+                  </span>
+                </label>
+                <div className={styles.inputWrap}>
+                  <span className={styles.inputIcon} aria-hidden="true">
+                    ✉️
+                  </span>
+                  <input
+                    id="email"
+                    className={styles.input}
+                    type="email"
+                    autoComplete="email"
+                    maxLength={254}
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="name@example.com"
+                    aria-describedby="email-hint"
+                  />
+                </div>
+                <p id="email-hint" className={`${styles.hint} ${email.trim() ? '' : styles.warning}`}>
+                  {email.trim() ? TEXT.emailHint.en : `⚠️ ${TEXT.noEmail.en}`}{' '}
+                  <span className={styles.thai} lang="th">
+                    {email.trim() ? TEXT.emailHint.th : TEXT.noEmail.th}
+                  </span>
+                </p>
+              </div>
+            ) : null}
+
             {error ? (
               <p className={styles.error} role="alert">
                 <span aria-hidden="true">🙈</span>
                 <span className={styles.errorText}>
-                  <span>{error}</span>
-                  {ERROR_TRANSLATIONS[error] ? (
+                  <span>{error.split(' · ')[0]}</span>
+                  {errorThai ? (
                     <span className={styles.thai} lang="th">
-                      {ERROR_TRANSLATIONS[error]}
+                      {errorThai}
                     </span>
                   ) : null}
                 </span>
@@ -260,6 +306,11 @@ function RegisterPageInner() {
               </span>
             </button>
           </form>
+          {mode === 'login' && mailAvailable ? (
+            <Link className={styles.textLink} href="/forgot-password">
+              {TEXT.forgot.en} · <span lang="th">{TEXT.forgot.th}</span>
+            </Link>
+          ) : null}
         </section>
       </div>
     </main>

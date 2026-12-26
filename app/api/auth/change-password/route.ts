@@ -15,6 +15,7 @@ import {
   recordLoginFailure,
   tooManyTriesMessage,
 } from '@/app/_lib/server/loginLimit';
+import { cancelResetLinks } from '@/app/_lib/server/passwordReset';
 
 type ChangePasswordBody = {
   currentPassword?: string;
@@ -91,6 +92,7 @@ export async function POST(request: Request) {
     );
   });
   await clearLoginFailures(user.username);
+  await cancelResetLinks(user.id);
 
   return NextResponse.json({ ok: true });
 }
